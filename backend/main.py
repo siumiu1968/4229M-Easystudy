@@ -7,6 +7,9 @@ import os
 import re
 import secrets
 import subprocess
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
@@ -35,6 +38,7 @@ FIREBASE_CLI_CLIENT_SECRET = os.getenv("FIREBASE_CLIENT_SECRET", "j9iVZfS8kkCEFU
 FIRESTORE_SCOPES = [
     "https://www.googleapis.com/auth/cloud-platform",
 ]
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 
 OccupancyLevel = Literal["low", "medium", "high", "no_data"]
 SessionStatus = Literal["active", "releasing", "handover_pending", "completed", "cancelled"]
@@ -346,6 +350,120 @@ def make_verification(photo_hint: str | None, student_card: bool = False) -> Ver
     )
 
 
+def encode_firestore_value(value: Any) -> dict[str, Any]:
+    if value is None:
+        return {"nullValue": None}
+    if isinstance(value, bool):
+        return {"booleanValue": value}
+    if isinstance(value, int) and not isinstance(value, bool):
+        return {"integerValue": str(value)}
+    if isinstance(value, float):
+        return {"doubleValue": value}
+    if isinstance(value, list):
+        return {"arrayValue": {"values": [encode_firestore_value(item) for item in value]}}
+    if isinstance(value, dict):
+        return {"mapValue": {"fields": {key: encode_firestore_value(item) for key, item in value.items()}}}
+    return {"stringValue": str(value)}
+
+
+def decode_firestore_value(value: dict[str, Any]) -> Any:
+    if "nullValue" in value:
+        return None
+    if "booleanValue" in value:
+        return value["booleanValue"]
+    if "integerValue" in value:
+        return int(value["integerValue"])
+    if "doubleValue" in value:
+        return float(value["doubleValue"])
+    if "stringValue" in value:
+        return value["stringValue"]
+    if "timestampValue" in value:
+        return value["timestampValue"]
+    if "arrayValue" in value:
+        return [decode_firestore_value(item) for item in value.get("arrayValue", {}).get("values", [])]
+    if "mapValue" in value:
+        return {
+            key: decode_firestore_value(item)
+            for key, item in value.get("mapValue", {}).get("fields", {}).items()
+        }
+    return None
+
+
+class RestFirestoreDocument:
+    def __init__(self, project_id: str, collection_name: str, document_name: str, refresh_token: str) -> None:
+        self._refresh_token = refresh_token
+        self._access_token: str | None = None
+        self._base_url = (
+            "https://firestore.googleapis.com/v1/projects/"
+            f"{urllib.parse.quote(project_id, safe='')}/databases/(default)/documents/"
+            f"{urllib.parse.quote(collection_name, safe='')}/{urllib.parse.quote(document_name, safe='')}"
+        )
+
+    def _request(self, method: str, url: str, body: dict[str, Any] | None = None) -> dict[str, Any] | None:
+        self._ensure_token()
+        payload = json.dumps(body).encode() if body is not None else None
+        request = urllib.request.Request(
+            url,
+            data=payload,
+            method=method,
+            headers={
+                "Authorization": f"Bearer {self._access_token}",
+                "Content-Type": "application/json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                response_body = response.read().decode()
+                return json.loads(response_body) if response_body else None
+        except urllib.error.HTTPError as err:
+            if err.code == 404 and method == "GET":
+                return None
+            detail = err.read().decode()
+            raise RuntimeError(f"Firestore REST {method} failed: {err.code} {detail}") from err
+
+    def _ensure_token(self) -> None:
+        if self._access_token:
+            return
+        payload = urllib.parse.urlencode(
+            {
+                "refresh_token": self._refresh_token,
+                "client_id": FIREBASE_CLI_CLIENT_ID,
+                "client_secret": FIREBASE_CLI_CLIENT_SECRET,
+                "grant_type": "refresh_token",
+                "scope": " ".join(FIRESTORE_SCOPES),
+            }
+        ).encode()
+        request = urllib.request.Request(
+            GOOGLE_TOKEN_URL,
+            data=payload,
+            method="POST",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        with urllib.request.urlopen(request, timeout=30) as response:
+            token_data = json.loads(response.read().decode())
+        self._access_token = token_data["access_token"]
+
+    def get(self) -> dict[str, Any] | None:
+        document = self._request("GET", self._base_url)
+        if not document:
+            return None
+        return {
+            key: decode_firestore_value(item)
+            for key, item in document.get("fields", {}).items()
+        }
+
+    def set(self, data: dict[str, Any]) -> None:
+        fields = {key: encode_firestore_value(item) for key, item in data.items()}
+        self._request("PATCH", self._base_url, {"fields": fields})
+
+    def delete(self) -> None:
+        try:
+            self._request("DELETE", self._base_url)
+        except RuntimeError as err:
+            if " 404 " not in str(err):
+                raise
+
+
 class StateStore:
     def __init__(self) -> None:
         self.backend: Literal["firestore", "local_json"] = "local_json"
@@ -372,12 +490,6 @@ class StateStore:
 
     def _cli_firestore_doc(self, project_id: str, collection_name: str, document_name: str) -> Any | None:
         try:
-            from google.cloud import firestore as cloud_firestore
-            from google.oauth2.credentials import Credentials as OAuthCredentials
-        except Exception:
-            return None
-
-        try:
             completed = subprocess.run(
                 ["firebase", "login:list", "--json"],
                 capture_output=True,
@@ -398,16 +510,7 @@ class StateStore:
             )
             if not refresh_token:
                 return None
-            cli_credentials = OAuthCredentials(
-                token=None,
-                refresh_token=refresh_token,
-                token_uri="https://oauth2.googleapis.com/token",
-                client_id=FIREBASE_CLI_CLIENT_ID,
-                client_secret=FIREBASE_CLI_CLIENT_SECRET,
-                scopes=FIRESTORE_SCOPES,
-            )
-            client = cloud_firestore.Client(project=project_id, credentials=cli_credentials)
-            return client.collection(collection_name).document(document_name)
+            return RestFirestoreDocument(project_id, collection_name, document_name, refresh_token)
         except Exception:
             return None
 
@@ -448,6 +551,8 @@ class StateStore:
 
     def load(self) -> dict[str, Any] | None:
         if self._doc:
+            if isinstance(self._doc, RestFirestoreDocument):
+                return self._doc.get()
             snap = self._doc.get()
             return snap.to_dict() if snap.exists else None
         if DATA_FILE.exists():
