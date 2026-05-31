@@ -1,0 +1,5 @@
+fastapi==0.124.2
+uvicorn[standard]==0.38.0
+pydantic==2.12.5
+email-validator==2.3.0
+firebase-admin==7.1.0

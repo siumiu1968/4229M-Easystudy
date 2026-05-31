@@ -1,0 +1,1390 @@
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import subprocess
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Literal
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, EmailStr, Field
+
+try:
+    import firebase_admin
+    from firebase_admin import credentials, firestore
+except Exception:  # Firebase is optional until project credentials are supplied.
+    firebase_admin = None
+    credentials = None
+    firestore = None
+
+
+SCHEMA_VERSION = 3
+DATA_FILE = Path(__file__).with_name("data").joinpath("easystudy_state.json")
+FIREBASE_CLI_CLIENT_ID = os.getenv(
+    "FIREBASE_CLIENT_ID",
+    "563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com",
+)
+FIREBASE_CLI_CLIENT_SECRET = os.getenv("FIREBASE_CLIENT_SECRET", "j9iVZfS8kkCEFUPaAeJV0sAi")
+FIRESTORE_SCOPES = [
+    "https://www.googleapis.com/auth/cloud-platform",
+]
+
+OccupancyLevel = Literal["low", "medium", "high", "no_data"]
+SessionStatus = Literal["active", "releasing", "handover_pending", "completed", "cancelled"]
+ReleaseStatus = Literal["open", "claimed", "completed", "cancelled", "expired"]
+QueueStatus = Literal["waiting", "active_claim", "accepted", "cancelled", "completed", "expired", "reported"]
+VerificationStatus = Literal["verified", "needs_retake", "pending", "not_required", "waived"]
+UserStatus = Literal["active", "blocked"]
+StudentVerificationStatus = Literal["none", "pending", "verified", "rejected"]
+
+
+def now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def parse_dt(value: str) -> datetime:
+    cleaned = value.replace("Z", "+00:00")
+    parsed = datetime.fromisoformat(cleaned)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+class RoomCatalogItem(BaseModel):
+    room_id: str
+    name: str
+    name_zh: str
+    district: str
+    district_zh: str
+    region: str
+    address: str
+    phone: str
+    opening_hours: str = "Refer to HKPL Students' Study Room opening hours"
+    capacity: int = 170
+
+
+def room(
+    name: str,
+    name_zh: str,
+    district: str,
+    district_zh: str,
+    region: str,
+    address: str,
+    phone: str,
+) -> RoomCatalogItem:
+    return RoomCatalogItem(
+        room_id=f"{slug(name)}-study-room",
+        name=name,
+        name_zh=name_zh,
+        district=district,
+        district_zh=district_zh,
+        region=region,
+        address=address,
+        phone=phone,
+    )
+
+
+ROOM_CATALOG: list[RoomCatalogItem] = [
+    room("Shek Tong Tsui Public Library", "石塘咀公共圖書館", "Central and Western", "中西區", "Hong Kong Island", "470 Queen's Road West, Hong Kong", "2922 6055"),
+    room("Lockhart Road Public Library", "駱克道公共圖書館", "Wan Chai", "灣仔區", "Hong Kong Island", "225 Hennessy Road, Wan Chai", "2879 5560"),
+    room("Chai Wan Public Library", "柴灣公共圖書館", "Eastern", "東區", "Hong Kong Island", "338 Chai Wan Road, Chai Wan", "2921 5055"),
+    room("Quarry Bay Public Library", "鰂魚涌公共圖書館", "Eastern", "東區", "Hong Kong Island", "38 Quarry Bay Street, Quarry Bay", "2922 4055"),
+    room("Aberdeen Public Library", "香港仔公共圖書館", "Southern", "南區", "Hong Kong Island", "203 Aberdeen Main Road, Aberdeen", "2921 1056"),
+    room("Pok Fu Lam Public Library", "薄扶林公共圖書館", "Southern", "南區", "Hong Kong Island", "Wah Fu Estate, Pok Fu Lam", "2921 1155"),
+    room("Lai Chi Kok Public Library", "荔枝角公共圖書館", "Sham Shui Po", "深水埗區", "Kowloon", "19 Lai Wan Road, Lai Chi Kok", "2746 4270"),
+    room("Po On Road Public Library", "保安道公共圖書館", "Sham Shui Po", "深水埗區", "Kowloon", "325-329 Po On Road, Sham Shui Po", "2928 7055"),
+    room("Sham Shui Po Public Library", "深水埗公共圖書館", "Sham Shui Po", "深水埗區", "Kowloon", "G/F & 1/F, Sham Shui Po Leisure and Cultural Building, 38 Sham Mong Road, Sham Shui Po, Kowloon", "2234 5122"),
+    room("Fa Yuen Street Public Library", "花園街公共圖書館", "Yau Tsim Mong", "油尖旺區", "Kowloon", "123A Fa Yuen Street, Mong Kok", "2928 4055"),
+    room("Yau Ma Tei Public Library", "油蔴地公共圖書館", "Yau Tsim Mong", "油尖旺區", "Kowloon", "251 Shanghai Street, Yau Ma Tei", "2928 6055"),
+    room("Kowloon Public Library", "九龍公共圖書館", "Kowloon City", "九龍城區", "Kowloon", "5 Pui Ching Road, Kowloon", "2926 4055"),
+    room("To Kwa Wan Public Library", "土瓜灣公共圖書館", "Kowloon City", "九龍城區", "Kowloon", "165 Ma Tau Wai Road, To Kwa Wan", "2926 4155"),
+    room("Ngau Chi Wan Public Library", "牛池灣公共圖書館", "Wong Tai Sin", "黃大仙區", "Kowloon", "11 Clear Water Bay Road, Ngau Chi Wan", "2927 6055"),
+    room("San Po Kong Public Library", "新蒲崗公共圖書館", "Wong Tai Sin", "黃大仙區", "Kowloon", "33 Shung Ling Street, San Po Kong", "2927 6107"),
+    room("Lam Tin Public Library", "藍田公共圖書館", "Kwun Tong", "觀塘區", "Kowloon", "1 Hing Tin Street, Lam Tin", "2927 7055"),
+    room("Ngau Tau Kok Public Library", "牛頭角公共圖書館", "Kwun Tong", "觀塘區", "Kowloon", "183 Ngau Tau Kok Road, Ngau Tau Kok", "2927 4055"),
+    room("Shui Wo Street Public Library", "瑞和街公共圖書館", "Kwun Tong", "觀塘區", "Kowloon", "9 Shui Wo Street, Kwun Tong", "2927 3055"),
+    room("North Kwai Chung Public Library", "北葵涌公共圖書館", "Kwai Tsing", "葵青區", "New Territories", "Shek Yam Road, Kwai Chung", "2421 4740"),
+    room("South Kwai Chung Public Library", "南葵涌公共圖書館", "Kwai Tsing", "葵青區", "New Territories", "166-174 Hing Fong Road, Kwai Chung", "2429 6338"),
+    room("Tsing Yi Public Library", "青衣公共圖書館", "Kwai Tsing", "葵青區", "New Territories", "38 Tsing Luk Street, Tsing Yi", "2497 2904"),
+    room("Tsuen Wan Public Library", "荃灣公共圖書館", "Tsuen Wan", "荃灣區", "New Territories", "38 Sai Lau Kok Road, Tsuen Wan", "2490 3891"),
+    room("Tuen Mun Public Library", "屯門公共圖書館", "Tuen Mun", "屯門區", "New Territories", "1 Tuen Hi Road, Tuen Mun", "2450 0671"),
+    room("Ping Shan Tin Shui Wai Public Library", "屏山天水圍公共圖書館", "Yuen Long", "元朗區", "New Territories", "1 Tsui Sing Road, Tin Shui Wai", "2126 7520"),
+    room("Yuen Long Public Library", "元朗公共圖書館", "Yuen Long", "元朗區", "New Territories", "52 Ma Tin Road, Yuen Long", "2479 2511"),
+    room("Fanling Public Library", "粉嶺公共圖書館", "North", "北區", "New Territories", "9 Wo Mun Street, Fanling", "2669 4444"),
+    room("Sheung Shui Public Library", "上水公共圖書館", "North", "北區", "New Territories", "13 Chi Cheong Road, Sheung Shui", "2679 2804"),
+    room("Tai Po Public Library", "大埔公共圖書館", "Tai Po", "大埔區", "New Territories", "8 Heung Sze Wui Street, Tai Po", "2651 4334"),
+    room("Ma On Shan Public Library", "馬鞍山公共圖書館", "Sha Tin", "沙田區", "New Territories", "14 On Chun Street, Ma On Shan", "2630 1911"),
+    room("Sha Tin Public Library", "沙田公共圖書館", "Sha Tin", "沙田區", "New Territories", "1 Yuen Wo Road, Sha Tin", "2694 3788"),
+    room("Yuen Chau Kok Public Library", "圓洲角公共圖書館", "Sha Tin", "沙田區", "New Territories", "35 Ngan Shing Street, Sha Tin", "2324 2700"),
+    room("Sai Kung Public Library", "西貢公共圖書館", "Sai Kung", "西貢區", "New Territories", "34 Chan Man Street, Sai Kung", "2792 3669"),
+    room("Tiu Keng Leng Public Library", "調景嶺公共圖書館", "Sai Kung", "西貢區", "New Territories", "4 Chui Ling Road, Tseung Kwan O", "2360 1678"),
+    room("Tseung Kwan O Public Library", "將軍澳公共圖書館", "Sai Kung", "西貢區", "New Territories", "9 Wan Lung Road, Tseung Kwan O", "2706 8101"),
+    room("Cheung Chau Public Library", "長洲公共圖書館", "Islands", "離島區", "New Territories", "2 Tai Hing Tai Road, Cheung Chau", "2981 5455"),
+    room("Tung Chung Public Library", "東涌公共圖書館", "Islands", "離島區", "New Territories", "39 Man Tung Road, Tung Chung", "2109 3011"),
+]
+ROOM_BY_ID = {item.room_id: item for item in ROOM_CATALOG}
+
+
+class Verification(BaseModel):
+    verification_id: str
+    status: VerificationStatus
+    confidence: int
+    checked_at: str
+    message: str
+
+
+class User(BaseModel):
+    user_id: str
+    display_name: str
+    student_id: str
+    email: str
+    trust_score: int = 100
+    reports_count: int = 0
+    seats_shared: int = 0
+    successful_claims: int = 0
+    status: UserStatus = "active"
+    is_student_verified: bool = False
+    student_verification_status: StudentVerificationStatus = "none"
+    favorite_room_ids: list[str] = Field(default_factory=list)
+    created_at: str = Field(default_factory=lambda: iso(now()))
+
+
+class SeatSession(BaseModel):
+    session_id: str
+    room_id: str
+    seat_number: int
+    user_id: str
+    status: SessionStatus = "active"
+    registered_at: str
+    verification_status: VerificationStatus
+    verification: Verification | None = None
+    release_id: str | None = None
+
+
+class QueueEntry(BaseModel):
+    queue_id: str
+    user_id: str
+    status: QueueStatus
+    joined_at: str
+    claim_expires_at: str | None = None
+    arrival_expires_at: str | None = None
+
+
+class ReleaseOffer(BaseModel):
+    release_id: str
+    session_id: str
+    room_id: str
+    seat_number: int
+    occupant_user_id: str
+    expected_release_at: str
+    priority_until: str
+    status: ReleaseStatus = "open"
+    created_at: str
+    queue: list[QueueEntry] = Field(default_factory=list)
+    accepted_user_id: str | None = None
+    occupant_confirmed_at: str | None = None
+    seeker_confirmed_at: str | None = None
+    handover_id: str | None = None
+
+
+class AvailabilityReport(BaseModel):
+    report_id: str
+    room_id: str
+    user_id: str
+    level: Literal["low", "medium", "high"]
+    submitted_at: str
+    note: str = ""
+
+
+class Notification(BaseModel):
+    notification_id: str
+    user_id: str
+    type: str
+    title: str
+    body: str
+    created_at: str
+    read_at: str | None = None
+    room_id: str | None = None
+    release_id: str | None = None
+    handover_id: str | None = None
+    dedupe_key: str | None = None
+
+
+class HandoverRecord(BaseModel):
+    handover_id: str
+    release_id: str
+    room_id: str
+    seat_number: int
+    from_user_id: str
+    to_user_id: str
+    status: Literal["pending", "completed", "disputed"]
+    occupant_confirmed_at: str | None = None
+    seeker_confirmed_at: str | None = None
+    completed_at: str | None = None
+
+
+class UserReport(BaseModel):
+    report_id: str
+    handover_id: str
+    reporter_user_id: str
+    reported_user_id: str
+    reason: str
+    created_at: str
+    score_delta: int = -20
+
+
+class Appeal(BaseModel):
+    appeal_id: str
+    user_id: str
+    email: str
+    reason: str
+    status: Literal["open", "reviewing", "closed"] = "open"
+    created_at: str
+
+
+class RegisterRequest(BaseModel):
+    display_name: str = Field(min_length=1, max_length=80)
+    student_id: str = Field(min_length=3, max_length=40)
+    email: EmailStr
+    password: str = Field(min_length=6, max_length=128)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class AuthResponse(BaseModel):
+    user: User
+    token: str
+    storage_backend: Literal["firestore", "local_json"]
+
+
+class SeatSessionRequest(BaseModel):
+    user_id: str
+    room_id: str
+    seat_number: int = Field(ge=1, le=170)
+    photo_hint: str | None = "study room desk chair seat"
+
+
+class ReleaseSeatRequest(BaseModel):
+    user_id: str
+    expected_release_at: str | None = None
+    minutes_from_now: int | None = Field(default=10, ge=10, le=240)
+
+
+class UserActionRequest(BaseModel):
+    user_id: str
+
+
+class AvailabilityReportRequest(BaseModel):
+    user_id: str
+    level: Literal["low", "medium", "high"]
+    note: str = ""
+
+
+class StudentVerificationRequest(BaseModel):
+    user_id: str
+    student_id: str | None = None
+    photo_hint: str | None = "student card school id"
+
+
+class HandoverReportRequest(BaseModel):
+    reporter_user_id: str
+    reported_user_id: str
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class AppealRequest(BaseModel):
+    user_id: str
+    email: EmailStr
+    reason: str = Field(min_length=5, max_length=1000)
+
+
+def hash_password(password: str, salt: str | None = None) -> str:
+    salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 120_000)
+    return f"{salt}${digest.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    if "$" not in stored:
+        return False
+    salt, _ = stored.split("$", 1)
+    return hmac.compare_digest(hash_password(password, salt), stored)
+
+
+def make_verification(photo_hint: str | None, student_card: bool = False) -> Verification:
+    hint = (photo_hint or "").lower()
+    positive = ["study", "room", "desk", "chair", "seat", "library", "student", "school", "card", "id"]
+    score = 50 + sum(7 for word in positive if word in hint)
+    if student_card:
+        score += 12
+    score = max(45, min(score, 96))
+    status: VerificationStatus = "verified" if score >= 72 else "needs_retake"
+    return Verification(
+        verification_id=f"ver_{uuid4().hex[:8]}",
+        status=status,
+        confidence=score,
+        checked_at=iso(now()),
+        message="Verification accepted." if status == "verified" else "Please upload a clearer photo.",
+    )
+
+
+class StateStore:
+    def __init__(self) -> None:
+        self.backend: Literal["firestore", "local_json"] = "local_json"
+        self._doc = None
+        credential_path = os.getenv("FIREBASE_CREDENTIALS") or os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
+        project_id = os.getenv("FIREBASE_PROJECT_ID")
+        collection_name = os.getenv("FIREBASE_STATE_COLLECTION", "easystudy_demo")
+        document_name = os.getenv("FIREBASE_STATE_DOCUMENT", "state")
+        if credential_path and Path(credential_path).exists():
+            self._doc = self._credential_file_firestore_doc(
+                credential_path,
+                project_id,
+                collection_name,
+                document_name,
+            )
+            if self._doc:
+                self.backend = "firestore"
+                return
+
+        if os.getenv("FIREBASE_AUTH_MODE") == "cli" and project_id:
+            self._doc = self._cli_firestore_doc(project_id, collection_name, document_name)
+            if self._doc:
+                self.backend = "firestore"
+
+    def _cli_firestore_doc(self, project_id: str, collection_name: str, document_name: str) -> Any | None:
+        try:
+            from google.cloud import firestore as cloud_firestore
+            from google.oauth2.credentials import Credentials as OAuthCredentials
+        except Exception:
+            return None
+
+        try:
+            completed = subprocess.run(
+                ["firebase", "login:list", "--json"],
+                capture_output=True,
+                check=True,
+                text=True,
+                timeout=30,
+            )
+            raw = completed.stdout.strip()
+            raw = raw[raw.find("{") :] if "{" in raw else raw
+            accounts = json.loads(raw).get("result", [])
+            refresh_token = next(
+                (
+                    account.get("tokens", {}).get("refresh_token")
+                    for account in accounts
+                    if account.get("tokens", {}).get("refresh_token")
+                ),
+                None,
+            )
+            if not refresh_token:
+                return None
+            cli_credentials = OAuthCredentials(
+                token=None,
+                refresh_token=refresh_token,
+                token_uri="https://oauth2.googleapis.com/token",
+                client_id=FIREBASE_CLI_CLIENT_ID,
+                client_secret=FIREBASE_CLI_CLIENT_SECRET,
+                scopes=FIRESTORE_SCOPES,
+            )
+            client = cloud_firestore.Client(project=project_id, credentials=cli_credentials)
+            return client.collection(collection_name).document(document_name)
+        except Exception:
+            return None
+
+    def _credential_file_firestore_doc(
+        self,
+        credential_path: str,
+        project_id: str | None,
+        collection_name: str,
+        document_name: str,
+    ) -> Any | None:
+        path = Path(credential_path)
+        try:
+            credential_data = json.loads(path.read_text())
+        except Exception:
+            return None
+
+        if credential_data.get("type") == "service_account" and firebase_admin:
+            try:
+                if not firebase_admin._apps:
+                    cred = credentials.Certificate(str(path))
+                    firebase_admin.initialize_app(cred, {"projectId": project_id} if project_id else None)
+                return firestore.client().collection(collection_name).document(document_name)
+            except Exception:
+                return None
+
+        if credential_data.get("type") == "authorized_user" and project_id:
+            try:
+                from google.cloud import firestore as cloud_firestore
+                from google.oauth2.credentials import Credentials as OAuthCredentials
+
+                user_credentials = OAuthCredentials.from_authorized_user_info(credential_data, FIRESTORE_SCOPES)
+                client = cloud_firestore.Client(project=project_id, credentials=user_credentials)
+                return client.collection(collection_name).document(document_name)
+            except Exception:
+                return None
+
+        return None
+
+    def load(self) -> dict[str, Any] | None:
+        if self._doc:
+            snap = self._doc.get()
+            return snap.to_dict() if snap.exists else None
+        if DATA_FILE.exists():
+            return json.loads(DATA_FILE.read_text())
+        return None
+
+    def save(self, data: dict[str, Any]) -> None:
+        if self._doc:
+            self._doc.set(data)
+            return
+        DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+        DATA_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2))
+
+    def clear(self) -> None:
+        if self._doc:
+            self._doc.delete()
+            return
+        if DATA_FILE.exists():
+            DATA_FILE.unlink()
+
+
+store = StateStore()
+tokens: dict[str, str] = {}
+users: dict[str, User] = {}
+password_hashes: dict[str, str] = {}
+seat_sessions: dict[str, SeatSession] = {}
+release_offers: dict[str, ReleaseOffer] = {}
+availability_reports: list[AvailabilityReport] = []
+notifications: list[Notification] = []
+handover_records: dict[str, HandoverRecord] = {}
+user_reports: list[UserReport] = []
+appeals: list[Appeal] = []
+
+
+def load_state() -> None:
+    global users, password_hashes, seat_sessions, release_offers
+    global availability_reports, notifications, handover_records, user_reports, appeals
+    raw = store.load()
+    if not raw or raw.get("schema_version") != SCHEMA_VERSION:
+        users = {}
+        password_hashes = {}
+        seat_sessions = {}
+        release_offers = {}
+        availability_reports = []
+        notifications = []
+        handover_records = {}
+        user_reports = []
+        appeals = []
+        return
+    users = {key: User(**value) for key, value in raw.get("users", {}).items()}
+    password_hashes = dict(raw.get("password_hashes", {}))
+    seat_sessions = {key: SeatSession(**value) for key, value in raw.get("seat_sessions", {}).items()}
+    release_offers = {key: ReleaseOffer(**value) for key, value in raw.get("release_offers", {}).items()}
+    availability_reports = [AvailabilityReport(**value) for value in raw.get("availability_reports", [])]
+    notifications = [Notification(**value) for value in raw.get("notifications", [])]
+    handover_records = {key: HandoverRecord(**value) for key, value in raw.get("handover_records", {}).items()}
+    user_reports = [UserReport(**value) for value in raw.get("user_reports", [])]
+    appeals = [Appeal(**value) for value in raw.get("appeals", [])]
+
+
+def save_state() -> None:
+    store.save(
+        {
+            "schema_version": SCHEMA_VERSION,
+            "users": {key: value.model_dump() for key, value in users.items()},
+            "password_hashes": password_hashes,
+            "seat_sessions": {key: value.model_dump() for key, value in seat_sessions.items()},
+            "release_offers": {key: value.model_dump() for key, value in release_offers.items()},
+            "availability_reports": [item.model_dump() for item in availability_reports],
+            "notifications": [item.model_dump() for item in notifications],
+            "handover_records": {key: value.model_dump() for key, value in handover_records.items()},
+            "user_reports": [item.model_dump() for item in user_reports],
+            "appeals": [item.model_dump() for item in appeals],
+            "updated_at": iso(now()),
+        }
+    )
+
+
+def require_room(room_id: str) -> RoomCatalogItem:
+    room_item = ROOM_BY_ID.get(room_id)
+    if not room_item:
+        raise HTTPException(status_code=404, detail="Room not found")
+    return room_item
+
+
+def require_user(user_id: str, allow_blocked: bool = False) -> User:
+    user = users.get(user_id)
+    if not user:
+        raise HTTPException(status_code=401, detail="Please register or log in first")
+    if user.status == "blocked" and not allow_blocked:
+        raise HTTPException(status_code=403, detail="Account is blocked. Please submit an appeal.")
+    return user
+
+
+def active_sessions_for_room(room_id: str) -> list[SeatSession]:
+    return [
+        session
+        for session in seat_sessions.values()
+        if session.room_id == room_id and session.status in {"active", "releasing", "handover_pending"}
+    ]
+
+
+def active_session_for_user(user_id: str) -> SeatSession | None:
+    return next(
+        (
+            session
+            for session in seat_sessions.values()
+            if session.user_id == user_id and session.status in {"active", "releasing", "handover_pending"}
+        ),
+        None,
+    )
+
+
+def seat_is_occupied(room_id: str, seat_number: int) -> bool:
+    return any(session.seat_number == seat_number for session in active_sessions_for_room(room_id))
+
+
+def occupancy_level(count: int, capacity: int) -> Literal["low", "medium", "high"]:
+    ratio = count / max(capacity, 1)
+    if ratio < 0.35:
+        return "low"
+    if ratio < 0.75:
+        return "medium"
+    return "high"
+
+
+def latest_report_for_room(room_id: str) -> AvailabilityReport | None:
+    return next((item for item in reversed(availability_reports) if item.room_id == room_id), None)
+
+
+def open_releases_for_room(room_id: str) -> list[ReleaseOffer]:
+    return [
+        release
+        for release in release_offers.values()
+        if release.room_id == room_id and release.status in {"open", "claimed"}
+    ]
+
+
+def room_summary(room_item: RoomCatalogItem, user_id: str | None = None) -> dict[str, Any]:
+    app_count = len(active_sessions_for_room(room_item.room_id))
+    latest = latest_report_for_room(room_item.room_id)
+    user = users.get(user_id) if user_id else None
+    return room_item.model_dump() | {
+        "is_favorite": bool(user and room_item.room_id in user.favorite_room_ids),
+        "study_room": "Students' Study Room",
+        "location": room_item.address,
+        "zone": "All zones",
+        "seats": [],
+        "latest_report": latest.model_dump() if latest else None,
+        "summary": {
+            "capacity": room_item.capacity,
+            "app_occupied_count": app_count,
+            "app_occupancy_level": occupancy_level(app_count, room_item.capacity),
+            "reported_occupancy_level": latest.level if latest else "no_data",
+            "latest_reported_at": latest.submitted_at if latest else None,
+            "release_count": len(open_releases_for_room(room_item.room_id)),
+            "last_updated": iso(now()),
+            "taken": app_count,
+            "known_seats": app_count,
+            "has_live_data": bool(app_count or latest),
+            "availability_level": "no_data",
+        },
+    }
+
+
+def add_notification(
+    user_id: str,
+    type_: str,
+    title: str,
+    body: str,
+    room_id: str | None = None,
+    release_id: str | None = None,
+    handover_id: str | None = None,
+    dedupe_key: str | None = None,
+) -> None:
+    if dedupe_key and any(item.user_id == user_id and item.dedupe_key == dedupe_key for item in notifications):
+        return
+    notifications.append(
+        Notification(
+            notification_id=f"noti_{uuid4().hex[:10]}",
+            user_id=user_id,
+            type=type_,
+            title=title,
+            body=body,
+            created_at=iso(now()),
+            room_id=room_id,
+            release_id=release_id,
+            handover_id=handover_id,
+            dedupe_key=dedupe_key,
+        )
+    )
+
+
+def user_can_see_release(user: User | None, release: ReleaseOffer) -> bool:
+    if release.status not in {"open", "claimed"}:
+        return False
+    if not user:
+        return now() >= parse_dt(release.priority_until)
+    if release.occupant_user_id == user.user_id:
+        return True
+    if any(entry.user_id == user.user_id for entry in release.queue):
+        return True
+    if user.is_student_verified:
+        return True
+    return now() >= parse_dt(release.priority_until)
+
+
+def ensure_release_notifications(release: ReleaseOffer) -> None:
+    if release.status not in {"open", "claimed"}:
+        return
+    general_window_open = now() >= parse_dt(release.priority_until)
+    room_item = require_room(release.room_id)
+    for user in users.values():
+        if release.room_id not in user.favorite_room_ids:
+            continue
+        if user.user_id == release.occupant_user_id:
+            continue
+        if not user.is_student_verified and not general_window_open:
+            continue
+        add_notification(
+            user.user_id,
+            "release",
+            "收藏自修室有座位準備釋出",
+            f"{room_item.name_zh} 有座位約 {release.expected_release_at} 釋出。",
+            room_id=release.room_id,
+            release_id=release.release_id,
+            dedupe_key=f"release:{release.release_id}:{user.user_id}",
+        )
+
+
+def queue_entries_for_payload(release: ReleaseOffer, user_id: str | None = None) -> list[dict[str, Any]]:
+    live = [entry for entry in release.queue if entry.status in {"waiting", "active_claim", "accepted"}]
+    result: list[dict[str, Any]] = []
+    for index, entry in enumerate(sorted(live, key=lambda item: item.joined_at)):
+        is_current_user = bool(user_id and entry.user_id == user_id)
+        result.append(
+            {
+                "queue_id": entry.queue_id if is_current_user else None,
+                "status": entry.status,
+                "joined_at": entry.joined_at,
+                "position": index + 1,
+                "claim_expires_at": entry.claim_expires_at if is_current_user else None,
+                "arrival_expires_at": entry.arrival_expires_at if is_current_user else None,
+                "is_current_user": is_current_user,
+            }
+        )
+    return result
+
+
+def release_payload(release: ReleaseOffer, user_id: str | None = None) -> dict[str, Any]:
+    room_item = require_room(release.room_id)
+    entries = queue_entries_for_payload(release, user_id=user_id)
+    my_entry = next(
+        (
+            entry
+            for entry in release.queue
+            if user_id and entry.user_id == user_id and entry.status in {"waiting", "active_claim", "accepted"}
+        ),
+        None,
+    )
+    viewer_is_occupant = bool(user_id and release.occupant_user_id == user_id)
+    viewer_is_accepted = bool(user_id and release.accepted_user_id == user_id)
+    can_see_exact_seat = viewer_is_occupant or viewer_is_accepted
+    return release.model_dump(exclude={"queue", "seat_number", "occupant_user_id", "accepted_user_id"}) | {
+        "seat_number": release.seat_number if can_see_exact_seat else None,
+        "seat_label": f"{release.seat_number} 號座位" if can_see_exact_seat else "座位資料於接受後顯示",
+        "occupant_user_id": release.occupant_user_id if viewer_is_occupant else None,
+        "accepted_user_id": release.accepted_user_id if viewer_is_accepted or viewer_is_occupant else None,
+        "is_mine": viewer_is_occupant,
+        "is_accepted_by_me": viewer_is_accepted,
+        "room_name": room_item.name,
+        "room_name_zh": room_item.name_zh,
+        "district": room_item.district,
+        "district_zh": room_item.district_zh,
+        "queue": entries,
+        "queue_count": len(entries),
+        "my_queue_status": my_entry.status if my_entry else None,
+        "my_queue_position": next((entry["position"] for entry in entries if entry["is_current_user"]), None),
+        "can_accept": bool(my_entry and my_entry.status == "active_claim"),
+        "can_confirm_handover": bool(
+            release.accepted_user_id == user_id or release.occupant_user_id == user_id
+        ),
+    }
+
+
+def promote_next_waiting(release: ReleaseOffer) -> None:
+    if any(entry.status in {"active_claim", "accepted"} for entry in release.queue):
+        return
+    waiting = next((entry for entry in sorted(release.queue, key=lambda item: item.joined_at) if entry.status == "waiting"), None)
+    if not waiting:
+        release.status = "open"
+        release.accepted_user_id = None
+        return
+    waiting.status = "active_claim"
+    waiting.claim_expires_at = iso(now() + timedelta(minutes=3))
+    add_notification(
+        waiting.user_id,
+        "queue_promoted",
+        "輪候已輪到你",
+        "前一位已取消或未確認，請盡快接受座位。",
+        room_id=release.room_id,
+        release_id=release.release_id,
+        dedupe_key=f"promoted:{release.release_id}:{waiting.user_id}:{waiting.queue_id}",
+    )
+
+
+def expire_open_release_if_stale(release: ReleaseOffer, current: datetime) -> bool:
+    live_entries = [entry for entry in release.queue if entry.status in {"waiting", "active_claim", "accepted"}]
+    if release.status != "open" or live_entries:
+        return False
+    if parse_dt(release.expected_release_at) + timedelta(minutes=2) >= current:
+        return False
+    release.status = "expired"
+    release.accepted_user_id = None
+    release.occupant_confirmed_at = None
+    release.seeker_confirmed_at = None
+    old_session = seat_sessions.get(release.session_id)
+    if old_session and old_session.status == "releasing":
+        old_session.status = "active"
+        old_session.release_id = None
+    add_notification(
+        release.occupant_user_id,
+        "release_expired",
+        "座位釋出已逾時",
+        "之前設定嘅釋出時間已過，請重新設定離開時間先可以畀人輪候。",
+        room_id=release.room_id,
+        release_id=release.release_id,
+        dedupe_key=f"release-expired:{release.release_id}",
+    )
+    return True
+
+
+def expire_stale_claims() -> None:
+    current = now()
+    changed = False
+    for release in release_offers.values():
+        if release.status not in {"open", "claimed"}:
+            continue
+
+        expired_active = [
+            entry
+            for entry in release.queue
+            if entry.status == "active_claim"
+            and entry.claim_expires_at
+            and parse_dt(entry.claim_expires_at) < current
+        ]
+        for entry in expired_active:
+            entry.status = "expired"
+            changed = True
+            add_notification(
+                entry.user_id,
+                "claim_expired",
+                "座位預訂已逾時",
+                "你未有喺限時內接受座位，系統已讓下一位。",
+                room_id=release.room_id,
+                release_id=release.release_id,
+                dedupe_key=f"claim-expired:{release.release_id}:{entry.queue_id}",
+            )
+
+        accepted_entry = next(
+            (
+                entry
+                for entry in release.queue
+                if entry.status == "accepted"
+                and entry.arrival_expires_at
+                and parse_dt(entry.arrival_expires_at) < current
+            ),
+            None,
+        )
+        if accepted_entry:
+            accepted_entry.status = "expired"
+            release.accepted_user_id = None
+            release.status = "open"
+            expired_handover_id = release.handover_id
+            if release.handover_id and release.handover_id in handover_records:
+                handover_records[release.handover_id].status = "disputed"
+            release.handover_id = None
+            release.occupant_confirmed_at = None
+            release.seeker_confirmed_at = None
+            changed = True
+            add_notification(
+                accepted_entry.user_id,
+                "arrival_expired",
+                "到場交接已逾時",
+                "你未有喺預定時間後 2 分鐘內完成交接，系統已讓下一位。",
+                room_id=release.room_id,
+                release_id=release.release_id,
+                handover_id=expired_handover_id,
+                dedupe_key=f"arrival-expired:{release.release_id}:{accepted_entry.queue_id}",
+            )
+            add_notification(
+                release.occupant_user_id,
+                "seeker_no_show",
+                "對方未按時到場",
+                "系統已把座位讓俾下一位輪候者；你仍可在紀錄中舉報。",
+                room_id=release.room_id,
+                release_id=release.release_id,
+                handover_id=expired_handover_id,
+                dedupe_key=f"seeker-no-show:{release.release_id}:{accepted_entry.queue_id}",
+            )
+
+        if expired_active or accepted_entry:
+            promote_next_waiting(release)
+        if expire_open_release_if_stale(release, current):
+            changed = True
+
+    if changed:
+        save_state()
+
+
+def get_or_create_handover(release: ReleaseOffer) -> HandoverRecord:
+    if release.handover_id and release.handover_id in handover_records:
+        return handover_records[release.handover_id]
+    if not release.accepted_user_id:
+        raise HTTPException(status_code=409, detail="No accepted seeker for this release")
+    handover = HandoverRecord(
+        handover_id=f"handover_{uuid4().hex[:10]}",
+        release_id=release.release_id,
+        room_id=release.room_id,
+        seat_number=release.seat_number,
+        from_user_id=release.occupant_user_id,
+        to_user_id=release.accepted_user_id,
+        status="pending",
+    )
+    release.handover_id = handover.handover_id
+    handover_records[handover.handover_id] = handover
+    return handover
+
+
+load_state()
+
+app = FastAPI(title="EasyStudy API", version="1.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health")
+def health() -> dict[str, Any]:
+    return {
+        "status": "ok",
+        "service": "EasyStudy API",
+        "storage": store.backend,
+        "rooms": len(ROOM_CATALOG),
+    }
+
+
+@app.post("/api/auth/register")
+def register(request: RegisterRequest) -> AuthResponse:
+    email = request.email.lower()
+    if any(user.email.lower() == email for user in users.values()):
+        raise HTTPException(status_code=409, detail="Email is already registered")
+    user_id = f"user_{uuid4().hex[:10]}"
+    user = User(
+        user_id=user_id,
+        display_name=request.display_name.strip(),
+        student_id=request.student_id.strip(),
+        email=email,
+    )
+    users[user_id] = user
+    password_hashes[user_id] = hash_password(request.password)
+    token = secrets.token_urlsafe(32)
+    tokens[token] = user_id
+    save_state()
+    return AuthResponse(user=user, token=token, storage_backend=store.backend)
+
+
+@app.post("/api/auth/login")
+def login(request: LoginRequest) -> AuthResponse:
+    email = request.email.lower()
+    user = next((item for item in users.values() if item.email.lower() == email), None)
+    if not user or not verify_password(request.password, password_hashes.get(user.user_id, "")):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    token = secrets.token_urlsafe(32)
+    tokens[token] = user.user_id
+    return AuthResponse(user=user, token=token, storage_backend=store.backend)
+
+
+@app.get("/api/rooms")
+def list_rooms(
+    search: str = "",
+    user_id: str | None = None,
+) -> list[dict[str, Any]]:
+    expire_stale_claims()
+    query = search.strip().lower()
+    if user_id:
+        require_user(user_id, allow_blocked=True)
+    rooms = ROOM_CATALOG
+    if query:
+        rooms = [
+            item
+            for item in rooms
+            if query in " ".join([item.name, item.name_zh, item.district, item.district_zh, item.region, item.address]).lower()
+        ]
+    return [room_summary(item, user_id=user_id) for item in rooms]
+
+
+@app.get("/api/rooms/{room_id}")
+def get_room(room_id: str, user_id: str | None = None) -> dict[str, Any]:
+    expire_stale_claims()
+    room_item = require_room(room_id)
+    if user_id:
+        require_user(user_id, allow_blocked=True)
+    active = active_session_for_user(user_id) if user_id else None
+    return room_summary(room_item, user_id=user_id) | {
+        "my_active_session": active.model_dump() if active and active.room_id == room_id else None,
+    }
+
+
+@app.get("/api/rooms/{room_id}/seat-map")
+def get_seat_map(room_id: str, user_id: str) -> dict[str, Any]:
+    require_room(room_id)
+    require_user(user_id)
+    active = active_session_for_user(user_id)
+    seats = []
+    for number in range(1, 171):
+        status = "current_user" if active and active.room_id == room_id and active.seat_number == number else "private"
+        seats.append({"seat_number": number, "status": status, "label": str(number)})
+    return {"room_id": room_id, "seats": seats}
+
+
+@app.post("/api/seat-sessions")
+def create_seat_session(request: SeatSessionRequest) -> dict[str, Any]:
+    require_room(request.room_id)
+    user = require_user(request.user_id)
+    if active_session_for_user(user.user_id):
+        raise HTTPException(status_code=409, detail="You already have an active seat session")
+    if seat_is_occupied(request.room_id, request.seat_number):
+        raise HTTPException(status_code=409, detail="This seat has already been registered by another app user")
+    verification: Verification | None = None
+    verification_status: VerificationStatus = "waived" if user.is_student_verified else "pending"
+    if user.is_student_verified:
+        verification_status = "waived"
+    else:
+        verification = make_verification(request.photo_hint)
+        if verification.status != "verified":
+            raise HTTPException(status_code=409, detail="Photo verification requires a clearer seat photo")
+        verification_status = verification.status
+    session = SeatSession(
+        session_id=f"session_{uuid4().hex[:10]}",
+        room_id=request.room_id,
+        seat_number=request.seat_number,
+        user_id=user.user_id,
+        status="active",
+        registered_at=iso(now()),
+        verification_status=verification_status,
+        verification=verification,
+    )
+    seat_sessions[session.session_id] = session
+    user.seats_shared += 1
+    save_state()
+    return {"session": session.model_dump(), "room": get_room(request.room_id, user_id=user.user_id)}
+
+
+@app.post("/api/seat-sessions/{session_id}/release")
+def release_seat(session_id: str, request: ReleaseSeatRequest) -> dict[str, Any]:
+    user = require_user(request.user_id)
+    session = seat_sessions.get(session_id)
+    if not session or session.user_id != user.user_id or session.status not in {"active", "releasing"}:
+        raise HTTPException(status_code=404, detail="Active seat session not found")
+    current = now()
+    expected = parse_dt(request.expected_release_at) if request.expected_release_at else current + timedelta(minutes=request.minutes_from_now or 10)
+    if expected < current + timedelta(minutes=10):
+        raise HTTPException(status_code=409, detail="Release time must be at least 10 minutes from now")
+    if session.release_id and session.release_id in release_offers:
+        release = release_offers[session.release_id]
+        release.expected_release_at = iso(expected)
+        release.priority_until = iso(current + timedelta(minutes=1))
+        release.status = "open"
+        release.accepted_user_id = None
+        release.occupant_confirmed_at = None
+        release.seeker_confirmed_at = None
+        if release.handover_id and release.handover_id in handover_records:
+            handover_records[release.handover_id].status = "disputed"
+        release.handover_id = None
+        for entry in release.queue:
+            if entry.status in {"waiting", "active_claim", "accepted"}:
+                entry.status = "cancelled"
+                entry.claim_expires_at = None
+                entry.arrival_expires_at = None
+    else:
+        release = ReleaseOffer(
+            release_id=f"release_{uuid4().hex[:10]}",
+            session_id=session.session_id,
+            room_id=session.room_id,
+            seat_number=session.seat_number,
+            occupant_user_id=user.user_id,
+            expected_release_at=iso(expected),
+            priority_until=iso(current + timedelta(minutes=1)),
+            created_at=iso(current),
+        )
+        release_offers[release.release_id] = release
+        session.release_id = release.release_id
+    session.status = "releasing"
+    ensure_release_notifications(release)
+    save_state()
+    return {"release": release_payload(release, user_id=user.user_id), "session": session.model_dump()}
+
+
+@app.get("/api/releases")
+def list_releases(room_id: str | None = None, user_id: str | None = None) -> list[dict[str, Any]]:
+    expire_stale_claims()
+    user = require_user(user_id, allow_blocked=True) if user_id else None
+    result: list[dict[str, Any]] = []
+    for release in sorted(release_offers.values(), key=lambda item: item.expected_release_at):
+        if room_id and release.room_id != room_id:
+            continue
+        ensure_release_notifications(release)
+        if user_can_see_release(user, release):
+            result.append(release_payload(release, user_id=user.user_id if user else None))
+    save_state()
+    return result
+
+
+@app.post("/api/releases/{release_id}/queue")
+def join_release_queue(release_id: str, request: UserActionRequest) -> dict[str, Any]:
+    expire_stale_claims()
+    user = require_user(request.user_id)
+    release = release_offers.get(release_id)
+    if not release or release.status not in {"open", "claimed"}:
+        raise HTTPException(status_code=404, detail="Release offer is not open")
+    if release.occupant_user_id == user.user_id:
+        raise HTTPException(status_code=409, detail="You cannot queue for your own seat")
+    if not user_can_see_release(user, release):
+        raise HTTPException(status_code=403, detail="This release is still in the student priority window")
+    existing = next((entry for entry in release.queue if entry.user_id == user.user_id and entry.status in {"waiting", "active_claim", "accepted"}), None)
+    if existing:
+        return release_payload(release, user_id=user.user_id)
+    status: QueueStatus = "active_claim" if not any(entry.status in {"active_claim", "accepted"} for entry in release.queue) else "waiting"
+    entry = QueueEntry(
+        queue_id=f"queue_{uuid4().hex[:10]}",
+        user_id=user.user_id,
+        status=status,
+        joined_at=iso(now()),
+        claim_expires_at=iso(now() + timedelta(minutes=3)) if status == "active_claim" else None,
+    )
+    release.queue.append(entry)
+    add_notification(
+        release.occupant_user_id,
+        "reserved",
+        "你準備釋出嘅座位有人預訂",
+        f"{user.display_name} 已加入輪候，現時狀態：{status}。",
+        room_id=release.room_id,
+        release_id=release.release_id,
+        dedupe_key=f"reserved:{release.release_id}:{user.user_id}",
+    )
+    if status == "active_claim":
+        add_notification(
+            user.user_id,
+            "active_claim",
+            "已輪到你預訂座位",
+            "請確認接受，並準時到場交接。",
+            room_id=release.room_id,
+            release_id=release.release_id,
+            dedupe_key=f"active:{release.release_id}:{user.user_id}",
+        )
+    save_state()
+    return release_payload(release, user_id=user.user_id)
+
+
+@app.post("/api/releases/{release_id}/cancel")
+def cancel_release_queue(release_id: str, request: UserActionRequest) -> dict[str, Any]:
+    expire_stale_claims()
+    user = require_user(request.user_id)
+    release = release_offers.get(release_id)
+    if not release:
+        raise HTTPException(status_code=404, detail="Release offer not found")
+    entry = next((item for item in release.queue if item.user_id == user.user_id and item.status in {"waiting", "active_claim", "accepted"}), None)
+    if not entry:
+        raise HTTPException(status_code=409, detail="No active queue entry")
+    entry.status = "cancelled"
+    if release.accepted_user_id == user.user_id:
+        release.accepted_user_id = None
+        release.status = "open"
+        if release.handover_id and release.handover_id in handover_records:
+            handover_records[release.handover_id].status = "disputed"
+        release.handover_id = None
+        release.occupant_confirmed_at = None
+        release.seeker_confirmed_at = None
+    promote_next_waiting(release)
+    save_state()
+    return release_payload(release, user_id=user.user_id)
+
+
+@app.post("/api/releases/{release_id}/accept")
+def accept_release_claim(release_id: str, request: UserActionRequest) -> dict[str, Any]:
+    expire_stale_claims()
+    user = require_user(request.user_id)
+    release = release_offers.get(release_id)
+    if not release:
+        raise HTTPException(status_code=404, detail="Release offer not found")
+    if parse_dt(release.expected_release_at) + timedelta(minutes=2) < now():
+        release.status = "expired"
+        save_state()
+        raise HTTPException(status_code=409, detail="This release offer has expired")
+    entry = next((item for item in release.queue if item.user_id == user.user_id and item.status == "active_claim"), None)
+    if not entry:
+        raise HTTPException(status_code=409, detail="No active claim for this user")
+    entry.status = "accepted"
+    entry.arrival_expires_at = iso(parse_dt(release.expected_release_at) + timedelta(minutes=2))
+    release.accepted_user_id = user.user_id
+    release.status = "claimed"
+    handover = get_or_create_handover(release)
+    add_notification(
+        release.occupant_user_id,
+        "claim_accepted",
+        "座位預訂已確認",
+        f"{user.display_name} 已確認會到場，請按時交接。",
+        room_id=release.room_id,
+        release_id=release.release_id,
+        handover_id=handover.handover_id,
+        dedupe_key=f"accepted:{release.release_id}:{user.user_id}",
+    )
+    save_state()
+    return release_payload(release, user_id=user.user_id)
+
+
+@app.post("/api/handovers/{release_id}/confirm")
+def confirm_handover(release_id: str, request: UserActionRequest) -> dict[str, Any]:
+    expire_stale_claims()
+    user = require_user(request.user_id)
+    release = release_offers.get(release_id)
+    if not release or release.status != "claimed" or not release.accepted_user_id:
+        raise HTTPException(status_code=404, detail="Claimed release not found")
+    handover = get_or_create_handover(release)
+    stamp = iso(now())
+    if user.user_id == release.occupant_user_id:
+        release.occupant_confirmed_at = stamp
+        handover.occupant_confirmed_at = stamp
+    elif user.user_id == release.accepted_user_id:
+        release.seeker_confirmed_at = stamp
+        handover.seeker_confirmed_at = stamp
+    else:
+        raise HTTPException(status_code=403, detail="Only handover participants can confirm")
+    if release.occupant_confirmed_at and release.seeker_confirmed_at:
+        release.status = "completed"
+        handover.status = "completed"
+        handover.completed_at = stamp
+        old_session = seat_sessions.get(release.session_id)
+        if old_session:
+            old_session.status = "completed"
+        new_session = SeatSession(
+            session_id=f"session_{uuid4().hex[:10]}",
+            room_id=release.room_id,
+            seat_number=release.seat_number,
+            user_id=release.accepted_user_id,
+            status="active",
+            registered_at=stamp,
+            verification_status="not_required",
+        )
+        seat_sessions[new_session.session_id] = new_session
+        users[release.accepted_user_id].successful_claims += 1
+        for entry in release.queue:
+            if entry.user_id == release.accepted_user_id:
+                entry.status = "completed"
+        add_notification(
+            release.accepted_user_id,
+            "handover_completed",
+            "交接已完成",
+            "座位已登記到你帳號，你而家係用緊位嘅用戶。",
+            room_id=release.room_id,
+            release_id=release.release_id,
+            handover_id=handover.handover_id,
+            dedupe_key=f"completed:{handover.handover_id}:{release.accepted_user_id}",
+        )
+    save_state()
+    return {"release": release_payload(release, user_id=user.user_id), "handover": handover.model_dump()}
+
+
+@app.post("/api/rooms/{room_id}/availability-reports")
+def report_availability(room_id: str, request: AvailabilityReportRequest) -> dict[str, Any]:
+    require_room(room_id)
+    user = require_user(request.user_id)
+    report_item = AvailabilityReport(
+        report_id=f"availability_{uuid4().hex[:10]}",
+        room_id=room_id,
+        user_id=user.user_id,
+        level=request.level,
+        submitted_at=iso(now()),
+        note=request.note,
+    )
+    availability_reports.append(report_item)
+    user.reports_count += 1
+    save_state()
+    return {"report": report_item.model_dump(), "room": get_room(room_id, user_id=user.user_id)}
+
+
+@app.post("/api/users/{user_id}/student-verification")
+def verify_student(user_id: str, request: StudentVerificationRequest) -> dict[str, Any]:
+    user = require_user(user_id, allow_blocked=True)
+    if request.user_id != user_id:
+        raise HTTPException(status_code=403, detail="User mismatch")
+    verification = make_verification(request.photo_hint, student_card=True)
+    if request.student_id:
+        user.student_id = request.student_id
+    user.student_verification_status = "verified" if verification.status == "verified" else "pending"
+    user.is_student_verified = verification.status == "verified"
+    save_state()
+    return {"user": user.model_dump(), "verification": verification.model_dump()}
+
+
+@app.post("/api/users/{user_id}/favorites/{room_id}")
+def add_favorite(user_id: str, room_id: str) -> dict[str, Any]:
+    user = require_user(user_id)
+    require_room(room_id)
+    if room_id not in user.favorite_room_ids:
+        user.favorite_room_ids.append(room_id)
+    save_state()
+    return {"user": user.model_dump()}
+
+
+@app.delete("/api/users/{user_id}/favorites/{room_id}")
+def remove_favorite(user_id: str, room_id: str) -> dict[str, Any]:
+    user = require_user(user_id)
+    user.favorite_room_ids = [item for item in user.favorite_room_ids if item != room_id]
+    save_state()
+    return {"user": user.model_dump()}
+
+
+@app.get("/api/users/{user_id}/notifications")
+def list_notifications(user_id: str) -> dict[str, Any]:
+    require_user(user_id, allow_blocked=True)
+    expire_stale_claims()
+    for release in release_offers.values():
+        ensure_release_notifications(release)
+    user_notifications = [item for item in notifications if item.user_id == user_id]
+    user_notifications.sort(key=lambda item: item.created_at, reverse=True)
+    save_state()
+    return {
+        "unread_count": sum(1 for item in user_notifications if not item.read_at),
+        "items": [item.model_dump() for item in user_notifications[:50]],
+    }
+
+
+@app.post("/api/users/{user_id}/notifications/read")
+def read_notifications(user_id: str) -> dict[str, Any]:
+    require_user(user_id, allow_blocked=True)
+    stamp = iso(now())
+    for item in notifications:
+        if item.user_id == user_id and not item.read_at:
+            item.read_at = stamp
+    save_state()
+    return list_notifications(user_id)
+
+
+@app.get("/api/users/{user_id}/profile")
+def get_profile(user_id: str) -> dict[str, Any]:
+    expire_stale_claims()
+    user = require_user(user_id, allow_blocked=True)
+    active = active_session_for_user(user_id)
+    active_release = release_offers.get(active.release_id) if active and active.release_id else None
+    records = [
+        record.model_dump()
+        for record in handover_records.values()
+        if record.from_user_id == user_id or record.to_user_id == user_id
+    ]
+    records.sort(key=lambda item: item.get("completed_at") or "", reverse=True)
+    return {
+        "user": user.model_dump(),
+        "active_session": active.model_dump() if active else None,
+        "active_release": release_payload(active_release, user_id=user_id) if active_release else None,
+        "handover_records": records,
+        "reports_against_me": [item.model_dump() for item in user_reports if item.reported_user_id == user_id],
+        "appeals": [item.model_dump() for item in appeals if item.user_id == user_id],
+    }
+
+
+@app.post("/api/handovers/{handover_id}/reports")
+def report_handover(handover_id: str, request: HandoverReportRequest) -> dict[str, Any]:
+    reporter = require_user(request.reporter_user_id)
+    reported = require_user(request.reported_user_id, allow_blocked=True)
+    handover = handover_records.get(handover_id)
+    if not handover:
+        raise HTTPException(status_code=404, detail="Handover record not found")
+    participants = {handover.from_user_id, handover.to_user_id}
+    if reporter.user_id not in participants or reported.user_id not in participants or reporter.user_id == reported.user_id:
+        raise HTTPException(status_code=403, detail="Only participants can report each other")
+    report_item = UserReport(
+        report_id=f"user_report_{uuid4().hex[:10]}",
+        handover_id=handover_id,
+        reporter_user_id=reporter.user_id,
+        reported_user_id=reported.user_id,
+        reason=request.reason,
+        created_at=iso(now()),
+    )
+    user_reports.append(report_item)
+    handover.status = "disputed"
+    reported.trust_score = max(0, reported.trust_score - 20)
+    reported.reports_count += 1
+    if reported.trust_score <= 0:
+        reported.status = "blocked"
+    save_state()
+    return {"report": report_item.model_dump(), "reported_user": reported.model_dump()}
+
+
+@app.post("/api/appeals")
+def create_appeal(request: AppealRequest) -> dict[str, Any]:
+    require_user(request.user_id, allow_blocked=True)
+    appeal = Appeal(
+        appeal_id=f"appeal_{uuid4().hex[:10]}",
+        user_id=request.user_id,
+        email=request.email.lower(),
+        reason=request.reason,
+        created_at=iso(now()),
+    )
+    appeals.append(appeal)
+    save_state()
+    return {"appeal": appeal.model_dump()}
+
+
+@app.get("/api/activity")
+def activity() -> dict[str, Any]:
+    return {
+        "availability_reports": [item.model_dump() for item in availability_reports[-10:]],
+        "handovers": [item.model_dump() for item in list(handover_records.values())[-10:]],
+        "user_reports": [item.model_dump() for item in user_reports[-10:]],
+    }
+
+
+@app.post("/api/admin/reset")
+def reset_state() -> dict[str, str]:
+    global users, password_hashes, seat_sessions, release_offers, availability_reports
+    global notifications, handover_records, user_reports, appeals, tokens
+    store.clear()
+    tokens = {}
+    users = {}
+    password_hashes = {}
+    seat_sessions = {}
+    release_offers = {}
+    availability_reports = []
+    notifications = []
+    handover_records = {}
+    user_reports = []
+    appeals = []
+    save_state()
+    return {"status": "reset", "storage": store.backend}

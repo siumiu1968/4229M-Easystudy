@@ -1,0 +1,225 @@
+export type SeatStatus =
+  | 'available'
+  | 'occupied'
+  | 'releasing_soon'
+  | 'handover_pending'
+  | 'claimed'
+  | 'unavailable'
+  | 'unknown';
+
+export type AvailabilityLevel = 'many_available' | 'limited' | 'almost_full' | 'no_data';
+export type OccupancyLevel = 'low' | 'medium' | 'high' | 'no_data';
+
+export type AppUser = {
+  user_id: string;
+  display_name: string;
+  student_id: string;
+  email: string;
+  trust_score: number;
+  reports_count: number;
+  seats_shared: number;
+  successful_claims: number;
+  status: 'active' | 'blocked';
+  is_student_verified: boolean;
+  student_verification_status: 'none' | 'pending' | 'verified' | 'rejected';
+  favorite_room_ids: string[];
+  created_at: string;
+};
+
+export type AuthResponse = {
+  user: AppUser;
+  token: string;
+  storage_backend: 'firestore' | 'local_json';
+};
+
+export type Verification = {
+  verification_id: string;
+  status: 'verified' | 'needs_retake' | 'pending' | 'not_required' | 'waived';
+  confidence: number;
+  checked_at: string;
+  message: string;
+};
+
+export type RoomSummary = {
+  capacity: number;
+  app_occupied_count: number;
+  app_occupancy_level: OccupancyLevel;
+  reported_occupancy_level: OccupancyLevel;
+  latest_reported_at?: string | null;
+  release_count: number;
+  last_updated: string;
+  taken: number;
+  known_seats: number;
+  has_live_data: boolean;
+  availability_level: AvailabilityLevel;
+};
+
+export type Room = {
+  room_id: string;
+  name: string;
+  name_zh: string;
+  district: string;
+  district_zh: string;
+  region: string;
+  address: string;
+  phone: string;
+  opening_hours: string;
+  capacity: number;
+  is_favorite: boolean;
+  summary: RoomSummary;
+  my_active_session?: SeatSession | null;
+  study_room: string;
+  location: string;
+  zone: string;
+  seats: Seat[];
+  latest_report?: AvailabilityReport | null;
+};
+
+export type SeatChoice = {
+  seat_number: number;
+  status: 'private' | 'current_user';
+  label: string;
+};
+
+export type SeatMapResponse = {
+  room_id: string;
+  seats: SeatChoice[];
+};
+
+export type SeatSession = {
+  session_id: string;
+  room_id: string;
+  seat_number: number;
+  user_id: string;
+  status: 'active' | 'releasing' | 'handover_pending' | 'completed' | 'cancelled';
+  registered_at: string;
+  verification_status: Verification['status'];
+  verification?: Verification | null;
+  release_id?: string | null;
+};
+
+export type QueueEntry = {
+  queue_id?: string | null;
+  user_id?: string | null;
+  status: 'waiting' | 'active_claim' | 'accepted' | 'cancelled' | 'completed' | 'expired' | 'reported';
+  joined_at: string;
+  position: number;
+  claim_expires_at?: string | null;
+  arrival_expires_at?: string | null;
+  is_current_user?: boolean;
+  seat_id?: string;
+};
+
+export type ReleaseOffer = {
+  release_id: string;
+  session_id: string;
+  room_id: string;
+  seat_number?: number | null;
+  seat_label?: string;
+  occupant_user_id?: string | null;
+  expected_release_at: string;
+  priority_until: string;
+  status: 'open' | 'claimed' | 'completed' | 'cancelled' | 'expired';
+  created_at: string;
+  accepted_user_id?: string | null;
+  is_mine?: boolean;
+  is_accepted_by_me?: boolean;
+  occupant_confirmed_at?: string | null;
+  seeker_confirmed_at?: string | null;
+  handover_id?: string | null;
+  room_name: string;
+  room_name_zh: string;
+  district: string;
+  district_zh: string;
+  queue: QueueEntry[];
+  queue_count: number;
+  my_queue_status?: QueueEntry['status'] | null;
+  my_queue_position?: number | null;
+  can_accept: boolean;
+  can_confirm_handover: boolean;
+};
+
+export type AvailabilityReport = {
+  report_id: string;
+  room_id: string;
+  user_id: string;
+  level: 'low' | 'medium' | 'high';
+  submitted_at: string;
+  note: string;
+  zone?: string;
+  verified_status?: 'verified' | 'needs_retake' | 'not_required';
+  confidence?: number;
+};
+
+export type NotificationItem = {
+  notification_id: string;
+  user_id: string;
+  type: string;
+  title: string;
+  body: string;
+  created_at: string;
+  read_at?: string | null;
+  room_id?: string | null;
+  release_id?: string | null;
+  handover_id?: string | null;
+};
+
+export type NotificationsResponse = {
+  unread_count: number;
+  items: NotificationItem[];
+};
+
+export type HandoverRecord = {
+  handover_id: string;
+  release_id: string;
+  room_id: string;
+  seat_number: number;
+  from_user_id: string;
+  to_user_id: string;
+  status: 'pending' | 'completed' | 'disputed';
+  occupant_confirmed_at?: string | null;
+  seeker_confirmed_at?: string | null;
+  completed_at?: string | null;
+};
+
+export type UserReport = {
+  report_id: string;
+  handover_id: string;
+  reporter_user_id: string;
+  reported_user_id: string;
+  reason: string;
+  created_at: string;
+  score_delta: number;
+};
+
+export type Appeal = {
+  appeal_id: string;
+  user_id: string;
+  email: string;
+  reason: string;
+  status: 'open' | 'reviewing' | 'closed';
+  created_at: string;
+};
+
+export type UserProfile = {
+  user: AppUser;
+  active_session?: SeatSession | null;
+  active_release?: ReleaseOffer | null;
+  handover_records: HandoverRecord[];
+  reports_against_me: UserReport[];
+  appeals: Appeal[];
+};
+
+export type Seat = {
+  seat_id: string;
+  room_id: string;
+  zone: string;
+  seat_number: string;
+  status: SeatStatus;
+  occupant_user_id?: string | null;
+  planned_leave_time?: string | null;
+  expected_release_time?: string | null;
+  queue: QueueEntry[];
+  current_claim_user_id?: string | null;
+  last_verification?: Verification | null;
+};
