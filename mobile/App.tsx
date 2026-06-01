@@ -40,6 +40,7 @@ import {
 } from 'lucide-react-native';
 
 import { api } from './src/api/client';
+import { signInWithGoogle } from './src/firebase/googleAuth';
 import {
   AppUser,
   HandoverRecord,
@@ -700,9 +701,9 @@ function AuthScreen({
   error: string | null;
   onGuest: () => void;
   onToggleTheme: () => void;
-  onAuth: (user: AppUser) => void;
+  onAuth: (user: AppUser) => void | Promise<void>;
 }) {
-  const { screenGradient, styles, theme } = useDesign();
+  const { colors, screenGradient, styles, theme } = useDesign();
   const [registering, setRegistering] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [studentId, setStudentId] = useState('');
@@ -710,9 +711,12 @@ function AuthScreen({
   const [password, setPassword] = useState('password123');
   const [confirmPassword, setConfirmPassword] = useState('password123');
   const [localError, setLocalError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const authBusy = Boolean(busy) || submitting;
 
   async function submit() {
     setLocalError(null);
+    setSubmitting(true);
     try {
       if (registering && password !== confirmPassword) {
         throw new Error('兩次密碼不一致。');
@@ -725,9 +729,25 @@ function AuthScreen({
             password,
           })
         : await api.login({ email, password });
-      onAuth(result.user);
+      await onAuth(result.user);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : '登入失敗');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function submitGoogle() {
+    setLocalError(null);
+    setSubmitting(true);
+    try {
+      const result = await signInWithGoogle();
+      const authResult = await api.loginWithGoogle({ id_token: result.idToken });
+      await onAuth(authResult.user);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Google 登入失敗');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -759,10 +779,14 @@ function AuthScreen({
         {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
         <PrimaryAction
           icon={LogIn}
-          label={busy === 'auth' ? '處理中...' : registering ? '建立帳號' : '登入'}
-          disabled={busy === 'auth'}
+          label={authBusy ? '處理中...' : registering ? '建立帳號' : '登入'}
+          disabled={authBusy}
           onPress={submit}
         />
+        <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitGoogle}>
+          <ShieldCheck color={colors.primary} size={19} />
+          <Text style={styles.googleButtonText}>使用 Google 登入</Text>
+        </Pressable>
         <Pressable style={styles.ghostButton} onPress={onGuest}>
           <Text style={styles.ghostText}>訪客模式，只查看各自修室佔用情況</Text>
         </Pressable>
@@ -2310,6 +2334,23 @@ function createStyles(theme: StitchTheme) {
   },
   primaryButtonText: {
     color: colors.onPrimary,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  googleButton: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'center',
+    minHeight: 48,
+    paddingHorizontal: 14,
+  },
+  googleButtonText: {
+    color: colors.primary,
     fontSize: 15,
     fontWeight: '900',
   },

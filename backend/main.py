@@ -39,6 +39,8 @@ FIRESTORE_SCOPES = [
     "https://www.googleapis.com/auth/cloud-platform",
 ]
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+FIREBASE_WEB_API_KEY = os.getenv("FIREBASE_WEB_API_KEY", "AIzaSyBOD1WPVvgP8i-NNzfnfn5GlujkZY6A4KU")
+FIREBASE_AUTH_LOOKUP_URL = "https://identitytoolkit.googleapis.com/v1/accounts:lookup"
 
 OccupancyLevel = Literal["low", "medium", "high", "no_data"]
 SessionStatus = Literal["active", "releasing", "handover_pending", "completed", "cancelled"]
@@ -273,6 +275,10 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class GoogleLoginRequest(BaseModel):
+    id_token: str = Field(min_length=20)
+
+
 class AuthResponse(BaseModel):
     user: User
     token: str
@@ -331,6 +337,59 @@ def verify_password(password: str, stored: str) -> bool:
         return False
     salt, _ = stored.split("$", 1)
     return hmac.compare_digest(hash_password(password, salt), stored)
+
+
+def firebase_auth_lookup(id_token: str) -> dict[str, Any]:
+    if not FIREBASE_WEB_API_KEY:
+        raise HTTPException(status_code=503, detail="Firebase Auth API key is not configured")
+
+    payload = json.dumps({"idToken": id_token}).encode()
+    url = f"{FIREBASE_AUTH_LOOKUP_URL}?key={urllib.parse.quote(FIREBASE_WEB_API_KEY)}"
+    request = urllib.request.Request(
+        url,
+        data=payload,
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            data = json.loads(response.read().decode())
+    except urllib.error.HTTPError as err:
+        detail = "Google login token was rejected by Firebase Auth"
+        try:
+            error_body = json.loads(err.read().decode())
+            detail = error_body.get("error", {}).get("message") or detail
+        except Exception:
+            pass
+        raise HTTPException(status_code=401, detail=detail) from err
+    except urllib.error.URLError as err:
+        raise HTTPException(status_code=503, detail="Unable to contact Firebase Auth") from err
+
+    firebase_users = data.get("users") or []
+    if not firebase_users:
+        raise HTTPException(status_code=401, detail="Firebase Auth did not return a user")
+
+    firebase_user = firebase_users[0]
+    provider_ids = {
+        item.get("providerId")
+        for item in firebase_user.get("providerUserInfo", [])
+        if item.get("providerId")
+    }
+    if "google.com" not in provider_ids:
+        raise HTTPException(status_code=401, detail="Token is not from Google sign-in")
+
+    email = (firebase_user.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=401, detail="Google account has no email address")
+    if not firebase_user.get("emailVerified", False):
+        raise HTTPException(status_code=401, detail="Google account email is not verified")
+
+    display_name = (firebase_user.get("displayName") or email.split("@")[0]).strip()
+    return {
+        "uid": firebase_user.get("localId") or "",
+        "email": email,
+        "display_name": display_name or email.split("@")[0],
+    }
 
 
 def make_verification(photo_hint: str | None, student_card: bool = False) -> Verification:
@@ -1032,6 +1091,31 @@ def login(request: LoginRequest) -> AuthResponse:
         raise HTTPException(status_code=401, detail="Invalid email or password")
     token = secrets.token_urlsafe(32)
     tokens[token] = user.user_id
+    return AuthResponse(user=user, token=token, storage_backend=store.backend)
+
+
+@app.post("/api/auth/google")
+def login_with_google(request: GoogleLoginRequest) -> AuthResponse:
+    account = firebase_auth_lookup(request.id_token)
+    email = account["email"]
+    user = next((item for item in users.values() if item.email.lower() == email), None)
+
+    if not user:
+        user_id = f"user_{uuid4().hex[:10]}"
+        google_uid = str(account.get("uid") or user_id)
+        user = User(
+            user_id=user_id,
+            display_name=account["display_name"],
+            student_id=f"google-{google_uid[-8:]}",
+            email=email,
+        )
+        users[user_id] = user
+    elif user.display_name == user.email.split("@")[0] and account["display_name"]:
+        user.display_name = account["display_name"]
+
+    token = secrets.token_urlsafe(32)
+    tokens[token] = user.user_id
+    save_state()
     return AuthResponse(user=user, token=token, storage_backend=store.backend)
 
 

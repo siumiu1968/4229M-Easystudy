@@ -77,6 +77,12 @@ export const api = {
       body: JSON.stringify(input),
     });
   },
+  loginWithGoogle(input: { id_token: string }): Promise<AuthResponse> {
+    return request<AuthResponse>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
   getRooms(input?: { search?: string; userId?: string }): Promise<Room[]> {
     return request<Room[]>(`/rooms${query({ search: input?.search, user_id: input?.userId })}`);
   },
