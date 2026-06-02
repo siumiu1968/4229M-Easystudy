@@ -43,7 +43,7 @@ export type Verification = {
 export type LocalVerificationPayload = {
   status: 'verified' | 'needs_retake' | 'unsupported';
   confidence: number;
-  engine: 'android-aicore' | 'ios-coreml' | 'fallback';
+  engine: 'android-aicore' | 'fallback';
   reason: string;
   checked_at: string;
   model?: string;

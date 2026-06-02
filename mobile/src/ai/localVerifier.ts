@@ -27,7 +27,6 @@ function isLocalVerifierEnabled() {
 
 function platformEngine(): LocalVerificationPayload['engine'] {
   if (Platform.OS === 'android') return 'android-aicore';
-  if (Platform.OS === 'ios') return 'ios-coreml';
   return 'fallback';
 }
 
@@ -81,7 +80,19 @@ export async function verifyImageLocally(input: {
   if (!isLocalVerifierEnabled()) return null;
 
   const engine = platformEngine();
-  if (!nativeVerifier?.verifyImage || Platform.OS === 'web') {
+  if (Platform.OS !== 'android') {
+    return normalizeResult(
+      {
+        status: 'unsupported',
+        confidence: 0,
+        engine: 'fallback',
+        reason: 'On-device verification is only implemented for Android in this prototype.',
+      },
+      'fallback',
+    );
+  }
+
+  if (!nativeVerifier?.verifyImage) {
     return normalizeResult(undefined, 'fallback');
   }
 

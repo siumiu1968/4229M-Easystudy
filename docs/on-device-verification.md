@@ -1,7 +1,8 @@
-# On-Device Verification Prototype
+# Android On-Device Verification Prototype
 
 EasyStudy can now route seat-photo and student-card checks through an optional
-on-device verifier before falling back to the existing backend demo check.
+Android on-device verifier before falling back to the existing backend demo
+check.
 
 ## Safety Switches
 
@@ -31,7 +32,7 @@ Output:
 {
   status: 'verified' | 'needs_retake' | 'unsupported';
   confidence: number;
-  engine: 'android-aicore' | 'ios-coreml' | 'fallback';
+  engine: 'android-aicore' | 'fallback';
   reason: string;
   checked_at: string;
   model?: string;
@@ -42,9 +43,7 @@ Output:
 
 - Android: implement `EasyStudyLocalVerifier` with ML Kit GenAI Prompt API /
   AICore when supported by the device.
-- iOS: implement `EasyStudyLocalVerifier` with a Core ML image classifier or
-  small vision-language model. The iOS module should return the same payload as
-  Android even if the underlying model differs.
+- iOS and web: return `unsupported` and use the existing backend demo fallback.
 - Backend: accepts `local_verification` but still supports old requests.
 
 The app should send only the verdict to the API, not the original image.
