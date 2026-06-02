@@ -40,6 +40,7 @@ import {
 } from 'lucide-react-native';
 
 import { api } from './src/api/client';
+import { verifyImageLocally } from './src/ai/localVerifier';
 import { signInWithGoogle } from './src/firebase/googleAuth';
 import {
   AppUser,
@@ -447,16 +448,29 @@ export default function App() {
       if (!user.is_student_verified && !seatPhotoUri) {
         throw new Error('普通用戶請先上傳座位相片作驗證。');
       }
+      const localVerification = !user.is_student_verified && seatPhotoUri
+        ? await verifyImageLocally({ imageUri: seatPhotoUri, kind: 'seat' })
+        : null;
+      if (localVerification?.status === 'needs_retake') {
+        throw new Error(`本地 AI 驗證未通過：${localVerification.reason}`);
+      }
       const response = await api.createSeatSession({
         user_id: user.user_id,
         room_id: selectedRoom.room_id,
         seat_number: selectedSeat,
-        photo_hint: user.is_student_verified ? undefined : `uploaded study room desk chair seat photo ${seatPhotoUri}`,
+        photo_hint: user.is_student_verified
+          ? undefined
+          : localVerification?.status === 'verified'
+            ? 'on-device verified study room desk chair seat photo'
+            : `uploaded study room desk chair seat photo ${seatPhotoUri}`,
+        local_verification: localVerification ?? undefined,
       });
       setSeatPhotoUri(null);
       setMessage(
         response.session.verification_status === 'waived'
           ? '學生驗證用戶已豁免座位相片驗證，座位已登記。'
+          : localVerification?.status === 'verified'
+            ? '座位已完成手機本地 AI 驗證並登記。'
           : '座位已通過相片驗證並登記。',
       );
       await refreshUserData(user);
@@ -527,14 +541,27 @@ export default function App() {
     await run('verifyStudent', async () => {
       const user = requireUser();
       if (!studentCardUri) throw new Error('請先上傳學生證相片。');
+      const localVerification = await verifyImageLocally({ imageUri: studentCardUri, kind: 'student_card' });
+      if (localVerification?.status === 'needs_retake') {
+        throw new Error(`本地 AI 驗證未通過：${localVerification.reason}`);
+      }
       const response = await api.verifyStudent(user.user_id, {
         student_id: user.student_id,
-        photo_hint: `uploaded student card school id photo ${studentCardUri}`,
+        photo_hint: localVerification?.status === 'verified'
+          ? 'on-device verified student card school id photo'
+          : `uploaded student card school id photo ${studentCardUri}`,
+        local_verification: localVerification ?? undefined,
       });
       setStudentCardUri(null);
       await setUserAndPersist(response.user);
       await refreshUserData(response.user);
-      setMessage('學生身份已驗證，以後可豁免座位相片驗證並優先看到釋出座位。');
+      setMessage(
+        response.user.is_student_verified
+          ? localVerification?.status === 'verified'
+            ? '學生身份已完成手機本地 AI 驗證，以後可豁免座位相片驗證。'
+            : '學生身份已驗證，以後可豁免座位相片驗證並優先看到釋出座位。'
+          : '學生身份驗證未通過，請重新上傳更清晰學生證相片。',
+      );
     });
   }
 

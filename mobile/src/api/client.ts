@@ -4,6 +4,7 @@ import {
   AppUser,
   AuthResponse,
   HandoverRecord,
+  LocalVerificationPayload,
   NotificationsResponse,
   OccupancyLevel,
   ReleaseOffer,
@@ -97,6 +98,7 @@ export const api = {
     room_id: string;
     seat_number: number;
     photo_hint?: string;
+    local_verification?: LocalVerificationPayload;
   }): Promise<{ session: SeatSession; room: Room }> {
     return request<{ session: SeatSession; room: Room }>('/seat-sessions', {
       method: 'POST',
@@ -145,7 +147,11 @@ export const api = {
       body: JSON.stringify({ user_id: userId, level, note: '' }),
     });
   },
-  verifyStudent(userId: string, input: { student_id?: string; photo_hint?: string }): Promise<{ user: AppUser; verification: Verification }> {
+  verifyStudent(userId: string, input: {
+    student_id?: string;
+    photo_hint?: string;
+    local_verification?: LocalVerificationPayload;
+  }): Promise<{ user: AppUser; verification: Verification }> {
     return request<{ user: AppUser; verification: Verification }>(`/users/${userId}/student-verification`, {
       method: 'POST',
       body: JSON.stringify({ user_id: userId, ...input }),

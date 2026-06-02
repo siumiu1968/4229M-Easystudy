@@ -40,6 +40,15 @@ export type Verification = {
   message: string;
 };
 
+export type LocalVerificationPayload = {
+  status: 'verified' | 'needs_retake' | 'unsupported';
+  confidence: number;
+  engine: 'android-aicore' | 'ios-coreml' | 'fallback';
+  reason: string;
+  checked_at: string;
+  model?: string;
+};
+
 export type RoomSummary = {
   capacity: number;
   app_occupied_count: number;

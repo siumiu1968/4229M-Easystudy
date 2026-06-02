@@ -36,3 +36,16 @@ EXPO_PUBLIC_API_URL=http://10.0.2.2:8000/api npm run android -- --localhost
 ```
 
 `10.0.2.2` is the Android emulator route back to the Mac backend. For a physical phone, replace the host with the Mac's local network IP.
+
+## Optional On-Device Verification
+
+Local photo verification is scaffolded behind a feature flag:
+
+```bash
+EXPO_PUBLIC_LOCAL_VERIFIER=1
+```
+
+The flag is off by default. Without a native `EasyStudyLocalVerifier` module,
+the app falls back to the existing backend demo verification. See
+`docs/on-device-verification.md` for the Android/iOS native module contract and
+rollback steps.

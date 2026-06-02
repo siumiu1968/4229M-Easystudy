@@ -47,6 +47,7 @@ SessionStatus = Literal["active", "releasing", "handover_pending", "completed", 
 ReleaseStatus = Literal["open", "claimed", "completed", "cancelled", "expired"]
 QueueStatus = Literal["waiting", "active_claim", "accepted", "cancelled", "completed", "expired", "reported"]
 VerificationStatus = Literal["verified", "needs_retake", "pending", "not_required", "waived"]
+LocalVerificationStatus = Literal["verified", "needs_retake", "unsupported"]
 UserStatus = Literal["active", "blocked"]
 StudentVerificationStatus = Literal["none", "pending", "verified", "rejected"]
 
@@ -285,11 +286,21 @@ class AuthResponse(BaseModel):
     storage_backend: Literal["firestore", "local_json"]
 
 
+class LocalVerificationRequest(BaseModel):
+    status: LocalVerificationStatus
+    confidence: int = Field(ge=0, le=100)
+    engine: str = Field(min_length=1, max_length=80)
+    reason: str = Field(default="", max_length=500)
+    checked_at: str | None = None
+    model: str | None = Field(default=None, max_length=120)
+
+
 class SeatSessionRequest(BaseModel):
     user_id: str
     room_id: str
     seat_number: int = Field(ge=1, le=170)
     photo_hint: str | None = "study room desk chair seat"
+    local_verification: LocalVerificationRequest | None = None
 
 
 class ReleaseSeatRequest(BaseModel):
@@ -312,6 +323,7 @@ class StudentVerificationRequest(BaseModel):
     user_id: str
     student_id: str | None = None
     photo_hint: str | None = "student card school id"
+    local_verification: LocalVerificationRequest | None = None
 
 
 class HandoverReportRequest(BaseModel):
@@ -406,6 +418,25 @@ def make_verification(photo_hint: str | None, student_card: bool = False) -> Ver
         confidence=score,
         checked_at=iso(now()),
         message="Verification accepted." if status == "verified" else "Please upload a clearer photo.",
+    )
+
+
+def verification_from_request(
+    local_verification: LocalVerificationRequest | None,
+    photo_hint: str | None,
+    student_card: bool = False,
+) -> Verification:
+    if not local_verification or local_verification.status == "unsupported":
+        return make_verification(photo_hint, student_card=student_card)
+
+    status: VerificationStatus = "verified" if local_verification.status == "verified" else "needs_retake"
+    reason = local_verification.reason.strip() or "No reason provided."
+    return Verification(
+        verification_id=f"ver_{uuid4().hex[:8]}",
+        status=status,
+        confidence=local_verification.confidence,
+        checked_at=local_verification.checked_at or iso(now()),
+        message=f"On-device verification via {local_verification.engine}: {reason}",
     )
 
 
@@ -1175,7 +1206,7 @@ def create_seat_session(request: SeatSessionRequest) -> dict[str, Any]:
     if user.is_student_verified:
         verification_status = "waived"
     else:
-        verification = make_verification(request.photo_hint)
+        verification = verification_from_request(request.local_verification, request.photo_hint)
         if verification.status != "verified":
             raise HTTPException(status_code=409, detail="Photo verification requires a clearer seat photo")
         verification_status = verification.status
@@ -1433,7 +1464,7 @@ def verify_student(user_id: str, request: StudentVerificationRequest) -> dict[st
     user = require_user(user_id, allow_blocked=True)
     if request.user_id != user_id:
         raise HTTPException(status_code=403, detail="User mismatch")
-    verification = make_verification(request.photo_hint, student_card=True)
+    verification = verification_from_request(request.local_verification, request.photo_hint, student_card=True)
     if request.student_id:
         user.student_id = request.student_id
     user.student_verification_status = "verified" if verification.status == "verified" else "pending"
