@@ -43,6 +43,9 @@ Output:
 
 - Android: implement `EasyStudyLocalVerifier` with ML Kit GenAI Prompt API /
   AICore when supported by the device.
+- Android builds use `expo-build-properties` with `minSdkVersion` 26 because
+  `com.google.mlkit:genai-prompt:1.0.0-beta2` declares Android API 26 as its
+  minimum.
 - iOS and web: return `unsupported` and use the existing backend demo fallback.
 - Backend: accepts `local_verification` but still supports old requests.
 

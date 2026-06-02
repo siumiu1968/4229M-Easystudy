@@ -1,4 +1,5 @@
-import { NativeModules, Platform } from 'react-native';
+import { requireOptionalNativeModule } from 'expo-modules-core';
+import { Platform } from 'react-native';
 
 import { LocalVerificationPayload } from '../types/easystudy';
 
@@ -19,7 +20,7 @@ type NativeLocalVerifier = {
 };
 
 const enabledValues = new Set(['1', 'true', 'yes', 'enabled']);
-const nativeVerifier = NativeModules.EasyStudyLocalVerifier as NativeLocalVerifier | undefined;
+const nativeVerifier = requireOptionalNativeModule<NativeLocalVerifier>('EasyStudyLocalVerifier');
 
 function isLocalVerifierEnabled() {
   return enabledValues.has((process.env?.EXPO_PUBLIC_LOCAL_VERIFIER ?? '').toLowerCase());

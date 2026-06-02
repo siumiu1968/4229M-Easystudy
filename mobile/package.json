@@ -5,7 +5,9 @@
   "dependencies": {
     "@expo/metro-runtime": "~56.0.13",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "easystudy-local-verifier": "file:./modules/easystudy-local-verifier",
     "expo": "~56.0.8",
+    "expo-build-properties": "~56.0.16",
     "expo-image-picker": "~56.0.15",
     "expo-linear-gradient": "~56.0.4",
     "expo-status-bar": "~56.0.4",

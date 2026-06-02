@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["com.easystudy.localverifier.EasyStudyLocalVerifierModule"]
+  }
+}

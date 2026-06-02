@@ -1,0 +1,17 @@
+{
+  "name": "easystudy-local-verifier",
+  "version": "0.1.0",
+  "description": "Android-only EasyStudy on-device photo verifier using ML Kit GenAI Prompt API.",
+  "main": "src/index.ts",
+  "sideEffects": false,
+  "keywords": [
+    "expo",
+    "android",
+    "ml-kit",
+    "aicore"
+  ],
+  "peerDependencies": {
+    "expo": "*",
+    "react-native": "*"
+  }
+}
