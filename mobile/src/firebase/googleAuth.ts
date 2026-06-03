@@ -1,5 +1,6 @@
 import { FirebaseError, getApps, initializeApp } from 'firebase/app';
 import {
+  type Auth,
   getAuth,
   GoogleAuthProvider,
   signInWithCredential,
@@ -28,14 +29,44 @@ const firebaseConfig = {
   measurementId: env('EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID', 'G-R78R43Q42N'),
 };
 
-const firebaseApp = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
-const firebaseAuth = getAuth(firebaseApp);
-const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
+let firebaseAuth: Auth | undefined;
+let googleProvider: GoogleAuthProvider | undefined;
 let nativeGoogleConfigured = false;
 
 function getGoogleWebClientId() {
   return env('EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID') || env('EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID');
+}
+
+function assertFirebaseConfigReady() {
+  const missing = [
+    ['EXPO_PUBLIC_FIREBASE_API_KEY', firebaseConfig.apiKey],
+    ['EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN', firebaseConfig.authDomain],
+    ['EXPO_PUBLIC_FIREBASE_PROJECT_ID', firebaseConfig.projectId],
+    ['EXPO_PUBLIC_FIREBASE_APP_ID', firebaseConfig.appId],
+  ]
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+
+  if (missing.length) {
+    throw new Error(`請先設定 Firebase 專案環境變數：${missing.join(', ')}`);
+  }
+}
+
+function getFirebaseAuth() {
+  assertFirebaseConfigReady();
+  if (!firebaseAuth) {
+    const firebaseApp = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+    firebaseAuth = getAuth(firebaseApp);
+  }
+  return firebaseAuth;
+}
+
+function getGoogleProvider() {
+  if (!googleProvider) {
+    googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+  }
+  return googleProvider;
 }
 
 async function loadNativeGoogleSignin() {
@@ -106,7 +137,7 @@ function configureNativeGoogleSignin(googleSignin: NativeGoogleSigninModule['Goo
 
 async function signInWithFirebaseCredential(googleIdToken: string): Promise<{ idToken: string }> {
   const credential = GoogleAuthProvider.credential(googleIdToken);
-  const result: UserCredential = await signInWithCredential(firebaseAuth, credential);
+  const result: UserCredential = await signInWithCredential(getFirebaseAuth(), credential);
   return { idToken: await result.user.getIdToken(true) };
 }
 
@@ -136,7 +167,7 @@ async function signInWithGoogleNative() {
 
 async function signInWithGoogleWeb() {
   try {
-    const result = await signInWithPopup(firebaseAuth, googleProvider);
+    const result = await signInWithPopup(getFirebaseAuth(), getGoogleProvider());
     const idToken = await result.user.getIdToken(true);
     return { idToken };
   } catch (error) {

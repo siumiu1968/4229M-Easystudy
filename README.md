@@ -67,7 +67,9 @@ cp .env.example .env.local
 # Fill EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID with the Firebase/Google Cloud Web OAuth client ID.
 ```
 
-For Android development builds, register the Android OAuth client in the same
+By default the demo targets Firebase project `auvps-670b7`; override
+`EXPO_PUBLIC_FIREBASE_*` and `FIREBASE_WEB_API_KEY` to use a different project.
+For Android development builds, register an Android app in the same
 Firebase/Google Cloud project with package `com.easystudy.app` unless
 `EXPO_ANDROID_PACKAGE` is overridden. Add the debug/release SHA fingerprints
 from the machine that builds the APK. For iOS, set
