@@ -59,6 +59,17 @@ to `POST /api/auth/google`.
 Native Google sign-in requires an Expo development build or a production build;
 Expo Go cannot load the native Google Sign-In module.
 
+When the Android Emulator gets stuck in the Google Play Services account flow,
+you can bypass only the local development login step:
+
+```bash
+EXPO_PUBLIC_BYPASS_GOOGLE_SIGN_IN=1
+```
+
+With that flag, the mobile Google button creates or logs in a fixed local
+development user through the normal EasyStudy API. Leave it unset for real
+Firebase Google sign-in.
+
 Minimum local setup:
 
 ```bash

@@ -54,12 +54,23 @@ import {
 } from './src/types/easystudy';
 import { getTheme, lightTheme, StitchTheme } from './src/theme/stitchTheme';
 
+declare const process: {
+  env?: Record<string, string | undefined>;
+};
+
 const logo = require('./assets/easystudy-logo.png');
 const roomImage = require('./assets/study-room.png');
 const AUTH_STORAGE_KEY = 'easystudy.auth.v2';
 const THEME_STORAGE_KEY = 'easystudy.theme.v1';
 const LIGHT_SCREEN_GRADIENT = ['#F7F9FF', '#EAFBFF', '#FFF8DF'] as const;
 const NIGHT_SCREEN_GRADIENT = ['#0B101A', '#17130B', '#082118'] as const;
+const DEV_GOOGLE_BYPASS_VALUES = new Set(['1', 'true', 'yes', 'on']);
+const DEV_GOOGLE_USER = {
+  display_name: 'Google Dev User',
+  student_id: 'google-dev',
+  email: 'google-dev@example.com',
+  password: 'google-dev-password',
+};
 
 type MainTab = 'home' | 'room' | 'releases' | 'profile';
 type RoomMode = 'register' | 'find';
@@ -80,6 +91,10 @@ const REGION_LABELS: Record<string, string> = {
   Kowloon: '九龍',
   'New Territories': '新界',
 };
+
+function isGoogleBypassEnabled() {
+  return DEV_GOOGLE_BYPASS_VALUES.has((process.env?.EXPO_PUBLIC_BYPASS_GOOGLE_SIGN_IN ?? '').toLowerCase());
+}
 
 type OccupancyMeta = Record<OccupancyLevel, { zh: string; color: string; bg: string }>;
 type AppThemeRuntime = {
@@ -740,6 +755,7 @@ function AuthScreen({
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const authBusy = Boolean(busy) || submitting;
+  const bypassGoogle = isGoogleBypassEnabled();
 
   async function submit() {
     setLocalError(null);
@@ -768,6 +784,20 @@ function AuthScreen({
     setLocalError(null);
     setSubmitting(true);
     try {
+      if (bypassGoogle) {
+        let authResult;
+        try {
+          authResult = await api.register(DEV_GOOGLE_USER);
+        } catch (err) {
+          if (!(err instanceof Error) || !err.message.toLowerCase().includes('already registered')) {
+            throw err;
+          }
+          authResult = await api.login({ email: DEV_GOOGLE_USER.email, password: DEV_GOOGLE_USER.password });
+        }
+        await onAuth(authResult.user);
+        return;
+      }
+
       const result = await signInWithGoogle();
       const authResult = await api.loginWithGoogle({ id_token: result.idToken });
       await onAuth(authResult.user);
@@ -812,7 +842,7 @@ function AuthScreen({
         />
         <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitGoogle}>
           <ShieldCheck color={colors.primary} size={19} />
-          <Text style={styles.googleButtonText}>使用 Google 登入</Text>
+          <Text style={styles.googleButtonText}>{bypassGoogle ? '繞過 Google 登入' : '使用 Google 登入'}</Text>
         </Pressable>
         <Pressable style={styles.ghostButton} onPress={onGuest}>
           <Text style={styles.ghostText}>訪客模式，只查看各自修室佔用情況</Text>
