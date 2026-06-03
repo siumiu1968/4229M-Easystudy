@@ -65,6 +65,7 @@ Minimum local setup:
 cd mobile
 cp .env.example .env.local
 # Fill EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID with the Firebase/Google Cloud Web OAuth client ID.
+# For Android builds, set EXPO_GOOGLE_SERVICES_JSON to google-services.json.
 ```
 
 By default the demo targets Firebase project `auvps-670b7`; override
@@ -72,6 +73,7 @@ By default the demo targets Firebase project `auvps-670b7`; override
 For Android development builds, register an Android app in the same
 Firebase/Google Cloud project with package `com.easystudy.app` unless
 `EXPO_ANDROID_PACKAGE` is overridden. Add the debug/release SHA fingerprints
-from the machine that builds the APK. For iOS, set
+from the machine that builds the APK, then download `google-services.json` and
+set `EXPO_GOOGLE_SERVICES_JSON`. For iOS, set
 `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`, or
 provide `EXPO_GOOGLE_SERVICES_PLIST`.

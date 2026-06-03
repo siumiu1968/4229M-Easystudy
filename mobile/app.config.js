@@ -13,15 +13,17 @@ const plugins = [
   ],
 ];
 
-if (googleServicesFile && googleServiceInfoPlist) {
-  plugins.push('@react-native-google-signin/google-signin');
-} else if (iosGoogleUrlScheme) {
-  plugins.push([
-    '@react-native-google-signin/google-signin',
-    {
-      iosUrlScheme: iosGoogleUrlScheme,
-    },
-  ]);
+if (googleServicesFile || googleServiceInfoPlist || iosGoogleUrlScheme) {
+  const googleSigninPlugin = iosGoogleUrlScheme
+    ? [
+        '@react-native-google-signin/google-signin',
+        {
+          iosUrlScheme: iosGoogleUrlScheme,
+        },
+      ]
+    : '@react-native-google-signin/google-signin';
+
+  plugins.push(googleSigninPlugin);
 }
 
 module.exports = {
