@@ -7,6 +7,7 @@ import android.net.Uri
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
+import com.google.mlkit.genai.prompt.GenerationConfig
 import com.google.mlkit.genai.prompt.ImagePart
 import com.google.mlkit.genai.prompt.ModelConfig
 import com.google.mlkit.genai.prompt.ModelPreference
@@ -38,11 +39,14 @@ class EasyStudyLocalVerifierModule : Module() {
     val bitmap = decodeBitmap(context, input.imageUri)
       ?: return retake("The selected image cannot be decoded.", confidence = 0)
 
-    val modelConfig = ModelConfig.Builder()
-      .setReleaseStage(ModelReleaseStage.PREVIEW)
-      .setPreference(ModelPreference.FAST)
-      .build()
-    val generativeModel = Generation.getClient(modelConfig)
+    val modelConfig = ModelConfig.Builder().apply {
+      releaseStage = ModelReleaseStage.PREVIEW
+      preference = ModelPreference.FAST
+    }.build()
+    val generationConfig = GenerationConfig.Builder().apply {
+      this.modelConfig = modelConfig
+    }.build()
+    val generativeModel = Generation.getClient(generationConfig)
 
     when (val status = generativeModel.checkStatus()) {
       FeatureStatus.UNAVAILABLE -> {
