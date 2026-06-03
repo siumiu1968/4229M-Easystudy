@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo/metro-runtime": "~56.0.13",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-google-signin/google-signin": "^16.1.2",
     "easystudy-local-verifier": "file:./modules/easystudy-local-verifier",
     "expo": "~56.0.8",
     "expo-build-properties": "~56.0.16",

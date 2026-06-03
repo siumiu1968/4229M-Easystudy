@@ -49,3 +49,27 @@ The flag is off by default. Without a native `EasyStudyLocalVerifier` module,
 the app falls back to the existing backend demo verification. iOS and web also
 use that fallback in this prototype. See `docs/on-device-verification.md` for
 the Android native module contract and rollback steps.
+
+## Firebase Google Sign-In
+
+Google sign-in is routed through Firebase Auth. The mobile app signs in with
+Google, exchanges that credential for a Firebase ID token, and sends the token
+to `POST /api/auth/google`.
+
+Native Google sign-in requires an Expo development build or a production build;
+Expo Go cannot load the native Google Sign-In module.
+
+Minimum local setup:
+
+```bash
+cd mobile
+cp .env.example .env.local
+# Fill EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID with the Firebase/Google Cloud Web OAuth client ID.
+```
+
+For Android development builds, register the Android OAuth client in the same
+Firebase/Google Cloud project with package `com.easystudy.app` unless
+`EXPO_ANDROID_PACKAGE` is overridden. Add the debug/release SHA fingerprints
+from the machine that builds the APK. For iOS, set
+`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`, or
+provide `EXPO_GOOGLE_SERVICES_PLIST`.
