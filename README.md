@@ -18,6 +18,7 @@ Group 1 members:
 - `mobile/` - Expo React Native app for the student mobile demo.
 - `backend/` - FastAPI demo API with in-memory Firebase-style data.
 - `docs/easystudy-mobile-concept.png` - generated visual concept used as the UI reference.
+- `design/` - Figma import board, PNG preview, brand tokens, and design brief.
 
 ## Run The Demo In Expo Go
 
