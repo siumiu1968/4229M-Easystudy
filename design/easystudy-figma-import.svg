@@ -1,0 +1,127 @@
+<svg width="2400" height="1400" viewBox="0 0 2400 1400" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="pageBg" x1="0" y1="0" x2="2400" y2="1400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FAFD"/>
+      <stop offset="1" stop-color="#EEF7FB"/>
+    </linearGradient>
+    <linearGradient id="logoTile" x1="130" y1="170" x2="510" y2="550" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="0.62" stop-color="#F4FAFF"/>
+      <stop offset="1" stop-color="#EBF7FA"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="205" y1="225" x2="455" y2="520" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B57D0"/>
+      <stop offset="0.52" stop-color="#087EA4"/>
+      <stop offset="1" stop-color="#0AA38F"/>
+    </linearGradient>
+    <linearGradient id="markSmall" x1="1107" y1="178" x2="1201" y2="290" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B57D0"/>
+      <stop offset="0.52" stop-color="#087EA4"/>
+      <stop offset="1" stop-color="#0AA38F"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="285" y1="250" x2="455" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8AB4F8"/>
+      <stop offset="1" stop-color="#50C2B4"/>
+    </linearGradient>
+    <linearGradient id="button" x1="1058" y1="954" x2="1342" y2="1004" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#064E8C"/>
+      <stop offset="1" stop-color="#087A8D"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="2400" height="1400" fill="url(#pageBg)"/>
+
+  <text x="120" y="104" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="56" font-weight="800">EasyStudy Brand + Mobile UI</text>
+  <text x="120" y="146" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="500">Flat, geometric logo direction for the 4229M / 4231 / 4213 project handoff.</text>
+
+  <rect x="100" y="190" width="660" height="1060" rx="36" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="140" y="260" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="800">Logo System</text>
+  <text x="140" y="300" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="20">Modern flat E mark with a seat cue.</text>
+
+  <rect x="190" y="355" width="410" height="410" rx="106" fill="url(#logoTile)" stroke="#D8E6F0" stroke-width="9"/>
+  <rect x="270" y="417" width="62" height="230" rx="31" fill="url(#mark)"/>
+  <rect x="312" y="417" width="151" height="57" rx="29" fill="url(#mark)"/>
+  <rect x="312" y="504" width="124" height="55" rx="28" fill="url(#accent)"/>
+  <rect x="312" y="592" width="151" height="55" rx="28" fill="url(#mark)"/>
+  <path d="M350 616C350 598 364 584 382 584H399C417 584 431 598 431 616" stroke="#F8FCFF" stroke-width="16" stroke-linecap="round"/>
+  <path d="M369 535H414" stroke="#F8FCFF" stroke-width="14" stroke-linecap="round" opacity="0.92"/>
+  <circle cx="448" cy="532" r="13" fill="#F8FCFF" opacity="0.94"/>
+
+  <text x="140" y="850" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="26" font-weight="800">Color Tokens</text>
+  <g font-family="Inter, Arial, sans-serif" font-size="17" font-weight="700">
+    <rect x="140" y="890" width="92" height="92" rx="20" fill="#0B57D0"/>
+    <text x="250" y="925" fill="#17202B">Blue</text>
+    <text x="250" y="952" fill="#526170" font-size="15" font-weight="500">#0B57D0</text>
+    <rect x="140" y="1010" width="92" height="92" rx="20" fill="#087EA4"/>
+    <text x="250" y="1045" fill="#17202B">Primary</text>
+    <text x="250" y="1072" fill="#526170" font-size="15" font-weight="500">#087EA4</text>
+    <rect x="440" y="890" width="92" height="92" rx="20" fill="#0AA38F"/>
+    <text x="550" y="925" fill="#17202B">Teal</text>
+    <text x="550" y="952" fill="#526170" font-size="15" font-weight="500">#0AA38F</text>
+    <rect x="440" y="1010" width="92" height="92" rx="20" fill="#F8FAFD" stroke="#CBD5E1" stroke-width="2"/>
+    <text x="550" y="1045" fill="#17202B">Surface</text>
+    <text x="550" y="1072" fill="#526170" font-size="15" font-weight="500">#F8FAFD</text>
+  </g>
+
+  <rect x="860" y="130" width="480" height="1040" rx="56" fill="#F8FAFD" stroke="#CBD5E1" stroke-width="3"/>
+  <text x="860" y="1230" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600">Login screen mock</text>
+  <circle cx="1284" cy="260" r="44" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <path d="M1289 239C1273 243 1261 258 1261 276C1261 296 1277 312 1297 312C1312 312 1324 303 1330 290C1325 293 1319 295 1313 295C1292 295 1275 278 1275 257C1275 250 1277 244 1281 238C1283 238 1286 239 1289 239Z" fill="#064E8C"/>
+
+  <rect x="1090" y="170" width="120" height="120" rx="32" fill="#FFFFFF" stroke="#D8E6F0" stroke-width="3"/>
+  <rect x="1120" y="197" width="19" height="72" rx="10" fill="url(#markSmall)"/>
+  <rect x="1133" y="197" width="60" height="18" rx="9" fill="url(#markSmall)"/>
+  <rect x="1133" y="225" width="49" height="18" rx="9" fill="#62C6C6"/>
+  <rect x="1133" y="253" width="60" height="18" rx="9" fill="url(#markSmall)"/>
+  <path d="M1147 262C1147 256 1152 251 1158 251H1164C1170 251 1175 256 1175 262" stroke="#F8FCFF" stroke-width="5" stroke-linecap="round"/>
+  <path d="M1152 235H1170" stroke="#F8FCFF" stroke-width="5" stroke-linecap="round"/>
+
+  <text x="1003" y="390" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="54" font-weight="800">EasyStudy</text>
+  <text x="995" y="438" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="500">香港公共圖書館自修室座位交接</text>
+  <rect x="920" y="505" width="360" height="70" rx="35" fill="#FFFFFF"/>
+  <text x="1020" y="550" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800">登入</text>
+  <text x="1208" y="550" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800">註冊</text>
+  <text x="925" y="650" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="800">電郵</text>
+  <rect x="925" y="675" width="360" height="58" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="945" y="712" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="20">student@stu.vtc.edu.hk</text>
+  <text x="925" y="785" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="800">密碼</text>
+  <rect x="925" y="810" width="360" height="58" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="945" y="848" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="20">••••••••••</text>
+  <rect x="925" y="935" width="360" height="70" rx="35" fill="url(#button)"/>
+  <text x="1060" y="980" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="25" font-weight="800">登入</text>
+  <rect x="925" y="1030" width="360" height="62" rx="31" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="1000" y="1070" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="800">建立 / 載入交接 Demo</text>
+
+  <rect x="1500" y="130" width="480" height="1040" rx="56" fill="#F8FAFD" stroke="#CBD5E1" stroke-width="3"/>
+  <text x="1500" y="1230" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600">Demo release screen mock</text>
+  <rect x="1540" y="185" width="56" height="56" rx="16" fill="#FFFFFF" stroke="#D8E6F0" stroke-width="2"/>
+  <rect x="1554" y="197" width="9" height="34" rx="5" fill="#0B57D0"/>
+  <rect x="1560" y="197" width="28" height="9" rx="5" fill="#0B57D0"/>
+  <rect x="1560" y="211" width="23" height="9" rx="5" fill="#62C6C6"/>
+  <rect x="1560" y="224" width="28" height="9" rx="5" fill="#0AA38F"/>
+  <text x="1610" y="215" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="800">EasyStudy</text>
+  <text x="1610" y="247" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">Demo Queue Student</text>
+  <rect x="1540" y="285" width="400" height="58" rx="16" fill="#E3F4EE"/>
+  <text x="1565" y="322" fill="#0F7A5B" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="800">已載入 Demo 資料，並以輪候學生登入。</text>
+  <text x="1540" y="445" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="42" font-weight="800">釋出座位</text>
+  <text x="1540" y="500" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="21">顯示你而家可見嘅釋出座位。</text>
+  <rect x="1540" y="545" width="400" height="215" rx="20" fill="#FFFFFF" stroke="#CDE7F3" stroke-width="2"/>
+  <text x="1570" y="600" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="800">九龍公共圖書館</text>
+  <rect x="1835" y="575" width="78" height="42" rx="21" fill="#087EA4"/>
+  <text x="1862" y="603" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="800">1 人</text>
+  <text x="1570" y="650" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="20">座位資料於接受後顯示 · Jun 4, 11:25 PM</text>
+  <text x="1570" y="700" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="20">你嘅輪候狀態： active_claim，位置 1</text>
+  <rect x="1570" y="725" width="78" height="52" rx="26" fill="#0A66A3"/>
+  <text x="1593" y="759" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="800">接受</text>
+  <rect x="1660" y="725" width="78" height="52" rx="26" fill="#F1F5F9"/>
+  <text x="1683" y="759" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="800">取消</text>
+
+  <rect x="2040" y="190" width="300" height="340" rx="32" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <text x="2070" y="245" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800">Notes</text>
+  <text x="2070" y="292" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">Import this SVG into Figma</text>
+  <text x="2070" y="320" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">while MCP edit quota is full.</text>
+  <text x="2070" y="385" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">Repo branch:</text>
+  <text x="2070" y="414" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700">codex/local-verifier-prototype</text>
+  <text x="2070" y="475" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">Logo commit:</text>
+  <text x="2070" y="504" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700">1185b9b</text>
+</svg>
