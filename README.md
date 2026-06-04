@@ -138,3 +138,21 @@ EXPO_PUBLIC_API_URL=http://10.0.2.2:8016/api npm run android
 
 Real Firebase Google sign-in is not verified until a person completes the Google
 Play Services account flow with a real Google account on the emulator/device.
+
+## Verify Before Submission
+
+Run the grouped local checks from the repository root:
+
+```bash
+./scripts/verify-demo.sh
+```
+
+The script runs the FastAPI demo-flow tests, the mobile TypeScript check, the
+design token JSON check, and confirms the Figma preview PNG exists.
+
+For the final coursework package, follow
+`docs/submission-evidence-checklist.md`, then run:
+
+```bash
+./scripts/package-submission.sh
+```

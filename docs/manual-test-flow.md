@@ -39,6 +39,22 @@ Group 1:
 
 Firebase storage is enabled only when `FIREBASE_CREDENTIALS` points to a Firebase service-account JSON. Without it, the API uses `backend/data/easystudy_state.json` for local testing. The Android emulator must use `http://10.0.2.2:8016/api` because `127.0.0.1` inside Android points at the emulator, not the Mac.
 
+## Automated Local Verification
+
+Before recording evidence or handing the project to another group member, run:
+
+```bash
+./scripts/verify-demo.sh
+```
+
+This proves the repeatable backend seat-handover flow, mobile TypeScript
+compilation, design token JSON, and Figma preview asset are still intact. It
+does not prove real Firebase Google Sign-In or native Android AICore, which
+remain separate native-build/device checks.
+
+For screenshot order, package rules, and the final honest readiness statement,
+use `docs/submission-evidence-checklist.md`.
+
 ## Expo Go Happy Path
 
 1. Check `mobile/.env.local` or the launch environment points at:

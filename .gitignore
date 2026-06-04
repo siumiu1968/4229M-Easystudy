@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 backend/.venv/
 backend/data/*.json
+.submission/
 node_modules/
 mobile/.expo/
 .DS_Store
