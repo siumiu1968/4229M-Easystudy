@@ -1,11 +1,13 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { Platform } from 'react-native';
 
+import { isExpoGoRuntime } from '../runtime/expoGo';
 import { LocalVerificationPayload } from '../types/easystudy';
 
 declare const process: {
   env?: Record<string, string | undefined>;
 };
+declare const __DEV__: boolean | undefined;
 
 type VerificationKind = 'seat' | 'student_card';
 
@@ -31,6 +33,52 @@ function platformEngine(): LocalVerificationPayload['engine'] {
   return 'fallback';
 }
 
+function normalizeStatus(value: unknown): LocalVerificationPayload['status'] {
+  if (value === 'verified' || value === 'needs_retake' || value === 'unsupported') {
+    return value;
+  }
+  return 'unsupported';
+}
+
+function normalizeEngine(
+  value: unknown,
+  fallbackEngine: LocalVerificationPayload['engine'],
+): LocalVerificationPayload['engine'] {
+  if (value === 'android-aicore' || value === 'fallback') return value;
+  return fallbackEngine;
+}
+
+function normalizeReason(
+  value: Partial<LocalVerificationPayload> | undefined,
+  status: LocalVerificationPayload['status'],
+): string {
+  const reason = typeof value?.reason === 'string' ? value.reason.trim() : '';
+  if (reason) return reason;
+
+  if (value?.status && value.status !== status) {
+    return `native_invalid_status: Native verifier returned unsupported status "${value.status}".`;
+  }
+
+  if (status === 'unsupported') {
+    return 'native_module_missing: EasyStudyLocalVerifier is unavailable in this build.';
+  }
+
+  return 'model_result_missing_reason: On-device verifier returned a verdict without a reason.';
+}
+
+function logVerifierResult(stage: string, result: LocalVerificationPayload) {
+  if (typeof __DEV__ !== 'undefined' && !__DEV__) return;
+
+  const log = result.status === 'verified' ? console.info : console.warn;
+  log('[EasyStudyLocalVerifier]', stage, {
+    status: result.status,
+    engine: result.engine,
+    confidence: result.confidence,
+    reason: result.reason,
+    model: result.model,
+  });
+}
+
 function buildPrompt(kind: VerificationKind) {
   if (kind === 'student_card') {
     return [
@@ -54,20 +102,14 @@ function normalizeResult(
   value: Partial<LocalVerificationPayload> | undefined,
   fallbackEngine: LocalVerificationPayload['engine'],
 ): LocalVerificationPayload {
-  const status = value?.status === 'verified' || value?.status === 'needs_retake'
-    ? value.status
-    : 'unsupported';
+  const status = normalizeStatus(value?.status);
   const rawConfidence = typeof value?.confidence === 'number' ? value.confidence : Number.NaN;
   const confidence = Math.max(0, Math.min(100, Number.isFinite(rawConfidence) ? rawConfidence : 0));
-  const reason = typeof value?.reason === 'string' && value.reason.trim()
-    ? value.reason.trim()
-    : status === 'unsupported'
-      ? 'On-device verifier is unavailable on this build.'
-      : 'On-device verifier returned a result.';
+  const reason = normalizeReason(value, status);
   return {
     status,
     confidence,
-    engine: value?.engine ?? fallbackEngine,
+    engine: normalizeEngine(value?.engine, fallbackEngine),
     reason,
     checked_at: value?.checked_at ?? new Date().toISOString(),
     model: value?.model,
@@ -81,24 +123,50 @@ export async function verifyImageLocally(input: {
   if (!isLocalVerifierEnabled()) return null;
 
   const engine = platformEngine();
-  if (Platform.OS !== 'android') {
-    return normalizeResult(
+  if (isExpoGoRuntime()) {
+    const result = normalizeResult(
       {
         status: 'unsupported',
         confidence: 0,
         engine: 'fallback',
-        reason: 'On-device verification is only implemented for Android in this prototype.',
+        reason: 'expo_go_runtime: Expo Go cannot load EasyStudyLocalVerifier; using the backend demo verification fallback.',
       },
       'fallback',
     );
+    logVerifierResult('expo-go-runtime', result);
+    return result;
+  }
+
+  if (Platform.OS !== 'android') {
+    const result = normalizeResult(
+      {
+        status: 'unsupported',
+        confidence: 0,
+        engine: 'fallback',
+        reason: `platform_unsupported: On-device verification is not implemented for ${Platform.OS} in this Android-only prototype.`,
+      },
+      'fallback',
+    );
+    logVerifierResult('platform-unsupported', result);
+    return result;
   }
 
   if (!nativeVerifier?.verifyImage) {
-    return normalizeResult(undefined, 'fallback');
+    const result = normalizeResult(
+      {
+        status: 'unsupported',
+        confidence: 0,
+        engine: 'fallback',
+        reason: 'native_module_missing: EasyStudyLocalVerifier.verifyImage is unavailable. Rebuild the Android development app with npm run android:native.',
+      },
+      'fallback',
+    );
+    logVerifierResult('native-module-missing', result);
+    return result;
   }
 
   try {
-    return normalizeResult(
+    const result = normalizeResult(
       await nativeVerifier.verifyImage({
         imageUri: input.imageUri,
         kind: input.kind,
@@ -106,13 +174,19 @@ export async function verifyImageLocally(input: {
       }),
       engine,
     );
+    logVerifierResult('native-result', result);
+    return result;
   } catch (error) {
-    return {
+    const result = {
       status: 'unsupported',
       confidence: 0,
       engine,
-      reason: error instanceof Error ? error.message : 'On-device verifier failed.',
+      reason: error instanceof Error
+        ? `native_exception: ${error.message}`
+        : 'native_exception: On-device verifier threw a non-Error value.',
       checked_at: new Date().toISOString(),
-    };
+    } satisfies LocalVerificationPayload;
+    logVerifierResult('native-exception', result);
+    return result;
   }
 }

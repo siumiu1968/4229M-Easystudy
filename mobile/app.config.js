@@ -1,6 +1,7 @@
-const googleServicesFile = process.env.EXPO_GOOGLE_SERVICES_JSON;
-const googleServiceInfoPlist = process.env.EXPO_GOOGLE_SERVICES_PLIST;
-const iosGoogleUrlScheme = process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME;
+const expoGoMode = process.env.EASYSTUDY_EXPO_GO === '1';
+const googleServicesFile = expoGoMode ? undefined : process.env.EXPO_GOOGLE_SERVICES_JSON;
+const googleServiceInfoPlist = expoGoMode ? undefined : process.env.EXPO_GOOGLE_SERVICES_PLIST;
+const iosGoogleUrlScheme = expoGoMode ? undefined : process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME;
 
 const plugins = [
   [

@@ -9,11 +9,17 @@ import {
 import type { UserCredential } from 'firebase/auth';
 import { Platform } from 'react-native';
 
+import { isExpoGoRuntime } from '../runtime/expoGo';
+
 declare const process: {
   env?: Record<string, string | undefined>;
 };
 
 type NativeGoogleSigninModule = typeof import('@react-native-google-signin/google-signin');
+type GoogleAuthTimeoutStep = 'play-services' | 'native-sign-in' | 'google-token' | 'firebase-credential';
+
+const DEFAULT_GOOGLE_SIGN_IN_TIMEOUT_MS = 90_000;
+const MIN_GOOGLE_SIGN_IN_TIMEOUT_MS = 10_000;
 
 function env(name: string, fallback = '') {
   return process.env?.[name] || fallback;
@@ -37,18 +43,58 @@ function getGoogleWebClientId() {
   return env('EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID') || env('EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID');
 }
 
+function isPlaceholderValue(value: string) {
+  const normalized = value.trim().toLowerCase();
+  return (
+    normalized.includes('your-') ||
+    normalized.includes('your_') ||
+    normalized.includes('replace-me') ||
+    normalized.includes('changeme') ||
+    normalized === 'todo'
+  );
+}
+
+function readTimeoutMs(name: string, fallback: number, minimum: number) {
+  const rawValue = env(name);
+  if (!rawValue) return fallback;
+
+  const value = Number(rawValue);
+  return Number.isFinite(value) && value >= minimum ? value : fallback;
+}
+
+function getGoogleSignInTimeoutMs() {
+  return readTimeoutMs(
+    'EXPO_PUBLIC_GOOGLE_SIGN_IN_TIMEOUT_MS',
+    DEFAULT_GOOGLE_SIGN_IN_TIMEOUT_MS,
+    MIN_GOOGLE_SIGN_IN_TIMEOUT_MS,
+  );
+}
+
+function timeoutSeconds(timeoutMs: number) {
+  return Math.ceil(timeoutMs / 1000);
+}
+
 function assertFirebaseConfigReady() {
-  const missing = [
+  const configEntries = [
     ['EXPO_PUBLIC_FIREBASE_API_KEY', firebaseConfig.apiKey],
     ['EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN', firebaseConfig.authDomain],
     ['EXPO_PUBLIC_FIREBASE_PROJECT_ID', firebaseConfig.projectId],
     ['EXPO_PUBLIC_FIREBASE_APP_ID', firebaseConfig.appId],
-  ]
-    .filter(([, value]) => !value)
+  ];
+
+  const missing = configEntries.filter(([, value]) => !value?.trim()).map(([name]) => name);
+  const placeholders = configEntries
+    .filter(([, value]) => value && isPlaceholderValue(value))
     .map(([name]) => name);
 
-  if (missing.length) {
-    throw new Error(`請先設定 Firebase 專案環境變數：${missing.join(', ')}`);
+  if (missing.length || placeholders.length) {
+    const problems = [
+      missing.length ? `缺少 ${missing.join(', ')}` : '',
+      placeholders.length ? `${placeholders.join(', ')} 仍是 .env.example 佔位值` : '',
+    ].filter(Boolean);
+    throw new Error(
+      `Firebase Google 登入設定未完成：${problems.join('；')}。請檢查 mobile/.env.local；如果只是本地驗證主流程，請使用 EXPO_PUBLIC_BYPASS_GOOGLE_SIGN_IN=1。`,
+    );
   }
 }
 
@@ -74,7 +120,7 @@ async function loadNativeGoogleSignin() {
     return await import('@react-native-google-signin/google-signin');
   } catch (error) {
     throw new Error(
-      'Google 登入需要安裝原生 Google Sign-In module，請重新 prebuild / 安裝 development build。',
+      'Google 登入需要原生 Google Sign-In module；Expo Go 不能載入它，請重新 prebuild 並安裝 development build。',
     );
   }
 }
@@ -83,13 +129,19 @@ function getErrorCode(error: unknown) {
   if (error instanceof FirebaseError) return error.code;
   if (typeof error === 'object' && error && 'code' in error) {
     const code = (error as { code?: unknown }).code;
-    return typeof code === 'string' ? code : undefined;
+    if (typeof code === 'string') return code;
+    if (typeof code === 'number') return String(code);
   }
   return undefined;
 }
 
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : '';
+}
+
 function googleAuthErrorMessage(error: unknown, nativeStatusCodes?: NativeGoogleSigninModule['statusCodes']) {
   const code = getErrorCode(error);
+  const message = getErrorMessage(error);
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
     return '你已關閉 Google 登入視窗。';
   }
@@ -100,7 +152,19 @@ function googleAuthErrorMessage(error: unknown, nativeStatusCodes?: NativeGoogle
     return 'Google 登入正在進行中，請稍候。';
   }
   if (nativeStatusCodes && code === nativeStatusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-    return '此 Android 裝置未安裝或未更新 Google Play Services。';
+    return '此 Android 裝置未安裝或未更新 Google Play Services。請使用含 Google APIs/Play Store 的 emulator image，或在系統設定完成 Google Play Services 更新後重試。';
+  }
+  if (nativeStatusCodes && code === nativeStatusCodes.SIGN_IN_REQUIRED) {
+    return '模擬器目前沒有可用的 Google 帳號。請先在 Android 系統的 Google Play Services 帳號流程登入真人 Google 帳號；若只做本地驗證，可暫時設定 EXPO_PUBLIC_BYPASS_GOOGLE_SIGN_IN=1。';
+  }
+  if (code === 'DEVELOPER_ERROR' || code === '10' || message.includes('DEVELOPER_ERROR')) {
+    return 'Google Sign-In 拒絕目前的 Android 設定。請確認 google-services.json 來自 package com.easystudy.app，並且同一 Firebase/Google Cloud 專案已加入本機 debug/release SHA-1/SHA-256；EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID 必須是 Web OAuth client ID。';
+  }
+  if (code === 'auth/invalid-api-key') {
+    return 'Firebase API key 無效。請確認 EXPO_PUBLIC_FIREBASE_API_KEY 與後端 FIREBASE_WEB_API_KEY 來自同一 Firebase 專案。';
+  }
+  if (code === 'auth/invalid-credential') {
+    return 'Firebase 拒絕 Google credential。請確認 Google OAuth client ID、Firebase 專案與 Android package/SHA 設定一致。';
   }
   if (code === 'auth/operation-not-allowed') {
     return 'Firebase Authentication 未啟用 Google 登入。';
@@ -108,21 +172,30 @@ function googleAuthErrorMessage(error: unknown, nativeStatusCodes?: NativeGoogle
   if (code === 'auth/unauthorized-domain') {
     return 'Firebase Authentication 未授權目前網域。';
   }
-  if (error instanceof Error && error.message) {
-    return error.message;
+  if (message) {
+    return message;
   }
   return 'Google 登入失敗。';
+}
+
+function assertGoogleWebClientIdReady(webClientId: string) {
+  if (!webClientId) {
+    throw new Error(
+      `請設定 EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID，使用 Firebase 專案 ${firebaseConfig.projectId} 內的 Web OAuth client ID。`,
+    );
+  }
+  if (isPlaceholderValue(webClientId) || !webClientId.endsWith('.apps.googleusercontent.com')) {
+    throw new Error(
+      'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID 看起來不是有效的 Google Web OAuth client ID。請使用 Firebase/Google Cloud 的 Web client ID，不要使用 Android client ID 或 .env.example 佔位值。',
+    );
+  }
 }
 
 function configureNativeGoogleSignin(googleSignin: NativeGoogleSigninModule['GoogleSignin']) {
   if (nativeGoogleConfigured) return;
 
   const webClientId = getGoogleWebClientId();
-  if (!webClientId) {
-    throw new Error(
-      '請設定 EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID，使用 Firebase 專案內的 Web OAuth client ID。',
-    );
-  }
+  assertGoogleWebClientIdReady(webClientId);
 
   googleSignin.configure({
     scopes: ['profile', 'email'],
@@ -135,26 +208,70 @@ function configureNativeGoogleSignin(googleSignin: NativeGoogleSigninModule['Goo
   nativeGoogleConfigured = true;
 }
 
+async function withGoogleAuthTimeout<T>(operation: Promise<T>, step: GoogleAuthTimeoutStep): Promise<T> {
+  const timeoutMs = getGoogleSignInTimeoutMs();
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      const seconds = timeoutSeconds(timeoutMs);
+      const stepLabel =
+        step === 'play-services'
+          ? 'Google Play Services 檢查'
+          : step === 'native-sign-in'
+            ? 'Google Play Services 帳號流程'
+            : step === 'google-token'
+              ? 'Google token 讀取'
+              : 'Firebase token 交換';
+      reject(
+        new Error(
+          `${stepLabel}已等待 ${seconds} 秒仍未返回。這通常表示 emulator 停在 Google Play Services 新增/登入帳號頁，EasyStudy 仍在等系統回調，並不代表 app 崩潰。請先在模擬器完成真人 Google 帳號登入後重試；若只做本地驗證，可暫時設定 EXPO_PUBLIC_BYPASS_GOOGLE_SIGN_IN=1。`,
+        ),
+      );
+    }, timeoutMs);
+
+    operation.then(
+      (value) => {
+        clearTimeout(timeout);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timeout);
+        reject(error);
+      },
+    );
+  });
+}
+
 async function signInWithFirebaseCredential(googleIdToken: string): Promise<{ idToken: string }> {
   const credential = GoogleAuthProvider.credential(googleIdToken);
-  const result: UserCredential = await signInWithCredential(getFirebaseAuth(), credential);
+  const result: UserCredential = await withGoogleAuthTimeout(
+    signInWithCredential(getFirebaseAuth(), credential),
+    'firebase-credential',
+  );
   return { idToken: await result.user.getIdToken(true) };
 }
 
 async function signInWithGoogleNative() {
   const { GoogleSignin, statusCodes } = await loadNativeGoogleSignin();
   try {
+    assertFirebaseConfigReady();
     configureNativeGoogleSignin(GoogleSignin);
     if (Platform.OS === 'android') {
-      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      const playServicesReady = await withGoogleAuthTimeout(
+        GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true }),
+        'play-services',
+      );
+      if (!playServicesReady) {
+        throw new Error('此 Android 裝置未通過 Google Play Services 檢查。');
+      }
     }
 
-    const response = await GoogleSignin.signIn();
+    const response = await withGoogleAuthTimeout(GoogleSignin.signIn(), 'native-sign-in');
     if (response.type !== 'success') {
       throw new Error('你已取消 Google 登入。');
     }
 
-    const googleIdToken = response.data.idToken || (await GoogleSignin.getTokens()).idToken;
+    const googleIdToken =
+      response.data.idToken || (await withGoogleAuthTimeout(GoogleSignin.getTokens(), 'google-token')).idToken;
     if (!googleIdToken) {
       throw new Error('Google 未回傳 ID token，請檢查 Firebase OAuth client 設定。');
     }
@@ -178,6 +295,12 @@ async function signInWithGoogleWeb() {
 export async function signInWithGoogle() {
   if (Platform.OS === 'web') {
     return signInWithGoogleWeb();
+  }
+
+  if (isExpoGoRuntime()) {
+    throw new Error(
+      'Expo Go 不能使用原生 Google Sign-In。Expo Go 測試主流程會改用本地登入；真實 Firebase Google 登入請使用 development build 或 production build。',
+    );
   }
 
   return signInWithGoogleNative();

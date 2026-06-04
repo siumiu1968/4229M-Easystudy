@@ -42,6 +42,7 @@ import {
 import { api } from './src/api/client';
 import { verifyImageLocally } from './src/ai/localVerifier';
 import { signInWithGoogle } from './src/firebase/googleAuth';
+import { isExpoGoRuntime } from './src/runtime/expoGo';
 import {
   AppUser,
   HandoverRecord,
@@ -755,7 +756,9 @@ function AuthScreen({
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const authBusy = Boolean(busy) || submitting;
-  const bypassGoogle = isGoogleBypassEnabled();
+  const expoGoRuntime = isExpoGoRuntime();
+  const bypassGoogle = isGoogleBypassEnabled() || expoGoRuntime;
+  const googleButtonLabel = expoGoRuntime ? 'Expo Go 本地登入' : bypassGoogle ? '繞過 Google 登入' : '使用 Google 登入';
 
   async function submit() {
     setLocalError(null);
@@ -842,7 +845,7 @@ function AuthScreen({
         />
         <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitGoogle}>
           <ShieldCheck color={colors.primary} size={19} />
-          <Text style={styles.googleButtonText}>{bypassGoogle ? '繞過 Google 登入' : '使用 Google 登入'}</Text>
+          <Text style={styles.googleButtonText}>{googleButtonLabel}</Text>
         </Pressable>
         <Pressable style={styles.ghostButton} onPress={onGuest}>
           <Text style={styles.ghostText}>訪客模式，只查看各自修室佔用情況</Text>

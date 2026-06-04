@@ -8,7 +8,7 @@ EasyStudy is a React Native + Python demo based on the initial report. The proto
 - `backend/` - FastAPI demo API with in-memory Firebase-style data.
 - `docs/easystudy-mobile-concept.png` - generated visual concept used as the UI reference.
 
-## Run The Demo
+## Run The Demo In Expo Go
 
 Backend:
 
@@ -17,22 +17,27 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn main:app --reload --host 127.0.0.1 --port 8016
 ```
+
+Android Studio emulator with Expo Go:
+
+```bash
+cd mobile
+npm install
+npm run android
+```
+
+`npm run android` now launches Expo Go instead of building a custom native APK.
+It uses Metro port `8082` and `10.0.2.2` so the Android emulator can reach the
+Mac backend. Use `npm run android:native` only when testing native Firebase
+Google Sign-In or the Android AICore verifier.
 
 Mobile web preview:
 
 ```bash
 cd mobile
-npm install
-EXPO_PUBLIC_API_URL=http://localhost:8000/api npm run web
-```
-
-Android Studio emulator:
-
-```bash
-cd mobile
-EXPO_PUBLIC_API_URL=http://10.0.2.2:8000/api npm run android -- --localhost
+EXPO_PUBLIC_API_URL=http://localhost:8016/api npm run web
 ```
 
 `10.0.2.2` is the Android emulator route back to the Mac backend. For a physical phone, replace the host with the Mac's local network IP.
@@ -57,7 +62,26 @@ Google, exchanges that credential for a Firebase ID token, and sends the token
 to `POST /api/auth/google`.
 
 Native Google sign-in requires an Expo development build or a production build;
-Expo Go cannot load the native Google Sign-In module.
+Expo Go cannot load the native Google Sign-In module. In Expo Go, the Google
+button is intentionally labeled `Expo Go 本地登入` and uses the same local
+development user flow as `EXPO_PUBLIC_BYPASS_GOOGLE_SIGN_IN=1`, so the app can
+exercise the main product workflow without blocking on native Firebase sign-in.
+
+The real sign-in chain has four separate checkpoints:
+
+1. Android Google Play Services is available and has a signed-in Google account.
+2. `@react-native-google-signin/google-signin` returns a Google ID token.
+3. Firebase Auth exchanges that Google credential for a Firebase ID token.
+4. The EasyStudy backend accepts that Firebase ID token at `/api/auth/google`.
+
+The app now times out the native Google Play Services/account step after 90
+seconds by default and shows a diagnostic message. If the emulator is still on
+the Google account add/sign-in screen, treat that as a blocked system account
+flow, not an EasyStudy crash. To adjust the local timeout while testing:
+
+```bash
+EXPO_PUBLIC_GOOGLE_SIGN_IN_TIMEOUT_MS=120000
+```
 
 When the Android Emulator gets stuck in the Google Play Services account flow,
 you can bypass only the local development login step:
@@ -81,6 +105,9 @@ cp .env.example .env.local
 
 By default the demo targets Firebase project `auvps-670b7`; override
 `EXPO_PUBLIC_FIREBASE_*` and `FIREBASE_WEB_API_KEY` to use a different project.
+Do not leave copied `.env.example` placeholders such as `your-project-id` or
+`your-web-client-id.apps.googleusercontent.com` in `.env.local`; the app checks
+for those before launching Google Sign-In.
 For Android development builds, register an Android app in the same
 Firebase/Google Cloud project with package `com.easystudy.app` unless
 `EXPO_ANDROID_PACKAGE` is overridden. Add the debug/release SHA fingerprints
@@ -88,3 +115,14 @@ from the machine that builds the APK, then download `google-services.json` and
 set `EXPO_GOOGLE_SERVICES_JSON`. For iOS, set
 `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`, or
 provide `EXPO_GOOGLE_SERVICES_PLIST`.
+
+Backend and mobile must point at the same Firebase project. If the Android
+emulator uses a backend running on a non-default local port, set the API URL
+explicitly, for example:
+
+```bash
+EXPO_PUBLIC_API_URL=http://10.0.2.2:8016/api npm run android
+```
+
+Real Firebase Google sign-in is not verified until a person completes the Google
+Play Services account flow with a real Google account on the emulator/device.

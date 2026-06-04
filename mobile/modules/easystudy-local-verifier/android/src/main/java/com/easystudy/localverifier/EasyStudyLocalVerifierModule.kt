@@ -35,9 +35,12 @@ class EasyStudyLocalVerifierModule : Module() {
   }
 
   private suspend fun verifyImage(input: VerifyImageInput): Map<String, Any?> {
-    val context = appContext.reactContext ?: return unsupported("React context is unavailable.")
-    val bitmap = decodeBitmap(context, input.imageUri)
-      ?: return retake("The selected image cannot be decoded.", confidence = 0)
+    val context = appContext.reactContext ?: return unsupported(reason("react_context_unavailable", "React context is unavailable."))
+    val decoded = decodeBitmap(context, input.imageUri)
+    val bitmap = decoded.bitmap ?: return retake(
+      decoded.failureReason ?: reason("image_decode_failed", "Android could not decode the selected image."),
+      confidence = 0,
+    )
 
     val modelConfig = ModelConfig.Builder().apply {
       releaseStage = ModelReleaseStage.PREVIEW
@@ -48,20 +51,32 @@ class EasyStudyLocalVerifierModule : Module() {
     }.build()
     val generativeModel = Generation.getClient(generationConfig)
 
-    when (val status = generativeModel.checkStatus()) {
+    val featureStatus = try {
+      generativeModel.checkStatus()
+    } catch (error: Throwable) {
+      return unsupported(reason("aicore_status_check_failed", describeThrowable(error)))
+    }
+
+    when (featureStatus) {
       FeatureStatus.UNAVAILABLE -> {
-        return unsupported("AICore Prompt API is unavailable on this Android device.")
+        return unsupported(reason("aicore_unavailable", "ML Kit GenAI Prompt API is unavailable on this Android device."))
       }
       FeatureStatus.DOWNLOADING -> {
-        return unsupported("AICore model is still downloading. Try again later.")
+        return unsupported(reason("aicore_model_downloading", "AICore model is still downloading. Try again later."))
       }
       FeatureStatus.DOWNLOADABLE -> {
-        val ready = downloadModel(generativeModel)
-        if (!ready) return unsupported("AICore model download did not complete.")
+        val ready = try {
+          downloadModel(generativeModel)
+        } catch (error: Throwable) {
+          return unsupported(reason("aicore_model_download_failed", describeThrowable(error)))
+        }
+        if (!ready) {
+          return unsupported(reason("aicore_model_download_incomplete", "AICore model download finished without an available model."))
+        }
       }
       FeatureStatus.AVAILABLE -> Unit
       else -> {
-        return unsupported("Unexpected AICore status: $status.")
+        return unsupported(reason("aicore_unexpected_status", "Unexpected AICore status: $featureStatus."))
       }
     }
 
@@ -74,9 +89,12 @@ class EasyStudyLocalVerifierModule : Module() {
         },
       )
       val text = response.candidates.firstOrNull()?.text ?: ""
+      if (text.isBlank()) {
+        return retake(reason("model_empty_response", "AICore returned no text candidates."), confidence = 35)
+      }
       parseModelVerdict(text, input.kind)
     } catch (error: Throwable) {
-      unsupported(error.message ?: "AICore verification failed.")
+      unsupported(reason("model_generation_failed", describeThrowable(error)))
     }
   }
 
@@ -92,14 +110,72 @@ class EasyStudyLocalVerifierModule : Module() {
     return completed || generativeModel.checkStatus() == FeatureStatus.AVAILABLE
   }
 
-  private suspend fun decodeBitmap(context: Context, imageUri: String): Bitmap? = withContext(Dispatchers.IO) {
-    val uri = Uri.parse(imageUri)
-    if (uri.scheme == "file" && uri.path != null) {
-      return@withContext BitmapFactory.decodeFile(File(uri.path!!).absolutePath)
+  private suspend fun decodeBitmap(context: Context, imageUri: String): DecodeBitmapResult = withContext(Dispatchers.IO) {
+    val trimmedUri = imageUri.trim()
+    if (trimmedUri.isBlank()) {
+      return@withContext DecodeBitmapResult(
+        failureReason = reason("image_uri_missing", "No image URI was provided."),
+      )
     }
 
-    context.contentResolver.openInputStream(uri)?.use { stream ->
-      BitmapFactory.decodeStream(stream)
+    val uri = try {
+      Uri.parse(trimmedUri)
+    } catch (error: Throwable) {
+      return@withContext DecodeBitmapResult(
+        failureReason = reason("image_uri_invalid", describeThrowable(error)),
+      )
+    }
+
+    try {
+      when (uri.scheme) {
+        "file" -> {
+          val path = uri.path
+          if (path.isNullOrBlank()) {
+            return@withContext DecodeBitmapResult(
+              failureReason = reason("image_uri_invalid", "File URI does not include a path."),
+            )
+          }
+          val bitmap = BitmapFactory.decodeFile(File(path).absolutePath)
+          return@withContext if (bitmap == null) {
+            DecodeBitmapResult(
+              failureReason = reason("image_decode_failed", "Android could not decode the file image."),
+            )
+          } else {
+            DecodeBitmapResult(bitmap = bitmap)
+          }
+        }
+        "content" -> {
+          val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream)
+          }
+          return@withContext if (bitmap == null) {
+            DecodeBitmapResult(
+              failureReason = reason("image_decode_failed", "Android could not decode the content URI image."),
+            )
+          } else {
+            DecodeBitmapResult(bitmap = bitmap)
+          }
+        }
+        null -> {
+          val bitmap = BitmapFactory.decodeFile(File(trimmedUri).absolutePath)
+          return@withContext if (bitmap == null) {
+            DecodeBitmapResult(
+              failureReason = reason("image_uri_invalid", "Image path is not a readable file URI or content URI."),
+            )
+          } else {
+            DecodeBitmapResult(bitmap = bitmap)
+          }
+        }
+        else -> {
+          return@withContext DecodeBitmapResult(
+            failureReason = reason("image_uri_unsupported_scheme", "Unsupported image URI scheme: ${uri.scheme}."),
+          )
+        }
+      }
+    } catch (error: Throwable) {
+      return@withContext DecodeBitmapResult(
+        failureReason = reason("image_decode_exception", describeThrowable(error)),
+      )
     }
   }
 
@@ -110,7 +186,7 @@ class EasyStudyLocalVerifierModule : Module() {
       ?.let { "{$it}" }
 
     if (jsonText.isNullOrBlank()) {
-      return retake("Model did not return a JSON verdict.", confidence = 40)
+      return retake(reason("model_non_json_response", "AICore returned text without a JSON verdict."), confidence = 40)
     }
 
     return try {
@@ -120,19 +196,20 @@ class EasyStudyLocalVerifierModule : Module() {
       val confidence = json.optDouble("confidence", defaultConfidence(normalizedStatus, kind).toDouble())
         .toInt()
         .coerceIn(0, 100)
-      val reason = json.optString("reason", defaultReason(normalizedStatus, kind)).ifBlank {
+      val modelReason = json.optString("reason", defaultReason(normalizedStatus, kind)).ifBlank {
         defaultReason(normalizedStatus, kind)
       }
+      val reasonCode = if (normalizedStatus == "verified") "model_verified" else "model_needs_retake"
       mapOf(
         "status" to normalizedStatus,
         "confidence" to confidence,
         "engine" to "android-aicore",
-        "reason" to reason,
+        "reason" to reason(reasonCode, modelReason),
         "checked_at" to Instant.now().toString(),
         "model" to "mlkit-genai-prompt-preview-fast",
       )
     } catch (_: Throwable) {
-      retake("Model returned malformed JSON.", confidence = 40)
+      retake(reason("model_malformed_json", "AICore returned malformed JSON verdict."), confidence = 40)
     }
   }
 
@@ -148,6 +225,26 @@ class EasyStudyLocalVerifierModule : Module() {
     } else {
       "Seat photo is unclear or does not look like a study-room seat."
     }
+  }
+
+  private fun reason(code: String, detail: String): String {
+    return "$code: ${safeDetail(detail)}"
+  }
+
+  private fun safeDetail(detail: String): String {
+    return detail
+      .replace(Regex("\\s+"), " ")
+      .trim()
+      .ifBlank { "No detail provided." }
+      .take(240)
+  }
+
+  private fun describeThrowable(error: Throwable): String {
+    val name = error::class.java.simpleName.ifBlank {
+      error::class.java.name
+    }
+    val message = error.message?.let(::safeDetail).orEmpty()
+    return if (message.isBlank()) name else "$name: $message"
   }
 
   private fun unsupported(reason: String) = mapOf(
@@ -179,3 +276,8 @@ class VerifyImageInput : Record {
   @Field
   lateinit var prompt: String
 }
+
+private data class DecodeBitmapResult(
+  val bitmap: Bitmap? = null,
+  val failureReason: String? = null,
+)

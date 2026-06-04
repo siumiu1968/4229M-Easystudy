@@ -20,18 +20,74 @@ declare const process: {
 };
 
 const defaultBase =
-  Platform.OS === 'android' ? 'http://10.0.2.2:8000/api' : 'http://localhost:8000/api';
+  Platform.OS === 'android' ? 'http://10.0.2.2:8016/api' : 'http://localhost:8016/api';
 
-const API_BASE = process.env?.EXPO_PUBLIC_API_URL?.replace(/\/$/, '') ?? defaultBase;
+const configuredBase = process.env?.EXPO_PUBLIC_API_URL?.trim().replace(/\/$/, '');
+const API_BASE = configuredBase || defaultBase;
+const DEFAULT_API_TIMEOUT_MS = 30_000;
+const MIN_API_TIMEOUT_MS = 1_000;
+
+function env(name: string) {
+  return process.env?.[name] || '';
+}
+
+function readTimeoutMs(name: string, fallback: number, minimum: number) {
+  const rawValue = env(name);
+  if (!rawValue) return fallback;
+
+  const value = Number(rawValue);
+  return Number.isFinite(value) && value >= minimum ? value : fallback;
+}
+
+const API_TIMEOUT_MS = readTimeoutMs('EXPO_PUBLIC_API_TIMEOUT_MS', DEFAULT_API_TIMEOUT_MS, MIN_API_TIMEOUT_MS);
+
+function timeoutSeconds(timeoutMs: number) {
+  return Math.ceil(timeoutMs / 1000);
+}
+
+function apiNetworkErrorMessage(path: string, error: unknown, timedOut: boolean) {
+  const url = `${API_BASE}${path}`;
+  if (timedOut || (error instanceof Error && error.name === 'AbortError')) {
+    return `EasyStudy API 在 ${timeoutSeconds(API_TIMEOUT_MS)} 秒內沒有回應：${url}。Android emulator 需要使用 10.0.2.2 指向 Mac；如果後端改跑其他 port，請同步設定 EXPO_PUBLIC_API_URL。`;
+  }
+  if (error instanceof Error && error.message) {
+    return `無法連線到 EasyStudy API：${url}。${error.message}`;
+  }
+  return `無法連線到 EasyStudy API：${url}`;
+}
+
+function apiResponseErrorMessage(path: string, status: number, message: string) {
+  if (path === '/auth/google') {
+    return `Google token 已送到 EasyStudy API，但 Firebase 驗證未通過（HTTP ${status}）：${message}。請確認後端 FIREBASE_WEB_API_KEY、mobile Firebase 設定與 Google OAuth client ID 來自同一 Firebase 專案。`;
+  }
+  return message;
+}
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options?.headers ?? {}),
-    },
-    ...options,
-  });
+  const controller = typeof AbortController === 'undefined' || options?.signal ? undefined : new AbortController();
+  let timedOut = false;
+  const timeout = controller
+    ? setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, API_TIMEOUT_MS)
+    : undefined;
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.headers ?? {}),
+      },
+      signal: options?.signal ?? controller?.signal,
+    });
+  } catch (error) {
+    throw new Error(apiNetworkErrorMessage(path, error, timedOut));
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
 
   if (!response.ok) {
     let message = `Request failed with ${response.status}`;
@@ -44,7 +100,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
         message = text;
       }
     }
-    throw new Error(message);
+    throw new Error(apiResponseErrorMessage(path, response.status, message));
   }
 
   return response.json() as Promise<T>;
