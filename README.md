@@ -2,6 +2,17 @@
 
 EasyStudy is a React Native + Python demo based on the initial report. The prototype focuses on study-room seat visibility, seat handover queues, availability reporting, and AI-assisted photo verification.
 
+## Project Group
+
+Group 1 members:
+
+| English name | Chinese name |
+| --- | --- |
+| AU Chun Ngai | 歐駿毅 |
+| OU Qixi | 歐啟熙 |
+| CHAN Chun Hei | 陳俊熹 |
+| LAU Wai Shing | 劉煒承 |
+
 ## Structure
 
 - `mobile/` - Expo React Native app for the student mobile demo.

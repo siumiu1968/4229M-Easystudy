@@ -2,6 +2,17 @@
 
 This is the demo narrative for the 4229M + 4231 + 4213 group project. It is written for honest evidence capture: Expo Go and the local demo user prove the product workflow, while real Firebase Google sign-in remains a separate configured-account check.
 
+## Project Group
+
+Group 1:
+
+| English name | Chinese name |
+| --- | --- |
+| AU Chun Ngai | 歐駿毅 |
+| OU Qixi | 歐啟熙 |
+| CHAN Chun Hei | 陳俊熹 |
+| LAU Wai Shing | 劉煒承 |
+
 ## Backend And Local API Path
 
 1. Start the API on the Mac:

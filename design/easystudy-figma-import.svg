@@ -116,7 +116,7 @@
   <rect x="1660" y="725" width="78" height="52" rx="26" fill="#F1F5F9"/>
   <text x="1683" y="759" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="800">取消</text>
 
-  <rect x="2040" y="190" width="300" height="340" rx="32" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="2040" y="190" width="300" height="560" rx="32" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
   <text x="2070" y="245" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="800">Notes</text>
   <text x="2070" y="292" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">Import this SVG into Figma</text>
   <text x="2070" y="320" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">while MCP edit quota is full.</text>
@@ -124,4 +124,13 @@
   <text x="2070" y="414" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700">codex/local-verifier-prototype</text>
   <text x="2070" y="475" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">Logo commit:</text>
   <text x="2070" y="504" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700">1185b9b</text>
+  <text x="2070" y="570" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="800">Group 1 Members</text>
+  <text x="2070" y="610" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="700">AU Chun Ngai</text>
+  <text x="2210" y="610" fill="#526170" font-family="PingFang HK, PingFang TC, Noto Sans CJK TC, Arial Unicode MS, sans-serif" font-size="17">歐駿毅</text>
+  <text x="2070" y="642" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="700">OU Qixi</text>
+  <text x="2210" y="642" fill="#526170" font-family="PingFang HK, PingFang TC, Noto Sans CJK TC, Arial Unicode MS, sans-serif" font-size="17">歐啟熙</text>
+  <text x="2070" y="674" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="700">CHAN Chun Hei</text>
+  <text x="2210" y="674" fill="#526170" font-family="PingFang HK, PingFang TC, Noto Sans CJK TC, Arial Unicode MS, sans-serif" font-size="17">陳俊熹</text>
+  <text x="2070" y="706" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="700">LAU Wai Shing</text>
+  <text x="2210" y="706" fill="#526170" font-family="PingFang HK, PingFang TC, Noto Sans CJK TC, Arial Unicode MS, sans-serif" font-size="17">劉煒承</text>
 </svg>
