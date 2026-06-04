@@ -64,8 +64,17 @@ const logo = require('./assets/easystudy-logo.png');
 const roomImage = require('./assets/study-room.png');
 const AUTH_STORAGE_KEY = 'easystudy.auth.v2';
 const THEME_STORAGE_KEY = 'easystudy.theme.v1';
+type GradientStops = readonly [string, string, ...string[]];
 const LIGHT_SCREEN_GRADIENT = ['#F7F9FF', '#EAFBFF', '#FFF8DF'] as const;
 const NIGHT_SCREEN_GRADIENT = ['#0B101A', '#17130B', '#082118'] as const;
+const LIGHT_SURFACE_GRADIENT = ['rgba(255, 255, 255, 0.98)', 'rgba(241, 251, 255, 0.96)', 'rgba(255, 249, 224, 0.94)'] as const;
+const NIGHT_SURFACE_GRADIENT = ['rgba(35, 31, 22, 0.98)', 'rgba(18, 33, 35, 0.94)', 'rgba(38, 32, 18, 0.96)'] as const;
+const LIGHT_BRAND_GRADIENT = ['#005FB8', '#008D63', '#C96A00'] as const;
+const NIGHT_BRAND_GRADIENT = ['#0F62CA', '#007A62', '#6A4A00'] as const;
+const LIGHT_HERO_OVERLAY_GRADIENT = ['rgba(0, 46, 91, 0.82)', 'rgba(0, 96, 121, 0.58)', 'rgba(0, 120, 70, 0.46)'] as const;
+const NIGHT_HERO_OVERLAY_GRADIENT = ['rgba(4, 8, 13, 0.88)', 'rgba(8, 33, 24, 0.70)', 'rgba(55, 37, 0, 0.58)'] as const;
+const LIGHT_NAV_GRADIENT = ['rgba(255, 255, 255, 0.98)', 'rgba(237, 250, 255, 0.98)', 'rgba(255, 248, 222, 0.96)'] as const;
+const NIGHT_NAV_GRADIENT = ['rgba(17, 14, 6, 0.98)', 'rgba(15, 27, 29, 0.98)', 'rgba(28, 20, 8, 0.98)'] as const;
 const DEV_GOOGLE_BYPASS_VALUES = new Set(['1', 'true', 'yes', 'on']);
 const DEV_GOOGLE_USER = {
   display_name: 'Google Dev User',
@@ -103,7 +112,11 @@ type AppThemeRuntime = {
   theme: StitchTheme;
   colors: StitchTheme['colors'];
   styles: ReturnType<typeof createStyles>;
-  screenGradient: typeof LIGHT_SCREEN_GRADIENT | typeof NIGHT_SCREEN_GRADIENT;
+  screenGradient: GradientStops;
+  surfaceGradient: GradientStops;
+  brandGradient: GradientStops;
+  heroOverlayGradient: GradientStops;
+  navGradient: GradientStops;
   levelCopy: OccupancyMeta;
 };
 
@@ -124,6 +137,10 @@ function createThemeRuntime(theme: StitchTheme): AppThemeRuntime {
     colors: theme.colors,
     styles: createStyles(theme),
     screenGradient: theme.dark ? NIGHT_SCREEN_GRADIENT : LIGHT_SCREEN_GRADIENT,
+    surfaceGradient: theme.dark ? NIGHT_SURFACE_GRADIENT : LIGHT_SURFACE_GRADIENT,
+    brandGradient: theme.dark ? NIGHT_BRAND_GRADIENT : LIGHT_BRAND_GRADIENT,
+    heroOverlayGradient: theme.dark ? NIGHT_HERO_OVERLAY_GRADIENT : LIGHT_HERO_OVERLAY_GRADIENT,
+    navGradient: theme.dark ? NIGHT_NAV_GRADIENT : LIGHT_NAV_GRADIENT,
     levelCopy: createLevelCopy(theme.colors),
   };
 }
@@ -968,15 +985,15 @@ function HomeScreen({
   onToggleFavorite: (room: Room) => void;
   onOpenNotifications: () => void;
 }) {
-  const { colors, styles } = useDesign();
+  const { colors, heroOverlayGradient, styles } = useDesign();
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
       <View style={styles.homeHero}>
         <Image source={roomImage} style={styles.heroImage} />
-        <View style={styles.heroText}>
+        <LinearGradient colors={heroOverlayGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroText}>
           <Text style={styles.homeHeroTitle}>搵自修室</Text>
           <Text style={styles.homeHeroSubtitle}>搜尋全香港公共圖書館學生自修室，先睇佔用率，再決定去邊間。</Text>
-        </View>
+        </LinearGradient>
         {guestMode ? null : (
           <Pressable style={styles.bellButton} onPress={onOpenNotifications}>
             <Bell color={colors.text} size={22} />
@@ -1349,35 +1366,37 @@ function RoomCard({
   onPress: () => void;
   onToggleFavorite: () => void;
 }) {
-  const { colors, styles } = useDesign();
+  const { colors, surfaceGradient, styles } = useDesign();
   return (
     <Pressable disabled={guestMode} style={[styles.roomCard, guestMode && styles.roomCardReadonly]} onPress={onPress}>
-      <View style={styles.roomCardTop}>
-        <View style={styles.flex}>
-          <Text style={styles.roomName}>{room.name_zh}</Text>
-          <Text style={styles.roomEnglish}>{room.name}</Text>
+      <LinearGradient colors={surfaceGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.roomCardGradient}>
+        <View style={styles.roomCardTop}>
+          <View style={styles.flex}>
+            <Text style={styles.roomName}>{room.name_zh}</Text>
+            <Text style={styles.roomEnglish}>{room.name}</Text>
+          </View>
+          {guestMode ? null : (
+            <Pressable style={styles.favoriteButton} onPress={(event) => {
+              event.stopPropagation();
+              onToggleFavorite();
+            }}>
+              <Star color={room.is_favorite ? colors.warning : colors.outline} fill={room.is_favorite ? colors.tertiaryContainer : 'transparent'} size={21} />
+            </Pressable>
+          )}
         </View>
-        {guestMode ? null : (
-          <Pressable style={styles.favoriteButton} onPress={(event) => {
-            event.stopPropagation();
-            onToggleFavorite();
-          }}>
-            <Star color={room.is_favorite ? colors.warning : colors.outline} fill={room.is_favorite ? colors.tertiaryContainer : 'transparent'} size={21} />
-          </Pressable>
-        )}
-      </View>
-      <View style={styles.metaLine}>
-        <MapPin color={colors.muted} size={16} />
-        <Text style={styles.metaText}>{room.district_zh} · {room.address}</Text>
-      </View>
-      <View style={styles.chipRow}>
-        <OccupancyChip label="App 用戶佔用" level={room.summary.app_occupancy_level} />
-        <OccupancyChip label="現場回報" level={room.summary.reported_occupancy_level} />
-        <View style={styles.releaseChip}>
-          <Text style={styles.releaseChipText}>{room.summary.release_count} 個釋出</Text>
+        <View style={styles.metaLine}>
+          <MapPin color={colors.muted} size={16} />
+          <Text style={styles.metaText}>{room.district_zh} · {room.address}</Text>
         </View>
-      </View>
-      {guestMode ? <Text style={styles.readonlyNote}>訪客模式只可查看佔用率</Text> : null}
+        <View style={styles.chipRow}>
+          <OccupancyChip label="App 用戶佔用" level={room.summary.app_occupancy_level} />
+          <OccupancyChip label="現場回報" level={room.summary.reported_occupancy_level} />
+          <View style={styles.releaseChip}>
+            <Text style={styles.releaseChipText}>{room.summary.release_count} 個釋出</Text>
+          </View>
+        </View>
+        {guestMode ? <Text style={styles.readonlyNote}>訪客模式只可查看佔用率</Text> : null}
+      </LinearGradient>
     </Pressable>
   );
 }
@@ -1541,19 +1560,20 @@ function ReleaseCard({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const { styles } = useDesign();
+  const { brandGradient, surfaceGradient, styles } = useDesign();
   const isMine = Boolean(release.is_mine || (currentUser?.user_id && currentUser.user_id === release.occupant_user_id));
   const isAcceptedByMe = Boolean(release.is_accepted_by_me || (currentUser?.user_id && currentUser.user_id === release.accepted_user_id));
   return (
-    <View style={styles.card}>
+    <View style={styles.releaseCard}>
+      <LinearGradient colors={surfaceGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.releaseCardGradient}>
       <View style={styles.roomCardTop}>
         <View style={styles.flex}>
           <Text style={styles.cardTitle}>{release.room_name_zh}</Text>
           <Text style={styles.cardText}>{release.seat_label ?? '座位資料於接受後顯示'} · {formatTime(release.expected_release_at)}</Text>
         </View>
-        <View style={styles.queuePill}>
+        <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.queuePill}>
           <Text style={styles.queuePillText}>{release.queue_count} 人</Text>
-        </View>
+        </LinearGradient>
       </View>
       <Text style={styles.cardText}>
         {release.my_queue_status
@@ -1576,6 +1596,7 @@ function ReleaseCard({
           <SmallAction label="確認交接" onPress={onConfirm} />
         ) : null}
       </View>
+      </LinearGradient>
     </View>
   );
 }
@@ -1642,7 +1663,7 @@ function OccupancyChip({ label, level }: { label: string; level: OccupancyLevel 
 }
 
 function BottomNav({ active, onSelect }: { active: MainTab; onSelect: (tab: MainTab) => void }) {
-  const { colors, styles } = useDesign();
+  const { colors, navGradient, styles } = useDesign();
   const items: Array<{ key: MainTab; label: string; icon: typeof Home }> = [
     { key: 'home', label: '首頁', icon: Home },
     { key: 'room', label: '自修室', icon: Building2 },
@@ -1650,7 +1671,7 @@ function BottomNav({ active, onSelect }: { active: MainTab; onSelect: (tab: Main
     { key: 'profile', label: '我的', icon: UserRound },
   ];
   return (
-    <View style={styles.bottomNav}>
+    <LinearGradient colors={navGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bottomNav}>
       {items.map((item) => {
         const Icon = item.icon;
         const selected = active === item.key;
@@ -1661,7 +1682,7 @@ function BottomNav({ active, onSelect }: { active: MainTab; onSelect: (tab: Main
           </Pressable>
         );
       })}
-    </View>
+    </LinearGradient>
   );
 }
 
@@ -1685,11 +1706,13 @@ function PrimaryAction({
   disabled?: boolean;
   onPress: () => void;
 }) {
-  const { colors, styles } = useDesign();
+  const { brandGradient, styles } = useDesign();
   return (
     <Pressable style={[styles.primaryButton, disabled && styles.disabledButton]} disabled={disabled} onPress={onPress}>
-      <Icon color={colors.onPrimary} size={19} />
-      <Text style={styles.primaryButtonText}>{label}</Text>
+      <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.primaryButtonGradient}>
+        <Icon color="#FFFFFF" size={19} />
+        <Text style={styles.primaryButtonText}>{label}</Text>
+      </LinearGradient>
     </Pressable>
   );
 }
@@ -1796,9 +1819,22 @@ function Banner({ tone, text, onDismiss }: { tone: 'success' | 'error'; text: st
 
 function createStyles(theme: StitchTheme) {
   const colors = theme.colors;
-  const heroOverlay = theme.dark ? 'rgba(7, 10, 15, 0.62)' : 'rgba(0, 72, 141, 0.50)';
   const softPrimaryBg = theme.dark ? colors.surfaceHigh : '#EAF4FF';
   const activeNavBg = theme.dark ? 'rgba(246, 200, 59, 0.24)' : 'rgba(46, 212, 111, 0.20)';
+  const cardShadow = {
+    elevation: theme.dark ? 0 : 3,
+    shadowColor: theme.dark ? '#000000' : '#2A5C7A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: theme.dark ? 0 : 0.11,
+    shadowRadius: 18,
+  };
+  const navShadow = {
+    elevation: theme.dark ? 0 : 10,
+    shadowColor: theme.dark ? '#000000' : '#1B5270',
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: theme.dark ? 0 : 0.12,
+    shadowRadius: 18,
+  };
 
   return StyleSheet.create({
   safeArea: {
@@ -1892,10 +1928,13 @@ function createStyles(theme: StitchTheme) {
   },
   homeHero: {
     backgroundColor: colors.surfaceHigh,
+    borderColor: theme.dark ? 'rgba(246, 200, 59, 0.18)' : 'rgba(0, 95, 184, 0.12)',
     borderRadius: 10,
+    borderWidth: 1,
     minHeight: 178,
     overflow: 'hidden',
     position: 'relative',
+    ...cardShadow,
   },
   heroImage: {
     height: 178,
@@ -1904,7 +1943,6 @@ function createStyles(theme: StitchTheme) {
     width: '100%',
   },
   heroText: {
-    backgroundColor: heroOverlay,
     flex: 1,
     justifyContent: 'flex-end',
     minHeight: 178,
@@ -2088,6 +2126,10 @@ function createStyles(theme: StitchTheme) {
     borderColor: colors.outlineSoft,
     borderRadius: 8,
     borderWidth: 1,
+    overflow: 'hidden',
+    ...cardShadow,
+  },
+  roomCardGradient: {
     gap: 12,
     padding: 14,
   },
@@ -2171,6 +2213,7 @@ function createStyles(theme: StitchTheme) {
     borderWidth: 1,
     gap: 12,
     padding: 14,
+    ...cardShadow,
   },
   cardTitle: {
     color: colors.text,
@@ -2293,16 +2336,33 @@ function createStyles(theme: StitchTheme) {
     fontSize: 16,
     fontWeight: '900',
   },
+  releaseCard: {
+    backgroundColor: colors.surface,
+    borderColor: theme.dark ? colors.outlineSoft : 'rgba(0, 95, 184, 0.18)',
+    borderRadius: 8,
+    borderWidth: 1,
+    overflow: 'hidden',
+    ...cardShadow,
+  },
+  releaseCardGradient: {
+    gap: 12,
+    padding: 14,
+  },
   queuePill: {
-    backgroundColor: colors.surfaceLow,
+    alignItems: 'center',
     borderRadius: 14,
+    justifyContent: 'center',
+    minWidth: 48,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
   queuePillText: {
-    color: colors.muted,
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '800',
+    textShadowColor: 'rgba(0, 0, 0, 0.22)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   actionRow: {
     flexDirection: 'row',
@@ -2423,9 +2483,13 @@ function createStyles(theme: StitchTheme) {
     textAlignVertical: 'top',
   },
   primaryButton: {
-    alignItems: 'center',
     backgroundColor: colors.primaryContainer,
     borderRadius: 999,
+    minHeight: 48,
+    overflow: 'hidden',
+  },
+  primaryButtonGradient: {
+    alignItems: 'center',
     flexDirection: 'row',
     gap: 8,
     justifyContent: 'center',
@@ -2436,7 +2500,7 @@ function createStyles(theme: StitchTheme) {
     opacity: 0.55,
   },
   primaryButtonText: {
-    color: colors.onPrimary,
+    color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '900',
   },
@@ -2488,6 +2552,7 @@ function createStyles(theme: StitchTheme) {
     paddingTop: 8,
     position: 'absolute',
     right: 0,
+    ...navShadow,
   },
   navItem: {
     alignItems: 'center',
