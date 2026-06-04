@@ -100,6 +100,8 @@ The Expo Go login screen also has `建立 / 載入交接 Demo`. Tapping it calls
 
 This is useful for repeatable classroom evidence, but it is still demo data. It is not real Google sign-in and does not prove Firebase Auth.
 
+For one-emulator screenshot capture, the release and profile screens show a `Demo 截圖助手` card for the seeded demo users. Tapping `完成交接並跳到個人頁` calls `POST /api/admin/demo-complete`, completes both demo participants' confirmations, and opens the queue student's profile. This helper is only for local evidence capture; the formal product workflow still requires both users to confirm separately.
+
 ## Manual Two-User Handover Flow
 
 1. Reset backend state with `POST /api/admin/reset`.

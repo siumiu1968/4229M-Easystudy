@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import {
   AppUser,
   AuthResponse,
+  DemoCompleteResponse,
   DemoSeedResponse,
   HandoverRecord,
   LocalVerificationPayload,
@@ -143,6 +144,11 @@ export const api = {
   },
   seedDemoData(): Promise<DemoSeedResponse> {
     return request<DemoSeedResponse>('/admin/demo-seed', {
+      method: 'POST',
+    });
+  },
+  completeDemoHandover(): Promise<DemoCompleteResponse> {
+    return request<DemoCompleteResponse>('/admin/demo-complete', {
       method: 'POST',
     });
   },

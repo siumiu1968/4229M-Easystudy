@@ -1597,11 +1597,7 @@ def activity() -> dict[str, Any]:
     }
 
 
-@app.post("/api/admin/demo-seed")
-def seed_demo_state() -> dict[str, Any]:
-    global users, password_hashes, seat_sessions, release_offers, availability_reports
-    global notifications, handover_records, user_reports, appeals, tokens
-
+def ensure_demo_admin_allowed() -> bool:
     firestore_override = env_flag(DEMO_SEED_FIRESTORE_OVERRIDE_ENV)
     if store.backend != "local_json" and not firestore_override:
         raise HTTPException(
@@ -1611,6 +1607,15 @@ def seed_demo_state() -> dict[str, Any]:
                 f"local_json storage. Set {DEMO_SEED_FIRESTORE_OVERRIDE_ENV}=1 to explicitly allow Firestore reset."
             ),
         )
+    return firestore_override
+
+
+@app.post("/api/admin/demo-seed")
+def seed_demo_state() -> dict[str, Any]:
+    global users, password_hashes, seat_sessions, release_offers, availability_reports
+    global notifications, handover_records, user_reports, appeals, tokens
+
+    firestore_override = ensure_demo_admin_allowed()
 
     seeded_at = now()
     room_item = ROOM_BY_ID["kowloon-public-library-study-room"]
@@ -1682,8 +1687,8 @@ def seed_demo_state() -> dict[str, Any]:
             notification_id="demo_noti_owner_release_live",
             user_id=owner.user_id,
             type="release",
-            title="Demo release is live",
-            body="Your seat release is visible and one student is first in queue.",
+            title="Demo 座位釋出已開放",
+            body="你準備釋出嘅座位已可見，已有一位學生排第一位。",
             created_at=iso(seeded_at - timedelta(minutes=3)),
             room_id=room_item.room_id,
             release_id=release.release_id,
@@ -1693,8 +1698,8 @@ def seed_demo_state() -> dict[str, Any]:
             notification_id="demo_noti_queue_active_claim",
             user_id=queue_student.user_id,
             type="active_claim",
-            title="Demo seat is ready to accept",
-            body="You are first in queue. Accept the release to continue the handover demo.",
+            title="Demo 座位輪到你接受",
+            body="你係輪候第一位。接受座位後即可繼續交接 demo。",
             created_at=iso(seeded_at - timedelta(minutes=2)),
             room_id=room_item.room_id,
             release_id=release.release_id,
@@ -1779,6 +1784,93 @@ def seed_demo_state() -> dict[str, Any]:
             f"Open {room_item.name_zh} and confirm the open release is visible.",
             "Accept the release, then log in as demo.owner@stu.vtc.edu.hk with DemoOwner123! to confirm handover.",
         ],
+    }
+
+
+@app.post("/api/admin/demo-complete")
+def complete_demo_handover() -> dict[str, Any]:
+    ensure_demo_admin_allowed()
+
+    if (
+        "demo_seat_owner" not in users
+        or "demo_queue_student" not in users
+        or "demo_release_kowloon_001" not in release_offers
+    ):
+        seed_demo_state()
+
+    owner = users["demo_seat_owner"]
+    queue_student = users["demo_queue_student"]
+    release = release_offers["demo_release_kowloon_001"]
+    stamp = iso(now())
+
+    if release.status != "completed":
+        entry = next((item for item in release.queue if item.user_id == queue_student.user_id), None)
+        if not entry:
+            entry = QueueEntry(
+                queue_id="demo_queue_entry_001",
+                user_id=queue_student.user_id,
+                status="active_claim",
+                joined_at=iso(now() - timedelta(minutes=2)),
+                claim_expires_at=iso(now() + timedelta(minutes=3)),
+            )
+            release.queue.append(entry)
+        if entry.status not in {"accepted", "completed"}:
+            entry.status = "accepted"
+            entry.arrival_expires_at = iso(parse_dt(release.expected_release_at) + timedelta(minutes=2))
+
+        release.accepted_user_id = queue_student.user_id
+        release.status = "claimed"
+        handover = get_or_create_handover(release)
+        release.occupant_confirmed_at = release.occupant_confirmed_at or stamp
+        release.seeker_confirmed_at = release.seeker_confirmed_at or stamp
+        handover.occupant_confirmed_at = handover.occupant_confirmed_at or release.occupant_confirmed_at
+        handover.seeker_confirmed_at = handover.seeker_confirmed_at or release.seeker_confirmed_at
+        handover.status = "completed"
+        handover.completed_at = handover.completed_at or stamp
+        release.status = "completed"
+
+        old_session = seat_sessions.get(release.session_id)
+        if old_session:
+            old_session.status = "completed"
+
+        active = active_session_for_user(queue_student.user_id)
+        if not active:
+            seat_sessions["demo_session_queue_active_after_handover"] = SeatSession(
+                session_id="demo_session_queue_active_after_handover",
+                room_id=release.room_id,
+                seat_number=release.seat_number,
+                user_id=queue_student.user_id,
+                status="active",
+                registered_at=stamp,
+                verification_status="not_required",
+            )
+        queue_student.successful_claims = max(queue_student.successful_claims, 1)
+        owner.seats_shared = max(owner.seats_shared, 1)
+        for item in release.queue:
+            if item.user_id == queue_student.user_id:
+                item.status = "completed"
+        add_notification(
+            queue_student.user_id,
+            "handover_completed",
+            "Demo 交接已完成",
+            "座位已登記到你帳號，可以打開個人頁截圖。",
+            room_id=release.room_id,
+            release_id=release.release_id,
+            handover_id=handover.handover_id,
+            dedupe_key=f"demo-completed:{handover.handover_id}:{queue_student.user_id}",
+        )
+    else:
+        handover = get_or_create_handover(release)
+
+    save_state()
+    return {
+        "status": "completed",
+        "storage": store.backend,
+        "room": room_summary(require_room(release.room_id), user_id=queue_student.user_id),
+        "release": release_payload(release, user_id=queue_student.user_id),
+        "handover": handover.model_dump(),
+        "queue_student": queue_student.model_dump(),
+        "profile": get_profile(queue_student.user_id),
     }
 
 

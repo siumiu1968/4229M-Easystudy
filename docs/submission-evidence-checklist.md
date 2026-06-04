@@ -15,7 +15,7 @@ Run this from the repository root before recording screenshots or making a zip:
 
 Expected evidence:
 
-- Backend tests show `3 passed`.
+- Backend tests show `4 passed`.
 - Mobile TypeScript check exits with no errors.
 - Design token check prints `design tokens JSON ok`.
 - Script ends with `EasyStudy demo verification passed.`
@@ -35,9 +35,9 @@ terminal that is actually running the demo.
 | `02-backend-health.png` | Browser or terminal showing `/api/health` returns `EasyStudy API`. |
 | `03-expo-login.png` | Expo Go login screen showing `Expo Go 本地登入` and `建立 / 載入交接 Demo`. |
 | `04-demo-seed-loaded.png` | App message after tapping `建立 / 載入交接 Demo`. |
-| `05-release-queue.png` | Release screen showing the queue student can accept the seat. |
-| `06-handover-confirm.png` | Handover confirm state after the queue student accepts. |
-| `07-profile-result.png` | Profile or room state showing the completed/active handover result. |
+| `05-release-queue.png` | Release screen showing the queue student can accept the seat, with translated status labels. |
+| `06-demo-complete-helper.png` | Demo 截圖助手 shown on the release screen for one-emulator evidence capture. |
+| `07-profile-result.png` | Profile showing active seat status `使用中` and completed handover record `已完成`. |
 | `08-figma-board-preview.png` | `design/easystudy-figma-import-preview.png` or the imported Figma board. |
 
 If real Firebase Google Sign-In is demonstrated, add these optional screenshots:

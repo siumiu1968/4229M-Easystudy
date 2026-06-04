@@ -153,16 +153,83 @@ function formatTime(value?: string | null) {
   if (!value) return '未設定';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString([], {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  const hour = String(date.getHours()).padStart(2, '0');
+  const minute = String(date.getMinutes()).padStart(2, '0');
+  return `${month}月${day}日 ${hour}:${minute}`;
 }
 
 function formatNotificationBody(body: string) {
   return body.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\+00:00|Z)/g, (value) => formatTime(value));
+}
+
+function queueStatusLabel(status?: ReleaseOffer['my_queue_status'] | null) {
+  switch (status) {
+    case 'waiting':
+      return '輪候中';
+    case 'active_claim':
+      return '輪到你接受';
+    case 'accepted':
+      return '已接受，等待交接';
+    case 'completed':
+      return '交接完成';
+    case 'cancelled':
+      return '已取消';
+    case 'expired':
+      return '已逾時';
+    case 'reported':
+      return '已舉報';
+    default:
+      return '未加入';
+  }
+}
+
+function releaseStatusLabel(status: ReleaseOffer['status']) {
+  switch (status) {
+    case 'open':
+      return '開放輪候';
+    case 'claimed':
+      return '已接受，等待雙方確認';
+    case 'completed':
+      return '交接完成';
+    case 'cancelled':
+      return '已取消';
+    case 'expired':
+      return '已逾時';
+    default:
+      return status;
+  }
+}
+
+function handoverStatusLabel(status: HandoverRecord['status']) {
+  switch (status) {
+    case 'pending':
+      return '等待雙方確認';
+    case 'completed':
+      return '已完成';
+    case 'disputed':
+      return '有爭議';
+    default:
+      return status;
+  }
+}
+
+function seatSessionStatusLabel(status: NonNullable<UserProfile['active_session']>['status']) {
+  switch (status) {
+    case 'active':
+      return '使用中';
+    case 'releasing':
+      return '準備釋出';
+    case 'handover_pending':
+      return '等待交接';
+    case 'completed':
+      return '已完成';
+    case 'cancelled':
+      return '已取消';
+    default:
+      return status;
+  }
 }
 
 function matchesRoom(room: Room, keyword: string) {
@@ -646,6 +713,19 @@ export default function App() {
     });
   }
 
+  async function completeDemoHandoverForScreenshot() {
+    await run('demoComplete', async () => {
+      const response = await api.completeDemoHandover();
+      await setUserAndPersist(response.queue_student);
+      setGuestMode(false);
+      setSelectedRoomId(response.room.room_id);
+      setProfile(response.profile);
+      setTab('profile');
+      await refreshUserData(response.queue_student);
+      setMessage('Demo 交接已完成。個人頁會顯示新座位、成功領取次數同交接紀錄，可用作最終截圖。');
+    });
+  }
+
   if (!authReady) {
     return (
       <ThemeRuntimeContext.Provider value={design}>
@@ -724,11 +804,13 @@ export default function App() {
         onCancel={cancelRelease}
         onConfirm={confirmHandover}
       />
-    ) : tab === 'releases' ? (
+  ) : tab === 'releases' ? (
       <ReleasesScreen
         releases={releases}
         currentUser={currentUser}
         busy={busy}
+        demoUser={currentUser?.user_id === 'demo_queue_student' || currentUser?.user_id === 'demo_seat_owner'}
+        onCompleteDemo={completeDemoHandoverForScreenshot}
         onQueue={queueRelease}
         onAccept={acceptRelease}
         onCancel={cancelRelease}
@@ -742,6 +824,7 @@ export default function App() {
         releaseMinutes={releaseMinutes}
         appealReason={appealReason}
         busy={busy}
+        demoUser={currentUser?.user_id === 'demo_queue_student' || currentUser?.user_id === 'demo_seat_owner'}
         onReleaseMinutes={setReleaseMinutes}
         onReleaseSeat={releaseMySeat}
         onPickStudentCard={() => pickVerificationImage('student')}
@@ -750,6 +833,7 @@ export default function App() {
         onReportRecord={reportRecord}
         onAppealReason={setAppealReason}
         onSubmitAppeal={submitAppeal}
+        onCompleteDemo={completeDemoHandoverForScreenshot}
       />
     );
 
@@ -1179,6 +1263,8 @@ function ReleasesScreen({
   releases,
   currentUser,
   busy,
+  demoUser,
+  onCompleteDemo,
   onQueue,
   onAccept,
   onCancel,
@@ -1187,6 +1273,8 @@ function ReleasesScreen({
   releases: ReleaseOffer[];
   currentUser: AppUser | null;
   busy: string | null;
+  demoUser: boolean;
+  onCompleteDemo: () => void;
   onQueue: (release: ReleaseOffer) => void;
   onAccept: (release: ReleaseOffer) => void;
   onCancel: (release: ReleaseOffer) => void;
@@ -1197,6 +1285,7 @@ function ReleasesScreen({
     <ScrollView contentContainerStyle={styles.scroll}>
       <Text style={styles.screenTitle}>釋出座位</Text>
       <Text style={styles.screenSubtitle}>顯示你而家可見嘅釋出座位；收藏自修室會收到通知，學生驗證用戶會早約 1 分鐘見到。</Text>
+      {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
       {releases.length === 0 ? <EmptyState text="暫時無座位準備釋出。" /> : null}
       {releases.map((release) => (
         <ReleaseCard
@@ -1221,6 +1310,7 @@ function ProfileScreen({
   releaseMinutes,
   appealReason,
   busy,
+  demoUser,
   onReleaseMinutes,
   onReleaseSeat,
   onPickStudentCard,
@@ -1229,6 +1319,7 @@ function ProfileScreen({
   onReportRecord,
   onAppealReason,
   onSubmitAppeal,
+  onCompleteDemo,
 }: {
   profile: UserProfile | null;
   currentUser: AppUser | null;
@@ -1236,6 +1327,7 @@ function ProfileScreen({
   releaseMinutes: string;
   appealReason: string;
   busy: string | null;
+  demoUser: boolean;
   onReleaseMinutes: (value: string) => void;
   onReleaseSeat: () => void;
   onPickStudentCard: () => void;
@@ -1244,6 +1336,7 @@ function ProfileScreen({
   onReportRecord: (record: HandoverRecord, targetUserId: string) => void;
   onAppealReason: (value: string) => void;
   onSubmitAppeal: () => void;
+  onCompleteDemo: () => void;
 }) {
   const { colors, styles } = useDesign();
   if (!currentUser || !profile) return <EmptyState text="載入個人資料中..." />;
@@ -1265,6 +1358,8 @@ function ProfileScreen({
           <Text style={styles.scoreLabel}>信用分</Text>
         </View>
       </View>
+
+      {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>學生驗證</Text>
@@ -1293,7 +1388,7 @@ function ProfileScreen({
         {active ? (
           <>
             <Text style={styles.cardText}>座位：{active.seat_number} 號</Text>
-            <Text style={styles.cardText}>狀態：{active.status}</Text>
+            <Text style={styles.cardText}>狀態：{seatSessionStatusLabel(active.status)}</Text>
             {activeRelease ? (
               <>
                 <InfoStrip text={`已設定 ${formatTime(activeRelease.expected_release_at)} 釋出，輪候人數 ${activeRelease.queue_count}。`} />
@@ -1330,7 +1425,7 @@ function ProfileScreen({
             <View key={record.handover_id} style={styles.recordRow}>
               <View style={styles.flex}>
                 <Text style={styles.recordTitle}>{record.seat_number} 號座位</Text>
-                <Text style={styles.mutedText}>{record.status} · {formatTime(record.completed_at)}</Text>
+                <Text style={styles.mutedText}>{handoverStatusLabel(record.status)} · {formatTime(record.completed_at)}</Text>
               </View>
               <Pressable style={styles.smallDangerButton} onPress={() => onReportRecord(record, target)}>
                 <Text style={styles.smallDangerText}>舉報</Text>
@@ -1577,11 +1672,12 @@ function ReleaseCard({
       </View>
       <Text style={styles.cardText}>
         {release.my_queue_status
-          ? `你嘅輪候狀態：${release.my_queue_status}，位置 ${release.my_queue_position ?? '-'}`
+          ? `你嘅輪候狀態：${queueStatusLabel(release.my_queue_status)}，位置 ${release.my_queue_position ?? '-'}`
           : isMine
             ? '你係釋出座位嘅用戶。'
             : '可加入輪候；第一位會先收到接受提示。'}
       </Text>
+      <InfoStrip text={`釋出狀態：${releaseStatusLabel(release.status)}`} />
       <View style={styles.actionRow}>
         {!release.my_queue_status && !isMine ? (
           <SmallAction label={busy === `queue-${release.release_id}` ? '處理中' : '輪候'} onPress={onQueue} />
@@ -1597,6 +1693,30 @@ function ReleaseCard({
         ) : null}
       </View>
       </LinearGradient>
+    </View>
+  );
+}
+
+function DemoAssistCard({
+  busy,
+  onCompleteDemo,
+}: {
+  busy: boolean;
+  onCompleteDemo: () => void;
+}) {
+  const { styles } = useDesign();
+  return (
+    <View style={styles.demoAssistCard}>
+      <Text style={styles.cardTitle}>Demo 截圖助手</Text>
+      <Text style={styles.cardText}>
+        單一 emulator 截圖時，可直接完成座位主人同輪候學生嘅雙方確認；正式流程仍然需要兩位用戶各自按確認。
+      </Text>
+      <PrimaryAction
+        icon={CheckCircle2}
+        label={busy ? '完成 Demo 中...' : '完成交接並跳到個人頁'}
+        disabled={busy}
+        onPress={onCompleteDemo}
+      />
     </View>
   );
 }
@@ -2212,6 +2332,15 @@ function createStyles(theme: StitchTheme) {
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.outlineSoft,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 12,
+    padding: 14,
+    ...cardShadow,
+  },
+  demoAssistCard: {
+    backgroundColor: theme.dark ? 'rgba(47, 58, 16, 0.74)' : '#E3F4EE',
+    borderColor: theme.dark ? 'rgba(187, 218, 98, 0.34)' : 'rgba(15, 122, 91, 0.22)',
     borderRadius: 8,
     borderWidth: 1,
     gap: 12,

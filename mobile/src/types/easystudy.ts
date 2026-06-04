@@ -63,6 +63,16 @@ export type DemoSeedResponse = {
   suggested_demo_steps: string[];
 };
 
+export type DemoCompleteResponse = {
+  status: 'completed';
+  storage: AuthResponse['storage_backend'];
+  room: Room;
+  release: ReleaseOffer;
+  handover: HandoverRecord;
+  queue_student: AppUser;
+  profile: UserProfile;
+};
+
 export type Verification = {
   verification_id: string;
   status: 'verified' | 'needs_retake' | 'pending' | 'not_required' | 'waived';

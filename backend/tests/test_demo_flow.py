@@ -228,3 +228,23 @@ def test_admin_demo_seed_credentials_can_login(client: TestClient) -> None:
         logged_in = _json(login_response)
         assert logged_in["user"]["user_id"] == seeded["seeded_users"][key]["user_id"]
         assert logged_in["storage_backend"] == "local_json"
+
+
+def test_admin_demo_complete_creates_screenshot_ready_profile(client: TestClient) -> None:
+    seeded = _json(client.post("/api/admin/demo-seed"))
+    queue_student_id = seeded["seeded_users"]["queue_student"]["user_id"]
+
+    completed = _json(client.post("/api/admin/demo-complete"))
+    assert completed["status"] == "completed"
+    assert completed["release"]["status"] == "completed"
+    assert completed["handover"]["status"] == "completed"
+    assert completed["handover"]["from_user_id"] == seeded["seeded_users"]["seat_owner"]["user_id"]
+    assert completed["handover"]["to_user_id"] == queue_student_id
+    assert completed["profile"]["active_session"]["status"] == "active"
+    assert completed["profile"]["active_session"]["seat_number"] == seeded["seat_session"]["seat_number"]
+    assert completed["profile"]["handover_records"][0]["status"] == "completed"
+    assert completed["profile"]["user"]["successful_claims"] == 1
+
+    repeated = _json(client.post("/api/admin/demo-complete"))
+    assert repeated["profile"]["user"]["successful_claims"] == 1
+    assert repeated["profile"]["active_session"]["status"] == "active"
