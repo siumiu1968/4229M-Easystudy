@@ -65,16 +65,16 @@ const roomImage = require('./assets/study-room.png');
 const AUTH_STORAGE_KEY = 'easystudy.auth.v2';
 const THEME_STORAGE_KEY = 'easystudy.theme.v1';
 type GradientStops = readonly [string, string, ...string[]];
-const LIGHT_SCREEN_GRADIENT = ['#F7F9FF', '#EAFBFF', '#FFF8DF'] as const;
-const NIGHT_SCREEN_GRADIENT = ['#0B101A', '#17130B', '#082118'] as const;
-const LIGHT_SURFACE_GRADIENT = ['rgba(255, 255, 255, 0.98)', 'rgba(241, 251, 255, 0.96)', 'rgba(255, 249, 224, 0.94)'] as const;
-const NIGHT_SURFACE_GRADIENT = ['rgba(35, 31, 22, 0.98)', 'rgba(18, 33, 35, 0.94)', 'rgba(38, 32, 18, 0.96)'] as const;
-const LIGHT_BRAND_GRADIENT = ['#005FB8', '#008D63', '#C96A00'] as const;
-const NIGHT_BRAND_GRADIENT = ['#0F62CA', '#007A62', '#6A4A00'] as const;
-const LIGHT_HERO_OVERLAY_GRADIENT = ['rgba(0, 46, 91, 0.82)', 'rgba(0, 96, 121, 0.58)', 'rgba(0, 120, 70, 0.46)'] as const;
-const NIGHT_HERO_OVERLAY_GRADIENT = ['rgba(4, 8, 13, 0.88)', 'rgba(8, 33, 24, 0.70)', 'rgba(55, 37, 0, 0.58)'] as const;
-const LIGHT_NAV_GRADIENT = ['rgba(255, 255, 255, 0.98)', 'rgba(237, 250, 255, 0.98)', 'rgba(255, 248, 222, 0.96)'] as const;
-const NIGHT_NAV_GRADIENT = ['rgba(17, 14, 6, 0.98)', 'rgba(15, 27, 29, 0.98)', 'rgba(28, 20, 8, 0.98)'] as const;
+const LIGHT_SCREEN_GRADIENT = ['#F8FAFD', '#F2F7FB', '#FFFFFF'] as const;
+const NIGHT_SCREEN_GRADIENT = ['#07111F', '#0D1A27', '#0A1B1E'] as const;
+const LIGHT_SURFACE_GRADIENT = ['rgba(255, 255, 255, 0.99)', 'rgba(250, 252, 255, 0.98)', 'rgba(248, 251, 252, 0.97)'] as const;
+const NIGHT_SURFACE_GRADIENT = ['rgba(16, 28, 43, 0.98)', 'rgba(13, 28, 38, 0.97)', 'rgba(17, 31, 37, 0.96)'] as const;
+const LIGHT_BRAND_GRADIENT = ['#064E8C', '#087A8D'] as const;
+const NIGHT_BRAND_GRADIENT = ['#2F80ED', '#0891A6'] as const;
+const LIGHT_HERO_OVERLAY_GRADIENT = ['rgba(5, 45, 80, 0.82)', 'rgba(7, 82, 113, 0.58)', 'rgba(10, 90, 106, 0.34)'] as const;
+const NIGHT_HERO_OVERLAY_GRADIENT = ['rgba(4, 9, 18, 0.90)', 'rgba(7, 24, 36, 0.78)', 'rgba(4, 43, 48, 0.58)'] as const;
+const LIGHT_NAV_GRADIENT = ['rgba(255, 255, 255, 0.99)', 'rgba(249, 252, 255, 0.99)', 'rgba(247, 251, 253, 0.98)'] as const;
+const NIGHT_NAV_GRADIENT = ['rgba(9, 17, 31, 0.98)', 'rgba(11, 24, 34, 0.98)', 'rgba(8, 28, 31, 0.98)'] as const;
 const DEV_GOOGLE_BYPASS_VALUES = new Set(['1', 'true', 'yes', 'on']);
 const DEV_GOOGLE_USER = {
   display_name: 'Google Dev User',
@@ -1819,8 +1819,11 @@ function Banner({ tone, text, onDismiss }: { tone: 'success' | 'error'; text: st
 
 function createStyles(theme: StitchTheme) {
   const colors = theme.colors;
-  const softPrimaryBg = theme.dark ? colors.surfaceHigh : '#EAF4FF';
-  const activeNavBg = theme.dark ? 'rgba(246, 200, 59, 0.24)' : 'rgba(46, 212, 111, 0.20)';
+  const softPrimaryBg = theme.dark ? colors.surfaceHigh : '#E7F2FA';
+  const activeNavBg = theme.dark ? 'rgba(246, 200, 59, 0.24)' : 'rgba(6, 78, 140, 0.12)';
+  const activeAccentBg = theme.dark ? colors.successContainer : '#E8F4F8';
+  const activeAccentBorder = theme.dark ? colors.secondaryContainer : 'rgba(8, 122, 141, 0.34)';
+  const activeAccentText = theme.dark ? colors.secondary : colors.primary;
   const cardShadow = {
     elevation: theme.dark ? 0 : 3,
     shadowColor: theme.dark ? '#000000' : '#2A5C7A',
@@ -2060,7 +2063,7 @@ function createStyles(theme: StitchTheme) {
     paddingLeft: 22,
   },
   areaOptionActive: {
-    backgroundColor: colors.successContainer,
+    backgroundColor: activeAccentBg,
   },
   areaOptionText: {
     color: colors.text,
@@ -2073,7 +2076,7 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '800',
   },
   areaOptionTextActive: {
-    color: colors.secondary,
+    color: activeAccentText,
   },
   sortPanel: {
     alignItems: 'center',
@@ -2108,8 +2111,8 @@ function createStyles(theme: StitchTheme) {
     width: 38,
   },
   sortIconButtonActive: {
-    backgroundColor: colors.successContainer,
-    borderColor: colors.secondaryContainer,
+    backgroundColor: activeAccentBg,
+    borderColor: activeAccentBorder,
   },
   sectionHeader: {
     alignItems: 'center',
@@ -2570,7 +2573,7 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '800',
   },
   navTextActive: {
-    color: colors.secondary,
+    color: activeAccentText,
   },
   banner: {
     borderRadius: 8,
