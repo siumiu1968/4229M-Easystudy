@@ -1,0 +1,230 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend import main
+
+
+@pytest.fixture()
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    monkeypatch.setattr(main, "DATA_FILE", tmp_path / "easystudy_state.json")
+    main.store.backend = "local_json"
+    main.store._doc = None
+
+    with TestClient(main.app) as test_client:
+        response = test_client.post("/api/admin/reset")
+        assert response.status_code == 200
+        assert response.json()["storage"] == "local_json"
+        yield test_client
+
+
+def _json(response: Any) -> dict[str, Any]:
+    assert response.status_code < 400, response.text
+    return response.json()
+
+
+def _register(client: TestClient, email: str, display_name: str, student_id: str) -> dict[str, Any]:
+    payload = {
+        "display_name": display_name,
+        "student_id": student_id,
+        "email": email,
+        "password": "correct-horse-battery-staple",
+    }
+    created = _json(client.post("/api/auth/register", json=payload))
+    logged_in = _json(client.post("/api/auth/login", json={"email": email, "password": payload["password"]}))
+    assert logged_in["user"]["user_id"] == created["user"]["user_id"]
+    assert logged_in["storage_backend"] == "local_json"
+    return logged_in["user"]
+
+
+def _verify_student(client: TestClient, user_id: str, student_id: str) -> dict[str, Any]:
+    verified = _json(
+        client.post(
+            f"/api/users/{user_id}/student-verification",
+            json={
+                "user_id": user_id,
+                "student_id": student_id,
+                "local_verification": {
+                    "status": "verified",
+                    "confidence": 93,
+                    "engine": "test-local",
+                    "reason": "test fixture student card",
+                    "checked_at": "2026-06-04T00:00:00+00:00",
+                    "model": "pytest",
+                },
+            },
+        )
+    )
+    assert verified["user"]["is_student_verified"] is True
+    assert verified["user"]["student_verification_status"] == "verified"
+    assert verified["verification"]["status"] == "verified"
+    return verified["user"]
+
+
+def test_manual_full_seat_handover_flow(client: TestClient) -> None:
+    occupant = _verify_student(
+        client,
+        _register(client, "occupant@example.com", "Seat Owner", "S10001")["user_id"],
+        "S10001",
+    )
+    seeker = _verify_student(
+        client,
+        _register(client, "seeker@example.com", "Seat Seeker", "S20002")["user_id"],
+        "S20002",
+    )
+
+    room_id = "kowloon-public-library-study-room"
+    seat_number = 42
+
+    session_payload = _json(
+        client.post(
+            "/api/seat-sessions",
+            json={
+                "user_id": occupant["user_id"],
+                "room_id": room_id,
+                "seat_number": seat_number,
+            },
+        )
+    )
+    session = session_payload["session"]
+    assert session["status"] == "active"
+    assert session["verification_status"] == "waived"
+    assert session["user_id"] == occupant["user_id"]
+
+    release_payload = _json(
+        client.post(
+            f"/api/seat-sessions/{session['session_id']}/release",
+            json={"user_id": occupant["user_id"], "minutes_from_now": 10},
+        )
+    )
+    release = release_payload["release"]
+    assert release["status"] == "open"
+    assert release["session_id"] == session["session_id"]
+    assert release["room_id"] == room_id
+    assert release["seat_number"] == seat_number
+    assert release_payload["session"]["status"] == "releasing"
+
+    queued = _json(client.post(f"/api/releases/{release['release_id']}/queue", json={"user_id": seeker["user_id"]}))
+    assert queued["release_id"] == release["release_id"]
+    assert queued["status"] == "open"
+    assert queued["my_queue_status"] == "active_claim"
+    assert queued["my_queue_position"] == 1
+    assert queued["queue_count"] == 1
+
+    accepted = _json(client.post(f"/api/releases/{release['release_id']}/accept", json={"user_id": seeker["user_id"]}))
+    assert accepted["status"] == "claimed"
+    assert accepted["accepted_user_id"] == seeker["user_id"]
+    assert accepted["my_queue_status"] == "accepted"
+    assert accepted["can_confirm_handover"] is True
+    handover_id = accepted["handover_id"]
+    assert handover_id
+
+    owner_confirmed = _json(
+        client.post(f"/api/handovers/{release['release_id']}/confirm", json={"user_id": occupant["user_id"]})
+    )
+    assert owner_confirmed["release"]["status"] == "claimed"
+    assert owner_confirmed["handover"]["status"] == "pending"
+    assert owner_confirmed["handover"]["occupant_confirmed_at"]
+    assert owner_confirmed["handover"]["seeker_confirmed_at"] is None
+
+    completed = _json(client.post(f"/api/handovers/{release['release_id']}/confirm", json={"user_id": seeker["user_id"]}))
+    assert completed["release"]["status"] == "completed"
+    assert completed["release"]["handover_id"] == handover_id
+    assert completed["handover"]["status"] == "completed"
+    assert completed["handover"]["completed_at"]
+    assert completed["handover"]["from_user_id"] == occupant["user_id"]
+    assert completed["handover"]["to_user_id"] == seeker["user_id"]
+
+    occupant_profile = _json(client.get(f"/api/users/{occupant['user_id']}/profile"))
+    assert occupant_profile["active_session"] is None
+    assert occupant_profile["active_release"] is None
+    assert occupant_profile["user"]["seats_shared"] == 1
+    assert occupant_profile["handover_records"][0]["handover_id"] == handover_id
+    assert occupant_profile["handover_records"][0]["status"] == "completed"
+
+    seeker_profile = _json(client.get(f"/api/users/{seeker['user_id']}/profile"))
+    assert seeker_profile["user"]["successful_claims"] == 1
+    assert seeker_profile["active_release"] is None
+    assert seeker_profile["active_session"]["status"] == "active"
+    assert seeker_profile["active_session"]["room_id"] == room_id
+    assert seeker_profile["active_session"]["seat_number"] == seat_number
+    assert seeker_profile["active_session"]["user_id"] == seeker["user_id"]
+    assert seeker_profile["active_session"]["verification_status"] == "not_required"
+    assert seeker_profile["handover_records"][0]["handover_id"] == handover_id
+
+    releases_for_seeker = _json(client.get("/api/releases", params={"room_id": room_id, "user_id": seeker["user_id"]}))
+    assert all(item["release_id"] != release["release_id"] for item in releases_for_seeker)
+
+    saved_state = main.DATA_FILE.read_text()
+    assert "release_offers" in saved_state
+    assert main.DATA_FILE.parent.exists()
+
+
+def test_admin_demo_seed_contract(client: TestClient) -> None:
+    seeded = _json(client.post("/api/admin/demo-seed"))
+
+    assert seeded["status"] == "seeded"
+    assert seeded["storage"] == "local_json"
+    assert seeded["firestore_reset_allowed"] is False
+    assert seeded["room"]["room_id"] == "kowloon-public-library-study-room"
+    assert seeded["seat_session"]["status"] == "releasing"
+    assert seeded["seat_session"]["release_id"] == seeded["release"]["release_id"]
+    assert seeded["release"]["status"] == "open"
+    assert seeded["release"]["visible_to_queue_student"] is True
+    assert seeded["release"]["queue_count"] == 1
+    assert seeded["release"]["queue_student_status"] == "active_claim"
+    assert seeded["release"]["queue_student_can_accept"] is True
+    assert seeded["credentials"]["seat_owner"]["email"] == "demo.owner@stu.vtc.edu.hk"
+    assert seeded["credentials"]["queue_student"]["email"] == "demo.queue@stu.vtc.edu.hk"
+
+    owner_id = seeded["seeded_users"]["seat_owner"]["user_id"]
+    queue_student_id = seeded["seeded_users"]["queue_student"]["user_id"]
+    release_id = seeded["release"]["release_id"]
+
+    assert seeded["owner_student"]["user_id"] == owner_id
+    assert seeded["queue_student"]["user_id"] == queue_student_id
+    assert seeded["users"]["occupant_user_id"] == owner_id
+    assert seeded["users"]["seeker_user_id"] == queue_student_id
+
+    occupant_profile = _json(client.get(f"/api/users/{owner_id}/profile"))
+    seeker_profile = _json(client.get(f"/api/users/{queue_student_id}/profile"))
+
+    assert occupant_profile["user"]["is_student_verified"] is True
+    assert seeker_profile["user"]["is_student_verified"] is True
+    assert occupant_profile["active_session"]["release_id"] == release_id
+    assert occupant_profile["active_release"]["release_id"] == release_id
+    assert seeker_profile["active_session"] is None
+
+    accepted = _json(client.post(f"/api/releases/{release_id}/accept", json={"user_id": queue_student_id}))
+    assert accepted["status"] == "claimed"
+    assert accepted["my_queue_status"] == "accepted"
+    assert accepted["can_confirm_handover"] is True
+    handover_id = accepted["handover_id"]
+
+    owner_confirmed = _json(client.post(f"/api/handovers/{release_id}/confirm", json={"user_id": owner_id}))
+    assert owner_confirmed["handover"]["status"] == "pending"
+    assert owner_confirmed["handover"]["occupant_confirmed_at"]
+
+    completed = _json(client.post(f"/api/handovers/{release_id}/confirm", json={"user_id": queue_student_id}))
+    assert completed["release"]["status"] == "completed"
+    assert completed["handover"]["handover_id"] == handover_id
+    assert completed["handover"]["status"] == "completed"
+
+    completed_seeker_profile = _json(client.get(f"/api/users/{queue_student_id}/profile"))
+    assert completed_seeker_profile["active_session"]["status"] == "active"
+    assert completed_seeker_profile["active_session"]["seat_number"] == seeded["seat_session"]["seat_number"]
+    assert completed_seeker_profile["user"]["successful_claims"] == 1
+
+
+def test_admin_demo_seed_credentials_can_login(client: TestClient) -> None:
+    seeded = _json(client.post("/api/admin/demo-seed"))
+
+    for key in ("seat_owner", "queue_student"):
+        login_response = client.post("/api/auth/login", json=seeded["credentials"][key])
+        logged_in = _json(login_response)
+        assert logged_in["user"]["user_id"] == seeded["seeded_users"][key]["user_id"]
+        assert logged_in["storage_backend"] == "local_json"

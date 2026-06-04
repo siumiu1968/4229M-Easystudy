@@ -45,6 +45,7 @@ import { signInWithGoogle } from './src/firebase/googleAuth';
 import { isExpoGoRuntime } from './src/runtime/expoGo';
 import {
   AppUser,
+  DemoSeedResponse,
   HandoverRecord,
   NotificationItem,
   OccupancyLevel,
@@ -208,6 +209,13 @@ function sortRooms(rooms: Room[], mode: SortMode) {
     return countDiff || a.name_zh.localeCompare(b.name_zh, 'zh-Hant');
   });
   return sorted;
+}
+
+function userFromDemoSeedStudent(student: DemoSeedResponse['queue_student'] | undefined): AppUser {
+  if (!student) {
+    throw new Error('Demo seed did not return a queue student.');
+  }
+  return student;
 }
 
 export default function App() {
@@ -606,6 +614,21 @@ export default function App() {
     });
   }
 
+  async function seedDemoAndLogin() {
+    await run('demoSeed', async () => {
+      const response = await api.seedDemoData();
+      const queueStudent = userFromDemoSeedStudent(response.queue_student);
+      await setUserAndPersist(queueStudent);
+      setGuestMode(false);
+      if (response.room?.room_id) {
+        setSelectedRoomId(response.room.room_id);
+      }
+      setTab('releases');
+      await refreshUserData(queueStudent);
+      setMessage('已載入 Demo 資料，並以輪候學生登入。');
+    });
+  }
+
   if (!authReady) {
     return (
       <ThemeRuntimeContext.Provider value={design}>
@@ -625,6 +648,7 @@ export default function App() {
           error={error}
           onGuest={enterGuestMode}
           onToggleTheme={toggleThemePreference}
+          onDemoSeed={seedDemoAndLogin}
           onAuth={(user) => run('auth', async () => {
             await setUserAndPersist(user);
             setGuestMode(false);
@@ -738,12 +762,14 @@ function AuthScreen({
   error,
   onGuest,
   onToggleTheme,
+  onDemoSeed,
   onAuth,
 }: {
   busy: string | null;
   error: string | null;
   onGuest: () => void;
   onToggleTheme: () => void;
+  onDemoSeed: () => void | Promise<void>;
   onAuth: (user: AppUser) => void | Promise<void>;
 }) {
   const { colors, screenGradient, styles, theme } = useDesign();
@@ -756,6 +782,7 @@ function AuthScreen({
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const authBusy = Boolean(busy) || submitting;
+  const demoSeedBusy = busy === 'demoSeed';
   const expoGoRuntime = isExpoGoRuntime();
   const bypassGoogle = isGoogleBypassEnabled() || expoGoRuntime;
   const googleButtonLabel = expoGoRuntime ? 'Expo Go 本地登入' : bypassGoogle ? '繞過 Google 登入' : '使用 Google 登入';
@@ -811,6 +838,18 @@ function AuthScreen({
     }
   }
 
+  async function submitDemoSeed() {
+    setLocalError(null);
+    setSubmitting(true);
+    try {
+      await onDemoSeed();
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Demo 資料載入失敗');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <LinearGradient colors={screenGradient} style={styles.authShell}>
       <View style={styles.authPage}>
@@ -846,6 +885,10 @@ function AuthScreen({
         <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitGoogle}>
           <ShieldCheck color={colors.primary} size={19} />
           <Text style={styles.googleButtonText}>{googleButtonLabel}</Text>
+        </Pressable>
+        <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitDemoSeed}>
+          <UsersRound color={colors.primary} size={19} />
+          <Text style={styles.googleButtonText}>{demoSeedBusy ? '準備 Demo...' : '建立 / 載入交接 Demo'}</Text>
         </Pressable>
         <Pressable style={styles.ghostButton} onPress={onGuest}>
           <Text style={styles.ghostText}>訪客模式，只查看各自修室佔用情況</Text>

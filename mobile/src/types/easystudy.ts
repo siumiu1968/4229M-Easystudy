@@ -32,6 +32,37 @@ export type AuthResponse = {
   storage_backend: 'firestore' | 'local_json';
 };
 
+export type DemoSeedResponse = {
+  status: 'seeded';
+  storage: AuthResponse['storage_backend'];
+  firestore_reset_allowed: boolean;
+  owner_student: AppUser;
+  queue_student: AppUser;
+  seeded_users: {
+    seat_owner: AppUser;
+    queue_student: AppUser;
+  };
+  users: {
+    owner_user_id: string;
+    queue_student_user_id: string;
+    occupant_user_id: string;
+    seeker_user_id: string;
+  };
+  room_id: string;
+  room: Room;
+  seat_session: SeatSession;
+  release: ReleaseOffer & {
+    visible_to_queue_student: boolean;
+    queue_student_status?: string | null;
+    queue_student_can_accept: boolean;
+  };
+  credentials: {
+    seat_owner: { email: string; password: string };
+    queue_student: { email: string; password: string };
+  };
+  suggested_demo_steps: string[];
+};
+
 export type Verification = {
   verification_id: string;
   status: 'verified' | 'needs_retake' | 'pending' | 'not_required' | 'waived';

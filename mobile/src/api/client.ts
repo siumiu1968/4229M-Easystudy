@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import {
   AppUser,
   AuthResponse,
+  DemoSeedResponse,
   HandoverRecord,
   LocalVerificationPayload,
   NotificationsResponse,
@@ -138,6 +139,11 @@ export const api = {
     return request<AuthResponse>('/auth/google', {
       method: 'POST',
       body: JSON.stringify(input),
+    });
+  },
+  seedDemoData(): Promise<DemoSeedResponse> {
+    return request<DemoSeedResponse>('/admin/demo-seed', {
+      method: 'POST',
     });
   },
   getRooms(input?: { search?: string; userId?: string }): Promise<Room[]> {

@@ -41,6 +41,8 @@ FIRESTORE_SCOPES = [
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 FIREBASE_WEB_API_KEY = os.getenv("FIREBASE_WEB_API_KEY", "AIzaSyBOD1WPVvgP8i-NNzfnfn5GlujkZY6A4KU")
 FIREBASE_AUTH_LOOKUP_URL = "https://identitytoolkit.googleapis.com/v1/accounts:lookup"
+DEMO_SEED_FIRESTORE_OVERRIDE_ENV = "EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET"
+TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
 
 OccupancyLevel = Literal["low", "medium", "high", "no_data"]
 SessionStatus = Literal["active", "releasing", "handover_pending", "completed", "cancelled"]
@@ -1072,6 +1074,10 @@ def get_or_create_handover(release: ReleaseOffer) -> HandoverRecord:
     return handover
 
 
+def env_flag(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in TRUTHY_ENV_VALUES
+
+
 load_state()
 
 app = FastAPI(title="EasyStudy API", version="1.0.0")
@@ -1588,6 +1594,191 @@ def activity() -> dict[str, Any]:
         "availability_reports": [item.model_dump() for item in availability_reports[-10:]],
         "handovers": [item.model_dump() for item in list(handover_records.values())[-10:]],
         "user_reports": [item.model_dump() for item in user_reports[-10:]],
+    }
+
+
+@app.post("/api/admin/demo-seed")
+def seed_demo_state() -> dict[str, Any]:
+    global users, password_hashes, seat_sessions, release_offers, availability_reports
+    global notifications, handover_records, user_reports, appeals, tokens
+
+    firestore_override = env_flag(DEMO_SEED_FIRESTORE_OVERRIDE_ENV)
+    if store.backend != "local_json" and not firestore_override:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                f"Refusing to reset {store.backend} demo state. This endpoint is enabled by default only for "
+                f"local_json storage. Set {DEMO_SEED_FIRESTORE_OVERRIDE_ENV}=1 to explicitly allow Firestore reset."
+            ),
+        )
+
+    seeded_at = now()
+    room_item = ROOM_BY_ID["kowloon-public-library-study-room"]
+    owner_password = "DemoOwner123!"
+    queue_password = "DemoQueue123!"
+
+    owner = User(
+        user_id="demo_seat_owner",
+        display_name="Demo Seat Owner",
+        student_id="ES-DEMO-OWNER",
+        email="demo.owner@stu.vtc.edu.hk",
+        seats_shared=1,
+        is_student_verified=True,
+        student_verification_status="verified",
+        favorite_room_ids=[room_item.room_id],
+        created_at=iso(seeded_at - timedelta(days=2)),
+    )
+    queue_student = User(
+        user_id="demo_queue_student",
+        display_name="Demo Queue Student",
+        student_id="ES-DEMO-QUEUE",
+        email="demo.queue@stu.vtc.edu.hk",
+        reports_count=1,
+        is_student_verified=True,
+        student_verification_status="verified",
+        favorite_room_ids=[room_item.room_id],
+        created_at=iso(seeded_at - timedelta(days=1)),
+    )
+
+    session = SeatSession(
+        session_id="demo_session_owner_releasing",
+        room_id=room_item.room_id,
+        seat_number=42,
+        user_id=owner.user_id,
+        status="releasing",
+        registered_at=iso(seeded_at - timedelta(hours=2)),
+        verification_status="waived",
+        release_id="demo_release_kowloon_001",
+    )
+    queue_entry = QueueEntry(
+        queue_id="demo_queue_entry_001",
+        user_id=queue_student.user_id,
+        status="active_claim",
+        joined_at=iso(seeded_at - timedelta(minutes=2)),
+        claim_expires_at=iso(seeded_at + timedelta(minutes=3)),
+    )
+    release = ReleaseOffer(
+        release_id=session.release_id or "demo_release_kowloon_001",
+        session_id=session.session_id,
+        room_id=room_item.room_id,
+        seat_number=session.seat_number,
+        occupant_user_id=owner.user_id,
+        expected_release_at=iso(seeded_at + timedelta(minutes=15)),
+        priority_until=iso(seeded_at - timedelta(minutes=1)),
+        status="open",
+        created_at=iso(seeded_at - timedelta(minutes=4)),
+        queue=[queue_entry],
+    )
+    availability_report = AvailabilityReport(
+        report_id="demo_availability_kowloon_001",
+        room_id=room_item.room_id,
+        user_id=queue_student.user_id,
+        level="medium",
+        submitted_at=iso(seeded_at - timedelta(minutes=6)),
+        note="Demo seed: several seats are still available, with one release in progress.",
+    )
+    demo_notifications = [
+        Notification(
+            notification_id="demo_noti_owner_release_live",
+            user_id=owner.user_id,
+            type="release",
+            title="Demo release is live",
+            body="Your seat release is visible and one student is first in queue.",
+            created_at=iso(seeded_at - timedelta(minutes=3)),
+            room_id=room_item.room_id,
+            release_id=release.release_id,
+            dedupe_key=f"demo:owner:{release.release_id}",
+        ),
+        Notification(
+            notification_id="demo_noti_queue_active_claim",
+            user_id=queue_student.user_id,
+            type="active_claim",
+            title="Demo seat is ready to accept",
+            body="You are first in queue. Accept the release to continue the handover demo.",
+            created_at=iso(seeded_at - timedelta(minutes=2)),
+            room_id=room_item.room_id,
+            release_id=release.release_id,
+            dedupe_key=f"demo:queue:{release.release_id}",
+        ),
+    ]
+
+    new_users = {owner.user_id: owner, queue_student.user_id: queue_student}
+    new_password_hashes = {
+        owner.user_id: hash_password(owner_password, salt="demo-owner-v1"),
+        queue_student.user_id: hash_password(queue_password, salt="demo-queue-v1"),
+    }
+    new_seat_sessions = {session.session_id: session}
+    new_release_offers = {release.release_id: release}
+    new_availability_reports = [availability_report]
+    new_notifications = demo_notifications
+    new_handover_records: dict[str, HandoverRecord] = {}
+    new_user_reports: list[UserReport] = []
+    new_appeals: list[Appeal] = []
+
+    store.save(
+        {
+            "schema_version": SCHEMA_VERSION,
+            "users": {key: value.model_dump() for key, value in new_users.items()},
+            "password_hashes": new_password_hashes,
+            "seat_sessions": {key: value.model_dump() for key, value in new_seat_sessions.items()},
+            "release_offers": {key: value.model_dump() for key, value in new_release_offers.items()},
+            "availability_reports": [item.model_dump() for item in new_availability_reports],
+            "notifications": [item.model_dump() for item in new_notifications],
+            "handover_records": {key: value.model_dump() for key, value in new_handover_records.items()},
+            "user_reports": [item.model_dump() for item in new_user_reports],
+            "appeals": [item.model_dump() for item in new_appeals],
+            "updated_at": iso(now()),
+        }
+    )
+
+    tokens = {}
+    users = new_users
+    password_hashes = new_password_hashes
+    seat_sessions = new_seat_sessions
+    release_offers = new_release_offers
+    availability_reports = new_availability_reports
+    notifications = new_notifications
+    handover_records = new_handover_records
+    user_reports = new_user_reports
+    appeals = new_appeals
+
+    queue_release_payload = release_payload(release, user_id=queue_student.user_id)
+    return {
+        "status": "seeded",
+        "storage": store.backend,
+        "firestore_reset_allowed": firestore_override,
+        "owner_student": owner.model_dump(),
+        "queue_student": queue_student.model_dump(),
+        "seeded_users": {
+            "seat_owner": owner.model_dump(),
+            "queue_student": queue_student.model_dump(),
+        },
+        "users": {
+            "owner_user_id": owner.user_id,
+            "queue_student_user_id": queue_student.user_id,
+            "occupant_user_id": owner.user_id,
+            "seeker_user_id": queue_student.user_id,
+        },
+        "room_id": room_item.room_id,
+        "room": room_summary(room_item, user_id=queue_student.user_id),
+        "seat_session": session.model_dump(),
+        "release": queue_release_payload
+        | {
+            "visible_to_queue_student": user_can_see_release(queue_student, release),
+            "queue_student_status": queue_release_payload["my_queue_status"],
+            "queue_student_can_accept": queue_release_payload["can_accept"],
+        },
+        "credentials": {
+            "seat_owner": {"email": owner.email, "password": owner_password},
+            "queue_student": {"email": queue_student.email, "password": queue_password},
+        },
+        "availability_report": availability_report.model_dump(),
+        "notifications": [item.model_dump() for item in demo_notifications],
+        "suggested_demo_steps": [
+            "Log in as demo.queue@stu.vtc.edu.hk with DemoQueue123!.",
+            f"Open {room_item.name_zh} and confirm the open release is visible.",
+            "Accept the release, then log in as demo.owner@stu.vtc.edu.hk with DemoOwner123! to confirm handover.",
+        ],
     }
 
 
