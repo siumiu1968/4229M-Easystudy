@@ -34,12 +34,12 @@ CONTENTS = [
     ("Abstract", 3),
     ("Introduction", 3),
     ("Requirements", 4),
-    ("Documentation for Problem Analysis", 6),
-    ("Documentation for Detailed Design", 9),
-    ("Critical Evaluation", 11),
-    ("Detailed Project Plan", 12),
-    ("References", 13),
-    ("Appendices", 14),
+    ("Documentation for Problem Analysis", 5),
+    ("Documentation for Detailed Design", 14),
+    ("Critical Evaluation", 16),
+    ("Detailed Project Plan", 17),
+    ("References", 18),
+    ("Appendices", 19),
 ]
 
 
@@ -392,8 +392,22 @@ def add_problem_analysis(doc: Document) -> None:
     add_figure(doc, DIAGRAMS / "erd.png", "Figure 1. Entity Relationship Diagram for the EasyStudy data model.", width=6.2)
     add_figure(doc, VP_EXPORTS / "easystudy-dfd-context-vp-final.png", "Figure 2. Data Flow Diagram: Context diagram exported from Visual Paradigm Online.", width=6.2)
     add_figure(doc, VP_EXPORTS / "easystudy-dfd-level0-vp-final.png", "Figure 3. Data Flow Diagram: Level 0 diagram exported from Visual Paradigm Online.", width=6.15)
+    add_paragraph(
+        doc,
+        "The Level 1 diagrams below decompose the major Level 0 processes: authentication, study-room search, seat registration, release queue management, handover confirmation, and availability reporting.",
+    )
     add_page_break(doc)
-    add_figure(doc, VP_EXPORTS / "easystudy-dfd-level1-handover-vp-final.png", "Figure 4. Data Flow Diagram: Level 1 handover workflow exported from Visual Paradigm Online.", width=6.45)
+    add_figure(doc, VP_EXPORTS / "easystudy-dfd-level1-authentication-vp-final.png", "Figure 4. Data Flow Diagram: Level 1 authentication workflow exported from Visual Paradigm Online.", width=6.45)
+    add_page_break(doc)
+    add_figure(doc, VP_EXPORTS / "easystudy-dfd-level1-search-rooms-vp-final.png", "Figure 5. Data Flow Diagram: Level 1 study-room search workflow exported from Visual Paradigm Online.", width=6.45)
+    add_page_break(doc)
+    add_figure(doc, VP_EXPORTS / "easystudy-dfd-level1-seat-registration-vp-final.png", "Figure 6. Data Flow Diagram: Level 1 seat registration workflow exported from Visual Paradigm Online.", width=6.45)
+    add_page_break(doc)
+    add_figure(doc, VP_EXPORTS / "easystudy-dfd-level1-release-queue-vp-final.png", "Figure 7. Data Flow Diagram: Level 1 release and queue workflow exported from Visual Paradigm Online.", width=6.45)
+    add_page_break(doc)
+    add_figure(doc, VP_EXPORTS / "easystudy-dfd-level1-handover-vp-final.png", "Figure 8. Data Flow Diagram: Level 1 handover workflow exported from Visual Paradigm Online.", width=6.45)
+    add_page_break(doc)
+    add_figure(doc, VP_EXPORTS / "easystudy-dfd-level1-availability-report-vp-final.png", "Figure 9. Data Flow Diagram: Level 1 availability report workflow exported from Visual Paradigm Online.", width=6.45)
     add_page_break(doc)
 
 
@@ -438,16 +452,16 @@ def add_detailed_design(doc: Document) -> None:
     add_phone_screenshot_row(
         doc,
         [
-            (SCREENSHOTS / "00-auth-settings.png", "Figure 5. Login screen with Settings entry."),
-            (SCREENSHOTS / "01-home-current.png", "Figure 6. English study-room discovery screen."),
-            (SCREENSHOTS / "08-settings-language.png", "Figure 7. Settings screen for language and appearance."),
+            (SCREENSHOTS / "00-auth-settings.png", "Figure 10. Login screen with Settings entry."),
+            (SCREENSHOTS / "01-home-current.png", "Figure 11. English study-room discovery screen."),
+            (SCREENSHOTS / "08-settings-language.png", "Figure 12. Settings screen for language and appearance."),
         ],
     )
     add_phone_screenshot_row(
         doc,
         [
-            (SCREENSHOTS / "05-release-queue.png", "Figure 8. English release queue and active claim."),
-            (SCREENSHOTS / "07-profile-result.png", "Figure 9. Completed handover profile record."),
+            (SCREENSHOTS / "05-release-queue.png", "Figure 13. English release queue and active claim."),
+            (SCREENSHOTS / "07-profile-result.png", "Figure 14. Completed handover profile record."),
         ],
     )
 

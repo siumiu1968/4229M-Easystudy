@@ -10,9 +10,24 @@ This folder separates VP-made evidence from generated reference material.
 - `exports/easystudy-dfd-level0-vp-final.png`
   - Final Level 0 DFD image supplied by the group on 2026-06-05.
   - Used in `deliverables/EasyStudy_Interim_Report.docx`.
+- `exports/easystudy-dfd-level1-authentication-vp-final.png`
+  - Final Level 1 authentication DFD image supplied by the group on 2026-06-05.
+  - Used in `deliverables/EasyStudy_Interim_Report.docx`.
+- `exports/easystudy-dfd-level1-search-rooms-vp-final.png`
+  - Final Level 1 study-room search DFD image supplied by the group on 2026-06-05.
+  - Used in `deliverables/EasyStudy_Interim_Report.docx`.
+- `exports/easystudy-dfd-level1-seat-registration-vp-final.png`
+  - Final Level 1 seat registration DFD image supplied by the group on 2026-06-05.
+  - Used in `deliverables/EasyStudy_Interim_Report.docx`.
+- `exports/easystudy-dfd-level1-release-queue-vp-final.png`
+  - Final Level 1 release and queue DFD image supplied by the group on 2026-06-05.
+  - Used in `deliverables/EasyStudy_Interim_Report.docx`.
 - `exports/easystudy-dfd-level1-handover-vp-final.png`
   - Final Level 1 handover DFD image supplied by the group on 2026-06-05.
   - The bottom viewer controls were removed from the white margin only; diagram content was not redrawn or altered.
+  - Used in `deliverables/EasyStudy_Interim_Report.docx`.
+- `exports/easystudy-dfd-level1-availability-report-vp-final.png`
+  - Final Level 1 availability report DFD image supplied by the group on 2026-06-05.
   - Used in `deliverables/EasyStudy_Interim_Report.docx`.
 
 ## Earlier VP Online checkpoints
