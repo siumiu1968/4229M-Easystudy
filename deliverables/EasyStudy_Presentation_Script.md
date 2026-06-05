@@ -19,7 +19,7 @@ Demo 流程會由 Expo Go 本地登入開始，然後載入 demo seed、搜尋�
 系統分成 mobile app、FastAPI backend、storage 同 native integration 幾個部分。Android emulator 透過 10.0.2.2:8016 連到 Mac 上嘅 backend；課堂 demo 用 local JSON 儲存狀態，而 Firebase/Firestore 係可配置嘅部署邊界。
 ## 6. 功能完成度
 
-現時 Expo Go demo 可以展示核心功能：demo seed、房間搜尋、篩選排序、座位登記、釋出與輪候、接受座位、完成交接、profile record、通知同現場回報。為咗避免截圖停留在半成品狀態，我哋亦加入咗 Demo 截圖助手去完成一部 emulator 嘅交接證據。
+現時 Expo Go demo 可以展示核心功能：demo seed、自修室搜尋、篩選排序、座位登記、釋出與輪候、接受座位、完成交接、profile record、通知同現場回報。為咗避免截圖停留在半成品狀態，我哋亦加入咗 Demo 截圖助手去完成一部 emulator 嘅交接證據。
 ## 7. Firebase 登入邊界
 
 Google 登入係按 Firebase Auth flow 設計：mobile 取得 Google credential，再換 Firebase ID token，最後交俾 backend 驗證。不過 Expo Go 不能載入 native Google Sign-In module，所以課堂 demo 用本地登入；真正 Google 登入要用 development build 或 production build 再驗證。

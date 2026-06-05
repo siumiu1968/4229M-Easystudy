@@ -202,6 +202,8 @@ const APP_COPY = {
     demoAssistantBody: '單一 emulator 截圖時，可直接完成座位主人同輪候學生嘅雙方確認；正式流程仍然需要兩位用戶各自按確認。',
     demoCompleting: '完成 Demo 中...',
     demoCompleteAction: '完成交接並跳到個人頁',
+    demoLoadedMessage: '已載入 Demo 資料，並以輪候學生登入。',
+    demoCompletedMessage: 'Demo 交接已完成。個人頁會顯示新座位、成功領取次數同交接紀錄，可用作最終截圖。',
     notificationsTitle: '通知',
     noNotifications: '暫時未有通知。',
     photoSelected: '已選擇相片，準備驗證。',
@@ -298,7 +300,7 @@ const APP_COPY = {
     homeHeroSubtitle: 'Search public library study rooms across Hong Kong, check occupancy first, then choose where to go.',
     searchPlaceholder: 'Search district, study room, address',
     rooms: 'Study rooms',
-    roomsUnit: 'rooms',
+    roomsUnit: 'study rooms',
     noRooms: 'No study rooms match these filters yet.',
     areaFilter: 'Filter by area',
     allAreas: 'All areas',
@@ -307,7 +309,7 @@ const APP_COPY = {
     sortLeast: 'Least busy',
     sortMost: 'Most busy',
     bottomHome: 'Home',
-    bottomRoom: 'Rooms',
+    bottomRoom: 'Study room',
     bottomReleases: 'Release',
     bottomProfile: 'Me',
     appOccupancy: 'App occupancy',
@@ -328,14 +330,14 @@ const APP_COPY = {
     selectSeatFirst: 'Select a seat first',
     fieldOccupancyReport: 'Field occupancy report',
     fieldOccupancyDescription: 'Report low / medium / high based on what you see onsite. Exact seat positions are never public.',
-    roomReleasesTitle: 'Seats releasing in this room',
+    roomReleasesTitle: 'Seats releasing in this study room',
     noSeatReleases: 'No seats are preparing to release yet.',
     releasesTitle: 'Seat releases',
-    releasesSubtitle: 'Shows seat releases visible to you. Favourite rooms receive notifications, and verified students can see releases about 1 minute earlier.',
+    releasesSubtitle: 'Shows seat releases visible to you. Favourite study rooms receive notifications, and verified students can see releases about 1 minute earlier.',
     profileLoading: 'Loading profile...',
     trustScore: 'Trust score',
     studentVerificationTitle: 'Student verification',
-    studentVerificationBody: 'After student card verification, seat photo verification can be waived and favourite-room release notifications arrive about 1 minute earlier.',
+    studentVerificationBody: 'After student card verification, seat photo verification can be waived and favourite study-room release notifications arrive about 1 minute earlier.',
     studentVerified: 'Student verified',
     studentNotVerified: 'Student not verified',
     studentCardPhoto: 'Student card photo',
@@ -361,6 +363,8 @@ const APP_COPY = {
     demoAssistantBody: 'For one-emulator screenshots, this completes both the owner and queue-student confirmations. The production flow still requires each user to confirm separately.',
     demoCompleting: 'Completing demo...',
     demoCompleteAction: 'Complete handover and open profile',
+    demoLoadedMessage: 'Demo data loaded and signed in as the queue student.',
+    demoCompletedMessage: 'Demo handover completed. The profile page now shows the claimed seat, successful claims, and handover record for screenshots.',
     notificationsTitle: 'Notifications',
     noNotifications: 'No notifications yet.',
     photoSelected: 'Photo selected and ready for verification.',
@@ -505,6 +509,13 @@ function formatTime(value?: string | null, language: AppLanguage = 'zh-Hant') {
 
 function formatNotificationBody(body: string, language: AppLanguage = 'zh-Hant') {
   return body.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\+00:00|Z)/g, (value) => formatTime(value, language));
+}
+
+function peopleCountLabel(count: number, language: AppLanguage, copy: AppCopy) {
+  if (language === 'en') {
+    return `${count} ${count === 1 ? 'person' : copy.peopleUnit}`;
+  }
+  return `${count} ${copy.peopleUnit}`;
 }
 
 function queueStatusLabel(status?: ReleaseOffer['my_queue_status'] | null, copy: AppCopy = APP_COPY['zh-Hant']) {
@@ -1071,7 +1082,7 @@ export default function App() {
       }
       setTab('releases');
       await refreshUserData(queueStudent);
-      setMessage('已載入 Demo 資料，並以輪候學生登入。');
+      setMessage(copy.demoLoadedMessage);
     });
   }
 
@@ -1084,7 +1095,7 @@ export default function App() {
       setProfile(response.profile);
       setTab('profile');
       await refreshUserData(response.queue_student);
-      setMessage('Demo 交接已完成。個人頁會顯示新座位、成功領取次數同交接紀錄，可用作最終截圖。');
+      setMessage(copy.demoCompletedMessage);
     });
   }
 
@@ -1109,7 +1120,9 @@ export default function App() {
             busy={busy}
             error={error}
             language={language}
+            themePreference={themePreference}
             onLanguage={selectLanguage}
+            onThemePreference={selectThemePreference}
             onGuest={enterGuestMode}
             onDemoSeed={seedDemoAndLogin}
             onAuth={(user) => run('auth', async () => {
@@ -1242,7 +1255,9 @@ function AuthScreen({
   busy,
   error,
   language,
+  themePreference,
   onLanguage,
+  onThemePreference,
   onGuest,
   onDemoSeed,
   onAuth,
@@ -1250,13 +1265,16 @@ function AuthScreen({
   busy: string | null;
   error: string | null;
   language: AppLanguage;
+  themePreference: ThemePreference;
   onLanguage: (language: AppLanguage) => void | Promise<void>;
+  onThemePreference: (theme: ThemePreference) => void | Promise<void>;
   onGuest: () => void;
   onDemoSeed: () => void | Promise<void>;
   onAuth: (user: AppUser) => void | Promise<void>;
 }) {
   const { colors, screenGradient, styles } = useDesign();
   const { copy } = useI18n();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [registering, setRegistering] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [studentId, setStudentId] = useState('');
@@ -1337,14 +1355,56 @@ function AuthScreen({
   return (
     <LinearGradient colors={screenGradient} style={styles.authShell}>
       <View style={styles.authPage}>
+        <View style={styles.authTopActions}>
+          <IconAction icon={Settings} label={copy.openSettings} onPress={() => setSettingsOpen((value) => !value)} />
+        </View>
+
+        {settingsOpen ? (
+          <View style={styles.authSettingsPanel}>
+            <Text style={styles.cardTitle}>{copy.settingsTitle}</Text>
+            <Text style={styles.cardText}>{copy.settingsSubtitle}</Text>
+            <Text style={styles.inputLabel}>{copy.languageTitle}</Text>
+            <View style={styles.settingsOptionGrid}>
+              <SettingsOption
+                title={copy.traditionalChinese}
+                subtitle="繁中"
+                active={language === 'zh-Hant'}
+                onPress={() => onLanguage('zh-Hant')}
+              />
+              <SettingsOption
+                title={copy.english}
+                subtitle="EN"
+                active={language === 'en'}
+                onPress={() => onLanguage('en')}
+              />
+            </View>
+            <Text style={styles.inputLabel}>{copy.appearanceTitle}</Text>
+            <View style={styles.settingsOptionGrid}>
+              <SettingsOption
+                title={copy.systemTheme}
+                subtitle="Auto"
+                active={themePreference === 'system'}
+                onPress={() => onThemePreference('system')}
+              />
+              <SettingsOption
+                title={copy.lightTheme}
+                subtitle="Light"
+                active={themePreference === 'light'}
+                onPress={() => onThemePreference('light')}
+              />
+              <SettingsOption
+                title={copy.darkTheme}
+                subtitle="Dark"
+                active={themePreference === 'dark'}
+                onPress={() => onThemePreference('dark')}
+              />
+            </View>
+          </View>
+        ) : null}
+
         <Image source={logo} style={styles.authLogo} />
         <Text style={styles.authTitle}>EasyStudy</Text>
         <Text style={styles.authSubtitle}>{copy.authSubtitle}</Text>
-
-        <View style={styles.localeSegment}>
-          <SegmentButton active={language === 'zh-Hant'} label="繁中" onPress={() => onLanguage('zh-Hant')} />
-          <SegmentButton active={language === 'en'} label="EN" onPress={() => onLanguage('en')} />
-        </View>
 
         <View style={styles.segment}>
           <SegmentButton active={!registering} label={copy.login} onPress={() => setRegistering(false)} />
@@ -2160,18 +2220,19 @@ function ReleaseCard({
   const { copy, language } = useI18n();
   const isMine = Boolean(release.is_mine || (currentUser?.user_id && currentUser.user_id === release.occupant_user_id));
   const isAcceptedByMe = Boolean(release.is_accepted_by_me || (currentUser?.user_id && currentUser.user_id === release.accepted_user_id));
+  const seatLabel = release.seat_number ? `${copy.seat} ${release.seat_number}` : copy.seatHiddenBeforeAccepting;
   return (
     <View style={styles.releaseCard}>
       <LinearGradient colors={surfaceGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.releaseCardGradient}>
       <View style={styles.roomCardTop}>
         <View style={styles.flex}>
-          <Text style={styles.cardTitle}>{release.room_name_zh}</Text>
+          <Text style={styles.cardTitle}>{language === 'en' ? release.room_name : release.room_name_zh}</Text>
           <Text style={styles.cardText}>
-            {release.seat_label ?? copy.seatHiddenBeforeAccepting} · {formatTime(release.expected_release_at, language)}
+            {seatLabel} · {formatTime(release.expected_release_at, language)}
           </Text>
         </View>
         <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.queuePill}>
-          <Text style={styles.queuePillText}>{release.queue_count} {copy.peopleUnit}</Text>
+          <Text style={styles.queuePillText}>{peopleCountLabel(release.queue_count, language, copy)}</Text>
         </LinearGradient>
       </View>
       <Text style={styles.cardText}>
@@ -2501,6 +2562,20 @@ function createStyles(theme: StitchTheme) {
     maxWidth: 520,
     padding: 24,
     width: '100%',
+  },
+  authTopActions: {
+    alignItems: 'flex-start',
+    minHeight: 38,
+    width: '100%',
+  },
+  authSettingsPanel: {
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 12,
+    padding: 14,
+    ...cardShadow,
   },
   authLogo: {
     alignSelf: 'center',
@@ -2868,14 +2943,6 @@ function createStyles(theme: StitchTheme) {
     borderRadius: 999,
     flexDirection: 'row',
     padding: 4,
-  },
-  localeSegment: {
-    alignSelf: 'center',
-    backgroundColor: colors.surfaceHigh,
-    borderRadius: 999,
-    flexDirection: 'row',
-    padding: 4,
-    width: 190,
   },
   segmentButton: {
     alignItems: 'center',

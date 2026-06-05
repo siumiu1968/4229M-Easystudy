@@ -29,7 +29,7 @@ Group 1:
    curl -fsS http://127.0.0.1:8016/api/health
    ```
 
-   Expected evidence: `status` is `ok`, `service` is `EasyStudy API`, and the room count is available.
+   Expected evidence: `status` is `ok`, `service` is `EasyStudy API`, and the study-room count is available.
 
 3. Reset local demo state before recording a clean run:
 
@@ -74,9 +74,9 @@ use `docs/submission-evidence-checklist.md`.
 
 3. On the login screen, tap `Expo Go 本地登入`.
 4. Confirm the app enters the signed-in home screen and loads the self-study room list.
-5. Open a room, select a seat, upload a demo photo if required, and register the seat.
+5. Open a study room, select a seat, upload a demo photo if required, and register the seat.
 6. Set a leaving time, create a release, and show the release/queue screen.
-7. Submit an availability report and confirm the room card reflects live report data.
+7. Submit an availability report and confirm the study-room card reflects live report data.
 
 Expo Go cannot load the native Google Sign-In module or the custom Android AICore verifier. In this mode, the app uses the local login path and falls back to backend demo verification for photo checks.
 
@@ -94,7 +94,7 @@ The Expo Go login screen also has `建立 / 載入交接 Demo`. Tapping it calls
 
 - Seat owner: `demo.owner@stu.vtc.edu.hk` / `DemoOwner123!`
 - Queue student: `demo.queue@stu.vtc.edu.hk` / `DemoQueue123!`
-- Room: Kowloon Public Library study room.
+- Study room: Kowloon Public Library study room.
 - Seat: 42, already marked as releasing.
 - Queue state: queue student is first in queue and can accept the release.
 
@@ -106,11 +106,11 @@ For one-emulator screenshot capture, the release and profile screens show a `Dem
 
 1. Reset backend state with `POST /api/admin/reset`.
 2. Open the app and use `Expo Go 本地登入` for User A, or register a normal email/password account.
-3. On Home, confirm rooms load and the initial reported occupancy is empty or `No data`.
-4. User A opens a room, selects seat 12, uploads the required demo verification photo if prompted, and registers the seat.
+3. On Home, confirm study rooms load and the initial reported occupancy is empty or `No data`.
+4. User A opens a study room, selects seat 12, uploads the required demo verification photo if prompted, and registers the seat.
 5. User A sets a release time of at least 10 minutes.
 6. Register or log in as User B on another device/session, or use the API/browser as the second session if only one emulator is available.
-7. User B opens the same room/release and joins the queue.
+7. User B opens the same study room/release and joins the queue.
 8. User B accepts the active claim.
 9. User A and User B both confirm handover.
 10. Confirm the handover is completed, the seat moves to User B, notifications are visible, and User B can submit an availability report.
@@ -146,13 +146,13 @@ If the emulator stops at Google account setup, treat it as a Google Play Service
 4231 evidence:
 
 - Mobile cloud/backend API: the app talks to FastAPI over `http://10.0.2.2:8016/api` from Android and `http://127.0.0.1:8016/api` from the Mac.
-- API functionality: auth, rooms, seat sessions, releases, queues, handovers, reports, notifications, and reset are observable through the demo.
+- API functionality: auth, study-room endpoints, seat sessions, releases, queues, handovers, reports, notifications, and reset are observable through the demo.
 - Firebase login boundary: local bypass proves app/backend workflow only; real Firebase Google login still needs configured Firebase project, package, SHA fingerprints, Web OAuth client ID, and a real Google account.
 - Storage boundary: local JSON is valid for local testing; Firebase storage requires credentials and should be identified separately in evidence.
 
 4213 evidence:
 
-- UX/UI flow: the demo shows login, room discovery, seat registration, release/queue, confirmation, profile, and reporting journeys.
+- UX/UI flow: the demo shows login, study-room discovery, seat registration, release/queue, confirmation, profile, and reporting journeys.
 - Persona/use case: students need to find available study spaces, release seats responsibly, and reduce wasted search time.
 - Accessibility/usability: capture evidence of readable labels, clear button states, feedback messages, error handling, and the guest/local-login path that keeps the demo usable when Google auth is blocked.
 - Usability honesty: document where the user is in a demo-only path versus a real authenticated Firebase path.

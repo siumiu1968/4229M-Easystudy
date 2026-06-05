@@ -101,7 +101,7 @@ export function BottomNav({
 }) {
   const items: Array<{ key: TabKey; label: string; icon: IconComponent }> = [
     { key: 'home', label: labels?.home ?? 'Home', icon: Home },
-    { key: 'rooms', label: labels?.rooms ?? 'Rooms', icon: Building2 },
+    { key: 'rooms', label: labels?.rooms ?? 'Study rooms', icon: Building2 },
     { key: 'queue', label: labels?.queue ?? 'Queue', icon: Hourglass },
     { key: 'profile', label: labels?.profile ?? 'Profile', icon: CircleUserRound },
   ];

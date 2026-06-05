@@ -4,8 +4,9 @@ This folder contains the editable submission materials for Group 1.
 
 ## Main files
 
-- `EasyStudy_Midterm_Report.docx`: canonical editable midterm report, rebuilt from the original initial-report DOCX template and updated with current app progress.
-- `EasyStudy_Midterm_Report.md`: short companion note for GitHub readers; the DOCX is the submission source of truth.
+- `EasyStudy_Interim_Report.docx`: canonical editable interim/midterm report for this submission, built as a new file using the required interim-report section list and current app evidence.
+- `EasyStudy_Interim_Report.md`: short companion note for GitHub readers; the DOCX is the submission source of truth.
+- `EasyStudy_Midterm_Report.docx`: previous generated report kept for traceability; use `EasyStudy_Interim_Report.docx` for the current submission.
 - `EasyStudy_Group1_Presentation.pptx`: editable presentation deck.
 - `EasyStudy_Group1_Presentation_Contact_Sheet.png`: slide overview for quick visual review.
 - `EasyStudy_Presentation_Script.docx` / `.md`: presenter speaking script.
@@ -16,13 +17,13 @@ This folder contains the editable submission materials for Group 1.
 ## Notes before submission
 
 - Peer reviews are drafted from the current project contribution split. Each member should confirm their own score and comments before uploading.
-- The report preserves the original initial-report structure, school cover/logo placement, problem analysis, and source background, then updates changed functions, constraints, evidence, and interim evaluation.
+- The current interim report keeps relevant background from the initial report but is reorganised into the required sections: Abstract, Introduction, Requirements, Problem Analysis, Detailed Design, Critical Evaluation, Detailed Project Plan, References, and Appendices.
 - The report and slides intentionally separate Expo Go demo evidence from native-only Firebase Google Sign-In and Android local AI verification proof.
-- The latest screenshots were captured after the screenshot-ready demo flow was added, so the profile evidence shows completed handover status instead of a pending half-finished state.
+- The latest screenshots are English Android emulator captures. They show the Settings-based language switch, release queue, and completed handover profile evidence instead of a pending half-finished state.
 - The Midterm Report generator now requires final DFD PNGs exported from native Visual Paradigm Online `DataFlowDiagram` pages. Use `../scripts/import-vp-exports.py` after manually exporting the VP diagrams.
 - Regenerate these files with:
 
 ```bash
-python3 scripts/generate-coursework-deliverables.py
+python3 scripts/build-interim-report.py
 node scripts/build-presentation.mjs
 ```
