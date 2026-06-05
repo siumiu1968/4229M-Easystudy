@@ -121,7 +121,7 @@ const deck = {
       title: "Student-card verification reduces repeated seat-photo checks.",
       kind: "verifier",
       stages: [
-        ["1", "Profile evidence", "Student uploads or records student-card verification state."],
+        ["1", "Profile evidence", "Student verification state is recorded in the user profile."],
         ["2", "Waiver rule", "Verified students can skip later seat-photo checks where the app allows it."],
         ["3", "Fallback", "If not verified, the seat registration flow can still request photo evidence."],
       ],
@@ -178,7 +178,7 @@ const deck = {
     },
     {
       kicker: "DEMO PAUSE SLIDE",
-      title: "Switch to the emulator now, then come back to the evidence slides.",
+      title: "Switch to the emulator now, then continue with system design.",
       kind: "demoPause",
       body: [
         "Show the audience the real app instead of reading this slide.",
@@ -220,7 +220,7 @@ const deck = {
     },
     {
       kicker: "ENTITY RELATIONSHIP DIAGRAM",
-      title: "Full-size ERD for the current EasyStudy data model.",
+      title: "Current EasyStudy ERD.",
       kind: "erdFull",
       image: ASSETS.erd,
     },
@@ -405,7 +405,7 @@ function addTiming(slide, ctx, timing) {
   timing.forEach((row, i) => {
     const width = Math.round((row[1] / total) * 990);
     ctx.addShape(slide, { x, y: 244, w: width, h: 48, fill: i % 2 === 0 ? BLUE : TEAL, line: ctx.line('#00000000', 0) });
-    ctx.addText(slide, { x: x + 8, y: 257, w: width - 16, h: 22, text: 'Part ' + String(i + 1), fontSize: 16, color: WHITE, bold: true, align: 'center' });
+    ctx.addText(slide, { x: x + 8, y: 257, w: width - 16, h: 22, text: row[0], fontSize: 13, color: WHITE, bold: true, align: 'center' });
     ctx.addText(slide, { x, y: 306, w: width, h: 52, text: row[0], fontSize: 13, color: TEXT, bold: true, align: 'center' });
     x += width + 3;
   });
@@ -617,9 +617,9 @@ export async function slide${n}(presentation, ctx) {
     await addLevel1Pair(slide, ctx);
   } else if (item.kind === 'boundary') {
     addPanel(slide, ctx, 90, 222, 330, 250, '#FFF9E8', GOLD);
-    ctx.addText(slide, { x: 132, y: 286, w: 245, h: 44, text: item.label, fontSize: 32, color: '#9A5B00', bold: true, align: 'center' });
-    ctx.addText(slide, { x: 132, y: 342, w: 245, h: 30, text: 'Google Sign-In', fontSize: 22, color: '#9A5B00', bold: true, align: 'center' });
-    ctx.addText(slide, { x: 132, y: 386, w: 245, h: 26, text: 'native-build proof', fontSize: 18, color: '#9A5B00', bold: true, align: 'center' });
+    ctx.addText(slide, { x: 128, y: 270, w: 254, h: 36, text: item.label, fontSize: 24, color: '#9A5B00', bold: true, align: 'center' });
+    ctx.addText(slide, { x: 128, y: 326, w: 254, h: 30, text: 'Google Sign-In', fontSize: 18, color: '#9A5B00', bold: true, align: 'center' });
+    ctx.addText(slide, { x: 128, y: 374, w: 254, h: 42, text: 'native-build boundary', fontSize: 15, color: '#9A5B00', bold: true, align: 'center' });
     addPanel(slide, ctx, 490, 210, 610, 330, WHITE, LINE);
     addBullets(slide, ctx, item.body, 530, 255, 520, 62, 18);
   } else if (item.kind === 'aiBoundary') {

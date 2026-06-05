@@ -801,6 +801,9 @@ Another difficulty is local AI verification. Android can be tested through an AI
 
 
 def build_script_md() -> str:
+    current_script = OUT / "EasyStudy_Presentation_Script.md"
+    if current_script.exists():
+        return current_script.read_text(encoding="utf-8")
     rows = "\n".join(f"## {title}\n\n{script}" for title, script in SLIDE_SCRIPT)
     return f"""
 # EasyStudy 中文 Present 講稿
@@ -974,11 +977,47 @@ def build_script_docx(path: Path) -> None:
     doc = Document()
     style_doc(doc)
     add_title(doc, "EasyStudy 中文 Present 講稿", "第一組 midterm presentation speaker notes")
-    for title, script in SLIDE_SCRIPT:
-        doc.add_heading(title, level=1)
-        doc.add_paragraph(script)
-    doc.add_heading("時間分配建議", level=1)
-    add_bullets(doc, ["目標長度：6 至 8 分鐘。", "建議每張 slide 約 30 至 40 秒。", "如果時間不足，可以縮短第 7、8 張關於 Firebase / AI 邊界的技術細節。"])
+    current_script = OUT / "EasyStudy_Presentation_Script.md"
+    if current_script.exists():
+        lines = current_script.read_text(encoding="utf-8").splitlines()
+        i = 0
+        while i < len(lines):
+            raw_line = lines[i]
+            line = raw_line.strip()
+            if not line:
+                i += 1
+                continue
+            if line.startswith("# "):
+                i += 1
+                continue
+            if line.startswith("## "):
+                doc.add_heading(line[3:], level=1)
+                i += 1
+            elif line.startswith("|"):
+                table_rows = []
+                while i < len(lines) and lines[i].strip().startswith("|"):
+                    cells = [cell.strip() for cell in lines[i].strip().strip("|").split("|")]
+                    is_separator = all(set(cell) <= {"-", ":", " "} for cell in cells)
+                    if not is_separator and cells:
+                        table_rows.append(tuple(cells))
+                    i += 1
+                if table_rows:
+                    headers = list(table_rows[0])
+                    rows = [tuple(row) for row in table_rows[1:]]
+                    widths = [1.0, 1.8, 3.9] if len(headers) == 3 else None
+                    add_table(doc, headers, rows, widths)
+            elif line.startswith("- "):
+                add_bullets(doc, [line[2:]])
+                i += 1
+            else:
+                doc.add_paragraph(line)
+                i += 1
+    else:
+        for title, script in SLIDE_SCRIPT:
+            doc.add_heading(title, level=1)
+            doc.add_paragraph(script)
+        doc.add_heading("時間分配建議", level=1)
+        add_bullets(doc, ["目標長度：6 至 8 分鐘。", "建議每張 slide 約 30 至 40 秒。", "如果時間不足，可以縮短第 7、8 張關於 Firebase / AI 邊界的技術細節。"])
     doc.save(path)
 
 
