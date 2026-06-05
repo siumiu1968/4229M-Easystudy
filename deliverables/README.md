@@ -9,6 +9,7 @@ This folder contains the editable submission materials for Group 1.
 - `EasyStudy_Group1_Presentation_Contact_Sheet.png`: slide overview for quick visual review.
 - `EasyStudy_Presentation_Script.docx` / `.md`: presenter speaking script.
 - `peer-reviews/`: one peer-review draft per group member.
+- `assets/`: school/report assets used by the generated DOCX files.
 - `../docs/screenshots/`: current emulator screenshots used as software evidence.
 
 ## Notes before submission
