@@ -389,7 +389,7 @@ def add_problem_analysis(doc: Document) -> None:
         "The analysis model separates student users, public study rooms, seat sessions, releases, queue entries, handovers, notifications, and availability reports. "
         "This separation is important because exact seat ownership is private while queue and handover state must be visible enough for a fair workflow.",
     )
-    add_figure(doc, DIAGRAMS / "erd.png", "Figure 1. Entity Relationship Diagram for the EasyStudy data model.", width=6.2)
+    add_figure(doc, VP_EXPORTS / "easystudy-erd-final.png", "Figure 1. Entity Relationship Diagram for the EasyStudy data model.", width=6.2)
     add_figure(doc, VP_EXPORTS / "easystudy-dfd-context-vp-final.png", "Figure 2. Data Flow Diagram: Context diagram exported from Visual Paradigm Online.", width=6.2)
     add_figure(doc, VP_EXPORTS / "easystudy-dfd-level0-vp-final.png", "Figure 3. Data Flow Diagram: Level 0 diagram exported from Visual Paradigm Online.", width=6.15)
     add_paragraph(

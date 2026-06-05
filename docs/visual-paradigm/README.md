@@ -4,6 +4,9 @@ This folder separates VP-made evidence from generated reference material.
 
 ## Verified VP Online checkpoint
 
+- `exports/easystudy-erd-final.png`
+  - Final Entity Relationship Diagram image supplied by the group on 2026-06-05.
+  - Used in `deliverables/EasyStudy_Interim_Report.docx`.
 - `exports/easystudy-dfd-context-vp-final.png`
   - Final context DFD image supplied by the group on 2026-06-05.
   - Used in `deliverables/EasyStudy_Interim_Report.docx`.
