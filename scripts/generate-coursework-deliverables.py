@@ -47,12 +47,14 @@ FEATURES = [
     ("Local/demo login", "Verified", "Expo Go button uses local login so the main workflow is not blocked by native Google modules."),
     ("Demo seed", "Verified", "One-tap endpoint creates seat owner, queue student, releasing seat, queue state, and notifications."),
     ("Room discovery", "Implemented", "Search, district/region filtering, sorting, favorite rooms, and live occupancy summary."),
-    ("Seat registration", "Implemented", "Seat map, selected seat, student verification waiver, and photo verification fallback."),
+    ("Student identity verification", "Implemented", "Student card photo verification updates the user profile and can waive later seat-photo checks."),
+    ("Seat registration", "Implemented", "Seat map, selected seat, student-verification waiver, and photo verification fallback."),
     ("Release and queue", "Implemented", "Seat owner releases a seat; queue student joins, accepts, and confirms handover."),
     ("Screenshot-ready demo helper", "Implemented", "POST /api/admin/demo-complete lets one emulator capture a completed handover profile without switching accounts."),
     ("Handover records", "Implemented", "Profiles show completed handover records, successful claims, and shared-seat counts."),
     ("Availability report", "Implemented", "Users can report low/medium/high occupancy and room cards reflect live report data."),
     ("Notifications", "Implemented", "Release, queue, promotion, expiry, and handover notifications are modeled in the API."),
+    ("Language and settings", "Implemented", "Settings tab switches Traditional Chinese and English copy and stores the preference on the device."),
     ("Firebase Google Sign-In", "In progress", "Firebase Auth flow is implemented, but real sign-in still needs native build, OAuth client, SHA fingerprints, and a real Google account."),
     ("On-device AI verifier", "Prototype boundary", "Android AICore/Gemma-style verifier contract exists behind a feature flag; Expo Go returns unsupported and uses backend demo fallback."),
     ("Figma/UI handoff", "Fallback ready", "Figma MCP quota was blocked, so SVG import board, PNG preview, brand tokens, and design brief are provided."),
@@ -63,7 +65,7 @@ FEATURES = [
 COURSE_MAPPING = [
     ("4229M", "SDLC, DFD/system boundaries, testing, version control, AI verification boundaries", "README, manual flow, Git commits, local verifier contract, backend tests, rollback-safe feature flag."),
     ("4231", "Mobile app + cloud/backend API, Firebase Auth, CRUD/data persistence, API validation", "React Native Expo app, FastAPI endpoints, local JSON/Firebase storage boundary, Firebase Google Sign-In configuration."),
-    ("4213", "UX/UI design, usability, visual design system, prototype evidence, accessibility", "Figma import board, logo/color tokens, readable states, fallback login, screenshot checklist, mobile flows."),
+    ("4213", "UX/UI design, usability, visual design system, prototype evidence, accessibility", "Figma import board, logo/color tokens, readable states, bilingual settings, fallback login, screenshot checklist, mobile flows."),
 ]
 
 
@@ -71,11 +73,11 @@ REPORT_TOC = [
     ("Abstract", 3),
     ("Introduction", 4),
     ("Requirements", 5),
-    ("Problem Analysis", 6),
-    ("Detailed Design", 10),
-    ("User Interface and Progress", 11),
-    ("Testing and Evidence", 14),
-    ("Critical Evaluation and Next Steps", 16),
+    ("Problem Analysis", 7),
+    ("Detailed Design", 11),
+    ("User Interface and Progress", 13),
+    ("Testing and Evidence", 16),
+    ("Critical Evaluation and Next Steps", 18),
 ]
 
 
@@ -673,7 +675,7 @@ Date: 5 June 2026
 
 ## 1. Abstract
 
-EasyStudy is a mobile application prototype for students who need to find public library study-room seats and complete seat handover in a fairer way. The system combines room discovery, private seat registration, release queues, handover confirmation, notifications, profile records, and availability reports.
+EasyStudy is a mobile application prototype for students who need to find public library study-room seats and complete seat handover in a fairer way. The system combines room discovery, private seat registration, student identity verification, release queues, handover confirmation, notifications, profile records, settings, and availability reports.
 
 The midterm version focuses on a repeatable Expo Go demonstration. It runs on the Android Studio emulator through Metro and connects to the local FastAPI backend through `10.0.2.2:8016`. The latest report screenshots were captured from that emulator run on 5 June 2026, not from the older concept mockup.
 
@@ -681,7 +683,7 @@ The midterm version focuses on a repeatable Expo Go demonstration. It runs on th
 
 Students often need quiet study spaces during peak periods, but public study-room availability is uncertain before they arrive. A student may spend time travelling to a room and only discover that seats are full after reaching the location. Seat handover is also informal: when one student leaves, another student may not know which seat is becoming available.
 
-EasyStudy responds by turning seat availability and handover into a structured mobile workflow. The app focuses on room-level discovery, private seat registration, release queues, queue acceptance, completed handover evidence, and profile history. The project combines content from 4229M, 4231, and 4213: system analysis and testing, mobile/backend implementation, Firebase boundary planning, and UI/UX design.
+EasyStudy responds by turning seat availability and handover into a structured mobile workflow. The app focuses on room-level discovery, private seat registration, student verification, release queues, queue acceptance, completed handover evidence, and profile history. The project combines content from 4229M, 4231, and 4213: system analysis and testing, mobile/backend implementation, Firebase boundary planning, and UI/UX design.
 
 ## 3. Requirements
 
@@ -689,10 +691,12 @@ EasyStudy responds by turning seat availability and handover into a structured m
 
 - Users can sign in through a local demo path in Expo Go and through Firebase Google Sign-In in the native-build boundary.
 - Users can search and filter public library study rooms by area, name, address, and occupancy signal.
+- Users can verify their student identity by uploading a student-card photo; verified users can register seats with seat-photo verification waived.
 - Users can register their current seat privately and release it to a queue when they are leaving.
 - Queue students can view released seats, accept a queue offer, and complete handover confirmation.
 - The system records notifications, profile evidence, successful claims, shared seats, and availability reports.
 - Admin/demo endpoints can reset and seed a stable demonstration state for midterm screenshots.
+- Users can open Settings to switch between Traditional Chinese and English interface copy.
 
 ### Non-Functional Requirements
 
@@ -701,11 +705,17 @@ EasyStudy responds by turning seat availability and handover into a structured m
 - The UI must be readable in light mode, modern enough for 4213 UI/UX evidence, and safe for screenshot submission.
 - Native-only features, including Firebase Google Sign-In and Android local AI verification, must be isolated behind rollback-safe boundaries.
 
+### Changes Since Initial Report
+
+- The initial report proposed AI image verification for seat or availability reports; the midterm prototype splits this into seat-photo verification and student-card identity verification.
+- The initial report described Firebase and Android as the intended implementation environment; the current report separates the Expo Go classroom demo, local JSON backend state, Firebase Google Sign-In boundary, and Android native verifier boundary.
+- The app now includes practical demo support that was not in the initial report: demo seed, one-emulator completed-handover helper, room search/filter/sort/favourites, and bilingual settings.
+
 ## 4. Problem Analysis
 
 ### Entity Relationship Diagram
 
-The ERD models users, rooms, seats, seat sessions, releases, queue entries, handovers, notifications, and availability reports. The diagram source is stored in `docs/diagrams/erd.mmd`; the rendered image is `docs/diagrams/erd.png`.
+The ERD models users, rooms, seats, seat sessions, releases, queue entries, handovers, notifications, and availability reports. The current implementation also extends the user profile with student-verification status, trusted student flags, favourite rooms, and recent verification evidence. The diagram source is stored in `docs/diagrams/erd.mmd`; the rendered image is `docs/diagrams/erd.png`.
 
 ### Data Flow Diagram
 
@@ -721,7 +731,7 @@ Diagram files:
 
 ### Data Design
 
-The data model is centred on users, rooms, seats, sessions, releases, queue entries, handovers, reports, and notifications. The classroom demo uses local JSON storage for repeatable testing, while Firebase/Firestore remains a deployment boundary for the next native-build phase.
+The data model is centred on users, rooms, seats, sessions, releases, queue entries, handovers, reports, notifications, and verification results. The user record now stores student ID, student-verification status, trusted-student state, favourite rooms, shared-seat counts, claim counts, and profile evidence. The classroom demo uses local JSON storage for repeatable testing, while Firebase/Firestore remains a deployment boundary for the next native-build phase.
 
 ### Software and Hardware Architecture
 
@@ -729,23 +739,23 @@ The mobile app is built with React Native, Expo, and TypeScript. The backend is 
 
 ### System Design
 
-The main flow is login, room discovery, seat registration, release queue, queue acceptance, handover confirmation, notification update, and profile evidence. The demo seed endpoint creates a known state so the presentation can start from a stable queue scenario.
+The main flow is login, room discovery, optional student-card verification, seat registration, release queue, queue acceptance, handover confirmation, notification update, and profile evidence. If a user has passed student verification, the backend can waive seat-photo verification during seat registration; otherwise the app sends a seat-photo verifier result or demo fallback. The demo seed endpoint creates a known state so the presentation can start from a stable queue scenario.
 
 ### Local AI and Firebase Boundary
 
-Firebase Google Sign-In is implemented as a native-build path, but Expo Go cannot load the native Google Sign-In module. Android local AI verification is behind a feature flag and remains Android-only for the current prototype. Unsupported runtimes return a controlled fallback instead of breaking the main workflow.
+Firebase Google Sign-In is implemented as a native-build path, but Expo Go cannot load the native Google Sign-In module. Android local AI verification is behind a feature flag and remains Android-only for the current prototype. The verifier contract supports both `seat` and `student_card` checks. Unsupported runtimes return a controlled fallback instead of breaking the main workflow.
 
 ## 6. User Interface and Progress
 
 ### UI Design
 
-The current UI uses a library-blue and teal identity, a simplified modern logo, readable cards, clear status labels, and a bottom-tab structure. The screenshot set now comes from the latest Android emulator run rather than the previous concept image.
+The current UI uses a library-blue and teal identity, a simplified modern logo, readable cards, clear status labels, and a bottom-tab structure. The bottom navigation now includes a Settings entry, where users can switch between Traditional Chinese and English and choose the appearance mode. The screenshot set now comes from the latest Android emulator run rather than the previous concept image.
 
 ### Implementation Progress
 
 - Verified: Expo Go demo path, local/demo login, backend demo seed, Android emulator route, and completed handover helper.
-- Implemented: room discovery, seat registration, release and queue, handover records, availability reports, and notifications.
-- In progress: real Firebase Google Sign-In and native Android local AI verification.
+- Implemented: room discovery, student identity verification, seat registration, release and queue, handover records, availability reports, notifications, and bilingual settings.
+- In progress: real Firebase Google Sign-In and native Android local AI verification on supported devices.
 - Fallback ready: Figma handoff package, design tokens, manual test flow, and screenshot checklist.
 
 Runtime screenshot files:
@@ -758,7 +768,7 @@ Runtime screenshot files:
 
 ### Testing Method
 
-The project includes `./scripts/verify-demo.sh`. This script runs backend demo-flow tests, mobile TypeScript checking, design-token validation, and Figma preview asset checking. Emulator evidence was also refreshed by running Expo Go against the local backend.
+The project includes `./scripts/verify-demo.sh`. This script runs backend demo-flow tests, mobile TypeScript checking, design-token validation, and Figma preview asset checking. Manual evidence also checks the student-card and seat-photo verification paths, Expo Go fallback behaviour, language settings, and emulator screenshots captured from the current app screens.
 
 ### Evidence Package
 
@@ -768,7 +778,7 @@ The deliverables folder includes the midterm report, presentation deck, Chinese 
 
 - 4229M: SDLC, system boundaries, DFD, testing, version control, rollback-safe feature flags, and AI verification limits.
 - 4231: mobile app workflow, backend API, Firebase Auth boundary, CRUD-style state changes, and API validation.
-- 4213: UI/UX flow, visual system, prototype evidence, accessibility, and design handoff.
+- 4213: UI/UX flow, visual system, bilingual interface settings, prototype evidence, accessibility, and design handoff.
 
 ## 8. Critical Evaluation and Next Steps
 
@@ -776,13 +786,15 @@ The deliverables folder includes the midterm report, presentation deck, Chinese 
 
 The main difficulty is separating demo-proven features from native-only features. Expo Go proves the product workflow, but it does not prove native Firebase Google Sign-In. Real Google Sign-In still needs a native build, OAuth client configuration, SHA fingerprints, and a real Google account.
 
-Another difficulty is local AI verification. Android can be tested through an AICore or Gemma-style verifier path, but iOS requires a separate future design. The midterm version therefore keeps Android local verification as a prototype boundary and does not claim iOS parity.
+Another difficulty is local AI verification. Android can be tested through an AICore or Gemma-style verifier path, but iOS requires a separate future design. The midterm version therefore keeps Android local verification as a prototype boundary and does not claim iOS parity. The student-card verification also remains a prototype trust feature; it checks a submitted card image in the app flow, but it is not yet connected to an official school identity database.
 
 ### Suggested Progression Route
 
 - Build an Android development or production build for Firebase Google Sign-In testing.
 - Confirm Firebase project settings, OAuth client IDs, package name, and SHA fingerprints.
 - Continue Android local AI verification behind the current feature flag.
+- Decide whether student-card verification should stay as AI-assisted photo checking or later connect to a stricter school-account/Firebase rule.
+- Add the latest student verification and bilingual settings screenshots before freezing the final report.
 - Expand the Figma handoff into a real editable Figma file if tooling access becomes available.
 - Freeze final demo screenshots only after the software demo is stable.
 """
@@ -847,14 +859,14 @@ def build_report_docx(path: Path) -> None:
     doc.add_page_break()
 
     doc.add_heading("1. Abstract", level=1)
-    add_report_paragraph(doc, "EasyStudy is a mobile application prototype for students who need to find public library study-room seats and complete seat handover in a fairer way. The system combines room discovery, private seat registration, release queues, handover confirmation, notifications, profile records, and availability reports.")
+    add_report_paragraph(doc, "EasyStudy is a mobile application prototype for students who need to find public library study-room seats and complete seat handover in a fairer way. The system combines room discovery, private seat registration, student identity verification, release queues, handover confirmation, notifications, profile records, settings, and availability reports.")
     add_report_paragraph(doc, "The midterm version focuses on a repeatable Expo Go demonstration. It runs on the Android Studio emulator through Metro and connects to the local FastAPI backend through 10.0.2.2:8016. The latest report screenshots were captured from that emulator run on 5 June 2026, not from the older concept mockup.")
     add_report_picture(doc, ROOT / "docs/screenshots/01-home-current.png", "Figure 1. Current Android emulator home screen from the latest EasyStudy Expo Go run.", width=2.25)
 
     doc.add_heading("2. Introduction", level=1)
     add_report_paragraph(doc, "Students often need a quiet study space during peak periods, but public study-room availability is uncertain before they arrive. A student may spend time travelling to a room and only discover that seats are full after reaching the location.")
     add_report_paragraph(doc, "Seat handover is also informal. When one student leaves, another student may not know which seat is becoming available. Without a queue or confirmation process, the result depends on luck, informal messages, or standing near the correct place at the correct time.")
-    add_report_paragraph(doc, "EasyStudy responds by turning seat availability and handover into a structured mobile workflow. The project combines content from 4229M, 4231, and 4213: system analysis and testing, mobile/backend implementation, Firebase boundary planning, and UI/UX design.")
+    add_report_paragraph(doc, "EasyStudy responds by turning seat availability and handover into a structured mobile workflow. The app focuses on room-level discovery, private seat registration, student verification, release queues, queue acceptance, completed handover evidence, and profile history. The project combines content from 4229M, 4231, and 4213: system analysis and testing, mobile/backend implementation, Firebase boundary planning, and UI/UX design.")
     doc.add_page_break()
 
     doc.add_heading("3. Requirements", level=1)
@@ -862,10 +874,12 @@ def build_report_docx(path: Path) -> None:
     add_report_bullets(doc, [
         "Users can sign in through a local demo path in Expo Go and through Firebase Google Sign-In in the native-build boundary.",
         "Users can search and filter public library study rooms by area, name, address, and occupancy signal.",
+        "Users can verify their student identity by uploading a student-card photo; verified users can register seats with seat-photo verification waived.",
         "Users can register their current seat privately and release it to a queue when they are leaving.",
         "Queue students can view released seats, accept a queue offer, and complete handover confirmation.",
         "The system records notifications, profile evidence, successful claims, shared seats, and availability reports.",
         "Admin/demo endpoints can reset and seed a stable demonstration state for midterm screenshots.",
+        "Users can open Settings to switch between Traditional Chinese and English interface copy.",
     ])
     doc.add_heading("Non-Functional Requirements", level=2)
     add_report_bullets(doc, [
@@ -874,11 +888,17 @@ def build_report_docx(path: Path) -> None:
         "The UI must be readable in light mode, modern enough for 4213 UI/UX evidence, and safe for screenshot submission.",
         "Native-only features, including Firebase Google Sign-In and Android local AI verification, must be isolated behind rollback-safe boundaries.",
     ])
+    doc.add_heading("Changes Since Initial Report", level=2)
+    add_report_bullets(doc, [
+        "The initial report proposed AI image verification for seat or availability reports; the midterm prototype splits this into seat-photo verification and student-card identity verification.",
+        "The initial report described Firebase and Android as the intended implementation environment; the current report separates the Expo Go classroom demo, local JSON backend state, Firebase Google Sign-In boundary, and Android native verifier boundary.",
+        "The app now includes practical demo support that was not in the initial report: demo seed, one-emulator completed-handover helper, room search/filter/sort/favourites, and bilingual settings.",
+    ])
     doc.add_page_break()
 
     doc.add_heading("4. Problem Analysis", level=1)
     doc.add_heading("Entity Relationship Diagram", level=2)
-    add_report_paragraph(doc, "The ERD models users, rooms, seats, seat sessions, releases, queue entries, handovers, notifications, and availability reports. These entities support both the classroom demo and the future Firebase/Firestore deployment boundary.")
+    add_report_paragraph(doc, "The ERD models users, rooms, seats, seat sessions, releases, queue entries, handovers, notifications, and availability reports. These entities support both the classroom demo and the future Firebase/Firestore deployment boundary. The current implementation also extends the user profile with student-verification status, trusted student flags, favourite rooms, and recent verification evidence.")
     add_report_picture(doc, DIAGRAM_DIR / "erd.png", "Figure 2. Entity Relationship Diagram for the EasyStudy data model.", width=6.45)
     doc.add_heading("Data Flow Diagram: Context", level=2)
     add_report_paragraph(doc, "The context diagram shows EasyStudy as the central system between students, Firebase Auth, local or cloud storage, and public library room data.")
@@ -894,23 +914,23 @@ def build_report_docx(path: Path) -> None:
 
     doc.add_heading("5. Detailed Design", level=1)
     doc.add_heading("Data Design", level=2)
-    add_report_paragraph(doc, "The data model is centred on users, rooms, seats, sessions, releases, queue entries, handovers, reports, and notifications. The classroom demo uses local JSON storage for repeatable testing, while Firebase/Firestore remains a deployment boundary for the next native-build phase.")
+    add_report_paragraph(doc, "The data model is centred on users, rooms, seats, sessions, releases, queue entries, handovers, reports, notifications, and verification results. The user record now stores student ID, student-verification status, trusted-student state, favourite rooms, shared-seat counts, claim counts, and profile evidence. The classroom demo uses local JSON storage for repeatable testing, while Firebase/Firestore remains a deployment boundary for the next native-build phase.")
     doc.add_heading("Software and Hardware Architecture", level=2)
     add_report_paragraph(doc, "The mobile app is built with React Native, Expo, and TypeScript. The backend is built with FastAPI and tested with pytest. During emulator testing, Expo Go loads the bundle from Metro on port 8082, and the Android emulator reaches the Mac backend through 10.0.2.2:8016.")
     doc.add_heading("System Design", level=2)
-    add_report_paragraph(doc, "The main flow is login, room discovery, seat registration, release queue, queue acceptance, handover confirmation, notification update, and profile evidence. The demo seed endpoint creates a known state so the presentation can start from a stable queue scenario.")
+    add_report_paragraph(doc, "The main flow is login, room discovery, optional student-card verification, seat registration, release queue, queue acceptance, handover confirmation, notification update, and profile evidence. If a user has passed student verification, the backend can waive seat-photo verification during seat registration; otherwise the app sends a seat-photo verifier result or demo fallback. The demo seed endpoint creates a known state so the presentation can start from a stable queue scenario.")
     doc.add_heading("Local AI and Firebase Boundary", level=2)
-    add_report_paragraph(doc, "Firebase Google Sign-In is implemented as a native-build path, but Expo Go cannot load the native Google Sign-In module. Android local AI verification is behind a feature flag and remains Android-only for the current prototype. Unsupported runtimes return a controlled fallback instead of breaking the main workflow.")
+    add_report_paragraph(doc, "Firebase Google Sign-In is implemented as a native-build path, but Expo Go cannot load the native Google Sign-In module. Android local AI verification is behind a feature flag and remains Android-only for the current prototype. The verifier contract supports both seat and student-card checks. Unsupported runtimes return a controlled fallback instead of breaking the main workflow.")
     doc.add_page_break()
 
     doc.add_heading("6. User Interface and Progress", level=1)
     doc.add_heading("UI Design", level=2)
-    add_report_paragraph(doc, "The current UI uses a library-blue and teal identity, a simplified modern logo, readable cards, clear status labels, and a bottom-tab structure. The screenshot set now comes from the latest Android emulator run rather than the previous concept image.")
+    add_report_paragraph(doc, "The current UI uses a library-blue and teal identity, a simplified modern logo, readable cards, clear status labels, and a bottom-tab structure. The bottom navigation now includes a Settings entry, where users can switch between Traditional Chinese and English and choose the appearance mode. The screenshot set now comes from the latest Android emulator run rather than the previous concept image.")
     doc.add_heading("Implementation Progress", level=2)
     add_report_bullets(doc, [
         "Verified: Expo Go demo path, local/demo login, backend demo seed, Android emulator route, and completed handover helper.",
-        "Implemented: room discovery, seat registration, release and queue, handover records, availability reports, and notifications.",
-        "In progress: real Firebase Google Sign-In and native Android local AI verification.",
+        "Implemented: room discovery, student identity verification, seat registration, release and queue, handover records, availability reports, notifications, and bilingual settings.",
+        "In progress: real Firebase Google Sign-In and native Android local AI verification on supported devices.",
         "Fallback ready: Figma handoff package, design tokens, manual test flow, and screenshot checklist.",
     ])
     add_report_picture(doc, ROOT / "docs/screenshots/05-release-queue.png", "Figure 6. Latest Android emulator evidence showing the release queue workflow.", width=2.45)
@@ -920,7 +940,7 @@ def build_report_docx(path: Path) -> None:
     doc.add_heading("7. Testing and Evidence", level=1)
     doc.add_heading("Testing Method", level=2)
     add_report_paragraph(doc, "The project includes ./scripts/verify-demo.sh. This script runs backend demo-flow tests, mobile TypeScript checking, design-token validation, and Figma preview asset checking.")
-    add_report_paragraph(doc, "The backend tests cover the important demo flow rather than only checking that the server starts. Emulator evidence was also refreshed by running Expo Go against the local backend and capturing the current app screens.")
+    add_report_paragraph(doc, "The backend tests cover the important demo flow rather than only checking that the server starts. Manual evidence also checks the student-card and seat-photo verification paths, Expo Go fallback behaviour, language settings, and emulator screenshots captured from the current app screens.")
     doc.add_heading("Evidence Package", level=2)
     add_report_paragraph(doc, "The deliverables folder includes the midterm report, presentation deck, Chinese speaking script, and peer-review drafts. The docs folder includes manual test flow, screenshot checklist, local verification notes, diagrams, and emulator evidence screenshots.")
     add_report_picture(doc, ROOT / "design/easystudy-figma-import-preview.png", "Figure 8. Figma handoff preview used when direct Figma MCP editing was unavailable.", width=5.8)
@@ -928,19 +948,21 @@ def build_report_docx(path: Path) -> None:
     add_report_bullets(doc, [
         "4229M: SDLC, system boundaries, DFD, testing, version control, rollback-safe feature flags, and AI verification limits.",
         "4231: mobile app workflow, backend API, Firebase Auth boundary, CRUD-style state changes, and API validation.",
-        "4213: UI/UX flow, visual system, prototype evidence, accessibility, and design handoff.",
+        "4213: UI/UX flow, visual system, bilingual interface settings, prototype evidence, accessibility, and design handoff.",
     ])
     doc.add_page_break()
 
     doc.add_heading("8. Critical Evaluation and Next Steps", level=1)
     doc.add_heading("Problems and Difficulties", level=2)
     add_report_paragraph(doc, "The main difficulty is separating demo-proven features from native-only features. Expo Go proves the product workflow, but it does not prove native Firebase Google Sign-In. Real Google Sign-In still needs a native build, OAuth client configuration, SHA fingerprints, and a real Google account.")
-    add_report_paragraph(doc, "Another difficulty is local AI verification. Android can be tested through an AICore or Gemma-style verifier path, but iOS requires a separate future design. The midterm version therefore keeps Android local verification as a prototype boundary and does not claim iOS parity.")
+    add_report_paragraph(doc, "Another difficulty is local AI verification. Android can be tested through an AICore or Gemma-style verifier path, but iOS requires a separate future design. The midterm version therefore keeps Android local verification as a prototype boundary and does not claim iOS parity. The student-card verification also remains a prototype trust feature; it checks a submitted card image in the app flow, but it is not yet connected to an official school identity database.")
     doc.add_heading("Suggested Progression Route", level=2)
     add_report_bullets(doc, [
         "Build an Android development or production build for Firebase Google Sign-In testing.",
         "Confirm Firebase project settings, OAuth client IDs, package name, and SHA fingerprints.",
         "Continue Android local AI verification behind the current feature flag.",
+        "Decide whether student-card verification should stay as AI-assisted photo checking or later connect to a stricter school-account/Firebase rule.",
+        "Add the latest student verification and bilingual settings screenshots before freezing the final report.",
         "Expand the Figma handoff into a real editable Figma file if tooling access becomes available.",
         "Freeze final demo screenshots only after the software demo is stable.",
     ])

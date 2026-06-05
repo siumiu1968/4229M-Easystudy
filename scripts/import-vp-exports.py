@@ -17,6 +17,7 @@ EXPORT_DIR = ROOT / "docs" / "visual-paradigm" / "exports"
 PROJECT_FILE_DIR = ROOT / "docs" / "visual-paradigm" / "project-files"
 REFERENCE_DIR = ROOT / "docs" / "visual-paradigm" / "reference"
 GENERATED_DIAGRAM_DIR = ROOT / "docs" / "diagrams"
+DEFAULT_DOWNLOADS_DIR = Path.home() / "Downloads"
 
 REQUIRED_EXPORTS = {
     "context": EXPORT_DIR / "easystudy-dfd-context-vp-dataflow.png",
@@ -96,12 +97,72 @@ def run_checked(command: list[str]) -> None:
     subprocess.run(command, cwd=ROOT, check=True)
 
 
+def classify_download_candidate(path: Path) -> str | None:
+    suffix = path.suffix.lower()
+    name = path.name.lower()
+    if suffix in {".vpp", ".vpd", ".vp", ".drawio"}:
+        return "VP project/source candidate"
+    if suffix != ".png":
+        return None
+    if "easystudy erd-easystudy dfd" in name:
+        return "reject: imported BlockDiagram export"
+    if "reference" in name or "candidate" in name:
+        return "reject: generated/reference/candidate naming"
+    if "context" in name:
+        return "possible context VP PNG"
+    if "level 0" in name or "level0" in name:
+        return "possible level0 VP PNG"
+    if "level 1" in name or "level1" in name or "handover" in name:
+        return "possible level1 VP PNG"
+    if name.startswith("untitled"):
+        return "unknown VP PNG, inspect before import"
+    return None
+
+
+def discover_downloads(directory: Path, limit: int) -> None:
+    if not directory.exists():
+        raise FileNotFoundError(directory)
+
+    candidates: list[tuple[float, Path, str]] = []
+    for path in directory.rglob("*"):
+        if not path.is_file():
+            continue
+        classification = classify_download_candidate(path)
+        if classification is None:
+            continue
+        candidates.append((path.stat().st_mtime, path, classification))
+
+    candidates.sort(reverse=True, key=lambda item: item[0])
+    print(f"VP-related download candidates under {directory}:")
+    if not candidates:
+        print("- none found")
+        return
+
+    for mtime, path, classification in candidates[:limit]:
+        stamp = datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M:%S")
+        size = path.stat().st_size
+        print(f"- {stamp} | {size:>8} bytes | {classification} | {path}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
             "Copy manually exported VP Online PNGs into the required report paths. "
             "This refuses repo-generated reference images so the Midterm Report cannot accidentally use them."
         )
+    )
+    parser.add_argument(
+        "--discover-downloads",
+        nargs="?",
+        const=DEFAULT_DOWNLOADS_DIR,
+        type=Path,
+        help="List likely VP downloads without importing anything. Defaults to ~/Downloads.",
+    )
+    parser.add_argument(
+        "--discover-limit",
+        type=int,
+        default=30,
+        help="Maximum rows to print with --discover-downloads.",
     )
     parser.add_argument("--context", type=Path, help="PNG exported from the VP Context DFD page")
     parser.add_argument("--level0", type=Path, help="PNG exported from the VP Level 0 DFD page")
@@ -125,7 +186,7 @@ def main() -> int:
         "level0": args.level0,
         "level1": args.level1,
     }
-    if not any(imports.values()) and not args.vp_file:
+    if args.discover_downloads is None and not any(imports.values()) and not args.vp_file:
         parser.print_help()
         print()
         print("Example:")
@@ -139,6 +200,9 @@ def main() -> int:
         return 2
 
     try:
+        if args.discover_downloads is not None:
+            discover_downloads(args.discover_downloads.expanduser(), args.discover_limit)
+
         for kind, source in imports.items():
             if source is not None:
                 import_png(kind, source.expanduser())

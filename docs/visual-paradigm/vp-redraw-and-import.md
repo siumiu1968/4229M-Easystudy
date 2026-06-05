@@ -15,6 +15,12 @@ Use the images in `reference/` only as redraw references. Do not paste those PNG
 
 ## Import after VP export
 
+To inspect recent VP-related downloads before importing:
+
+```bash
+python3 scripts/import-vp-exports.py --discover-downloads
+```
+
 Example command after downloading the final VP PNG files:
 
 ```bash
