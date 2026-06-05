@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT_MD = ROOT / "deliverables" / "EasyStudy_Midterm_Report.md"
+VP_PROJECT_FILE_DIR = ROOT / "docs" / "visual-paradigm" / "project-files"
 
 REQUIRED_DFD_EXPORTS = {
     "context": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-dfd-context-vp-dataflow.png",
@@ -62,6 +63,17 @@ def main() -> int:
             ref = relative(path)
             if ref not in report:
                 errors.append(f"report does not reference required VP export: {ref}")
+
+    project_files = [
+        path
+        for path in VP_PROJECT_FILE_DIR.glob("*")
+        if path.is_file() and path.name != ".gitkeep"
+    ]
+    if not project_files:
+        errors.append(
+            "missing saved VP project/source file under "
+            f"{relative(VP_PROJECT_FILE_DIR)}"
+        )
 
     if errors:
         print("VP report asset verification failed:")

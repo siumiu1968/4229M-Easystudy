@@ -17,6 +17,7 @@ This folder contains the editable submission materials for Group 1.
 - Peer reviews are drafted from the current project contribution split. Each member should confirm their own score and comments before uploading.
 - The report and slides intentionally separate Expo Go demo evidence from native-only Firebase Google Sign-In and Android local AI verification proof.
 - The latest screenshots were captured after the screenshot-ready demo flow was added, so the profile evidence shows completed handover status instead of a pending half-finished state.
+- The Midterm Report generator now requires final DFD PNGs exported from native Visual Paradigm Online `DataFlowDiagram` pages. Use `../scripts/import-vp-exports.py` after manually exporting the VP diagrams.
 - Regenerate these files with:
 
 ```bash
