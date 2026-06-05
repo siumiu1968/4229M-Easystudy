@@ -4,15 +4,28 @@ This folder separates VP-made evidence from generated reference material.
 
 ## Verified VP Online checkpoint
 
+- `exports/easystudy-dfd-context-vp-final.png`
+  - Final context DFD image supplied by the group on 2026-06-05.
+  - Used in `deliverables/EasyStudy_Interim_Report.docx`.
+- `exports/easystudy-dfd-level0-vp-final.png`
+  - Final Level 0 DFD image supplied by the group on 2026-06-05.
+  - Used in `deliverables/EasyStudy_Interim_Report.docx`.
+- `exports/easystudy-dfd-level1-handover-vp-final.png`
+  - Final Level 1 handover DFD image supplied by the group on 2026-06-05.
+  - The bottom viewer controls were removed from the white margin only; diagram content was not redrawn or altered.
+  - Used in `deliverables/EasyStudy_Interim_Report.docx`.
+
+## Earlier VP Online checkpoints
+
 - `exports/easystudy-dfd-context-vp-dataflow.png`
   - Re-exported from Visual Paradigm Online on 2026-06-05 at 16:07 HKT.
   - The active editor URL was a `type=DataFlowDiagram` workspace.
   - The page title in VP was `EasyStudy DFD Context`.
   - The diagram uses VP Data Flow Diagram shapes for the context-level DFD.
-  - Current status: checkpoint only. The Firebase connector is still missing and the Student User flow label needs visual cleanup before this image should replace the report figure.
+  - Current status: superseded by `exports/easystudy-dfd-context-vp-final.png`.
 - `exports/easystudy-dfd-level0-vp-dataflow-candidate.png`
   - Exported from a VP Online `type=DataFlowDiagram` workspace on 2026-06-05 at 16:16 HKT.
-  - Current status: candidate only. It is a native VP DFD export, but Firebase Auth is unconnected and the flow is too simplified for the final midterm report figure.
+  - Current status: superseded by `exports/easystudy-dfd-level0-vp-final.png`.
 
 ## VP diagrams that must not be used as final evidence
 
@@ -45,9 +58,6 @@ These PNGs are clean visual references for manually redrawing the diagrams in a 
 
 ## Remaining VP work
 
-- Clean and re-export the DFD Context diagram after connecting Firebase Auth and moving the overlapping data-flow label.
-- Redraw DFD Level 0 natively in VP Online Data Flow Diagram and export `exports/easystudy-dfd-level0-vp-dataflow.png`.
-- Redraw DFD Level 1 Handover natively in VP Online Data Flow Diagram and export `exports/easystudy-dfd-level1-handover-vp-dataflow.png`.
 - Save the VP project/source file under `project-files/`.
 - Run `python3 scripts/verify-vp-report-assets.py` before replacing the report images.
 - Keep prior-project or WhatsApp reference material separate from EasyStudy content.

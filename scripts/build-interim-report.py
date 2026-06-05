@@ -391,9 +391,11 @@ def add_problem_analysis(doc: Document) -> None:
         "This separation is important because exact seat ownership is private while queue and handover state must be visible enough for a fair workflow.",
     )
     add_figure(doc, DIAGRAMS / "erd.png", "Figure 1. Entity Relationship Diagram for the EasyStudy data model.", width=6.2)
-    add_figure(doc, VP_EXPORTS / "easystudy-dfd-context-vp-dataflow.png", "Figure 2. Data Flow Diagram: Context diagram exported from Visual Paradigm Online.", width=6.2)
-    add_figure(doc, VP_EXPORTS / "easystudy-dfd-level0-vp-dataflow-candidate.png", "Figure 3. Data Flow Diagram: Level 0 diagram exported from Visual Paradigm Online.", width=5.9)
-    add_figure(doc, DIAGRAMS / "easystudy-dfd-level1-confirm-handover-example-style.png", "Figure 4. Data Flow Diagram: Level 1 handover workflow showing owner confirmation, queue-student confirmation, matching evidence, profile update, and notifications.", width=6.25)
+    add_figure(doc, VP_EXPORTS / "easystudy-dfd-context-vp-final.png", "Figure 2. Data Flow Diagram: Context diagram exported from Visual Paradigm Online.", width=6.2)
+    add_figure(doc, VP_EXPORTS / "easystudy-dfd-level0-vp-final.png", "Figure 3. Data Flow Diagram: Level 0 diagram exported from Visual Paradigm Online.", width=6.15)
+    add_page_break(doc)
+    add_figure(doc, VP_EXPORTS / "easystudy-dfd-level1-handover-vp-final.png", "Figure 4. Data Flow Diagram: Level 1 handover workflow exported from Visual Paradigm Online.", width=6.45)
+    add_page_break(doc)
 
 
 def add_detailed_design(doc: Document) -> None:
@@ -460,7 +462,7 @@ def add_critical_evaluation(doc: Document) -> None:
             "Firebase Google Sign-In cannot be fully proven inside Expo Go because the Google Sign-In package is a native module. The project therefore keeps a local sign-in and demo seed path for interim presentation.",
             "Android local AI verification is device and build dependent. Expo Go cannot load the custom verifier module, so the app must return unsupported and continue with the main workflow.",
             "The first language toggle position was visually weak because it appeared as a direct login-page control. It has been moved into Settings to match normal mobile app structure.",
-            "DFD redrawing in Visual Paradigm Online takes manual work. Current context and Level 0 exports are available; the Level 1 diagram still needs final VP export polish before final submission.",
+            "DFD redrawing in Visual Paradigm Online took extra manual work. The context, Level 0, and Level 1 VP exports have now been inserted into the report; the editable VP project/source should still be kept for final submission evidence.",
             "Student-card verification improves trust but is still a prototype. It does not connect to an official student identity database.",
         ],
     )
@@ -502,7 +504,7 @@ def add_project_plan(doc: Document) -> None:
             ("May 2026", "React Native Expo app, UI redesign, local login, study-room search, seat workflow.", "Completed", "Android emulator screenshots and TypeScript check."),
             ("Late May 2026", "Student-card verification, seat-photo waiver, favourite study rooms, notification records.", "Completed", "Current app profile and release queue screenshots."),
             ("Early Jun 2026", "Firebase configuration, Android local verifier boundary, rollback-safe Expo Go behaviour.", "Partly completed", "Code boundary exists; native proof remains pending."),
-            ("Jun 2026", "Visual Paradigm diagrams, midterm report, PPT, presentation script, peer-review drafts.", "In progress", "This new report plus generated presentation files in deliverables/."),
+            ("Jun 2026", "Visual Paradigm diagrams, midterm report, PPT, presentation script, peer-review drafts.", "In progress", "Final VP diagram exports are inserted; this new report plus generated presentation files are in deliverables/."),
             ("Jun - Jul 2026", "Native Firebase sign-in proof, Android verifier proof, final UAT, final report and final presentation.", "Remaining", "Build development APK, test on real Android where possible, update final screenshots."),
         ],
         [1.0, 2.2, 1.0, 2.25],
@@ -511,7 +513,7 @@ def add_project_plan(doc: Document) -> None:
     add_numbered(
         doc,
         [
-            "Freeze final Visual Paradigm context, Level 0, and Level 1 exports and replace any non-VP placeholder diagrams.",
+            "Keep the Visual Paradigm source/project file with the final context, Level 0, and Level 1 diagrams for editable evidence.",
             "Create an Android development build to verify Firebase Google Sign-In outside Expo Go.",
             "Run the Android local verifier on a supported Android device or explicitly document the unsupported-device fallback.",
             "Complete final UAT with at least two accounts to prove owner and queue-student actions separately.",
