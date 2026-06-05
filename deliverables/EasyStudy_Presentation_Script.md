@@ -26,7 +26,7 @@
 
 ## Slide 2 - OU Qixi / 歐啟熙：流程安排
 
-今次流程會先簡短重溫問題背景，之後講 initial report 之後新增同修改嘅功能，再講設計同 UI 證據，中段會切換去 live demo，最後再返嚟講系統架構、測試證據、限制同下一步計劃。Firebase 同 Android local AI 會清楚當作 native-build boundary，唔會當成 Expo Go demo 已經證明。
+今次流程會先簡短重溫問題背景，之後講 initial report 之後新增同修改嘅功能，包括搜尋、交接、學生證驗證同 UI 更新。中段會切換去 live demo，demo 完之後再返嚟講系統架構、ERD、DFD、測試證據、限制同下一步計劃。Firebase 同 Android local AI 會清楚當作 native-build boundary，唔會當成 Expo Go demo 已經證明。
 
 ## Slide 3 - CHAN Chun Hei / 陳俊熹：Initial 至 Interim 的主要改動
 
@@ -42,7 +42,7 @@
 
 ## Slide 6 - AU Chun Ngai / 歐駿毅：學生證驗證
 
-Initial report 只係提過 AI 或相片驗證概念。Interim 版本新增咗學生證驗證狀態，通過驗證嘅學生可以減少重複座位相片檢查。呢個設計係為咗提高可信度，但我哋唔會聲稱佢已經連接官方學生身份資料庫；而家只係 prototype trust signal，結果係記錄喺 profile 入面。
+Initial report 只係提過 AI 或相片驗證概念。Interim 版本新增咗學生證驗證狀態，作用係記錄一個 prototype trust signal，令通過驗證嘅學生可以減少重複座位相片檢查。呢個設計係為咗提高可信度，但我哋唔會聲稱佢已經連接官方學生身份資料庫；結果只係記錄喺 profile 入面，作為中期 prototype 的信任狀態。
 
 ## Slide 7 - CHAN Chun Hei / 陳俊熹：座位交接流程
 

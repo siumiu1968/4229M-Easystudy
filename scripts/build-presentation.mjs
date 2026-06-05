@@ -55,18 +55,19 @@ const deck = {
     },
     {
       kicker: "RUNNING ORDER",
-      title: "The update follows a simple flow with a live demo in the middle.",
+      title: "The update flow moves from changes, to demo, then to system evidence.",
       kind: "timing",
       timing: [
-        ["Problem recap", 3],
-        ["What changed", 5],
-        ["Design evidence", 5],
+        ["Opening recap", 3],
+        ["Interim updates", 5],
         ["Live demo", 6],
+        ["System evidence", 7],
         ["Evaluation and next plan", 6],
       ],
       body: [
         "The presentation should not repeat the whole initial report.",
-        "The live demo is placed after the feature update so the audience knows what to look for.",
+        "The live demo is placed after the feature and UI update so the audience knows what to look for.",
+        "After the demo, the deck returns to architecture, ERD, DFD and testing evidence.",
         "Native-only Firebase and Android AI work are explained as boundaries, not overclaimed as demo proof.",
       ],
     },
@@ -77,7 +78,7 @@ const deck = {
       columns: ["Initial report position", "Current interim update"],
       rows: [
         ["General study-room availability idea", "Study-room discovery plus seat registration, release queue and handover record"],
-        ["AI seat-photo verification concept", "Student-card verification added; verified users can waive later seat-photo checks"],
+        ["AI seat-photo verification concept", "Student-card verification added as a prototype trust signal; verified users can reduce repeated seat-photo checks"],
         ["Google/Firebase planned", "Firebase boundary prepared; real proof still needs a native Android build and OAuth setup"],
         ["Early UI prototype", "New logo, clearer light/dark palette, Settings-based language switch and English screenshots"],
         ["Background analysis only", "ERD plus VP-made Context, Level 0 and six Level 1 DFDs inserted into the interim report"],
@@ -118,7 +119,7 @@ const deck = {
     },
     {
       kicker: "TRUST UPDATE",
-      title: "Student-card verification reduces repeated seat-photo checks.",
+      title: "Student-card verification records a prototype trust signal.",
       kind: "verifier",
       stages: [
         ["1", "Profile evidence", "Student verification state is recorded in the user profile."],
@@ -406,7 +407,6 @@ function addTiming(slide, ctx, timing) {
     const width = Math.round((row[1] / total) * 990);
     ctx.addShape(slide, { x, y: 244, w: width, h: 48, fill: i % 2 === 0 ? BLUE : TEAL, line: ctx.line('#00000000', 0) });
     ctx.addText(slide, { x: x + 8, y: 257, w: width - 16, h: 22, text: row[0], fontSize: 13, color: WHITE, bold: true, align: 'center' });
-    ctx.addText(slide, { x, y: 306, w: width, h: 52, text: row[0], fontSize: 13, color: TEXT, bold: true, align: 'center' });
     x += width + 3;
   });
 }
@@ -683,7 +683,7 @@ function writePlanFiles() {
   const claimSpine = [
     "Thesis: EasyStudy has moved from an initial study-room concept into a demonstrable interim prototype with clearer boundaries.",
     "Audience: VTC coursework assessors and classmates.",
-    "Arc: recap problem -> show what changed -> reserve demo -> explain architecture and evidence -> evaluate limits -> next plan.",
+    "Arc: recap problem -> show interim feature/UI changes -> run the demo -> explain architecture, ERD/DFDs and testing evidence -> evaluate limits -> next plan.",
     "",
     ...slideLines,
   ].join("\n");
