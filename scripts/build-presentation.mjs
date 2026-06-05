@@ -25,25 +25,30 @@ const ASSETS = {
   release: path.join(ROOT, "docs/screenshots/05-release-queue.png"),
   profile: path.join(ROOT, "docs/screenshots/07-profile-result.png"),
   settings: path.join(ROOT, "docs/screenshots/08-settings-language.png"),
-  erd: path.join(ROOT, "docs/diagrams/erd.png"),
+  erd: path.join(ROOT, "docs/diagrams/easystudy-erd-presentation.png"),
   dfdContext: path.join(ROOT, "docs/visual-paradigm/exports/easystudy-dfd-context-vp-final.png"),
   dfdLevel0: path.join(ROOT, "docs/visual-paradigm/exports/easystudy-dfd-level0-vp-final.png"),
-  dfdLevel1: path.join(ROOT, "docs/visual-paradigm/exports/easystudy-dfd-level1-handover-vp-final.png"),
+  dfdLevel1Auth: path.join(ROOT, "docs/visual-paradigm/exports/easystudy-dfd-level1-authentication-vp-final.png"),
+  dfdLevel1Search: path.join(ROOT, "docs/visual-paradigm/exports/easystudy-dfd-level1-search-rooms-vp-final.png"),
+  dfdLevel1Seat: path.join(ROOT, "docs/visual-paradigm/exports/easystudy-dfd-level1-seat-registration-vp-final.png"),
+  dfdLevel1Release: path.join(ROOT, "docs/visual-paradigm/exports/easystudy-dfd-level1-release-queue-vp-final.png"),
+  dfdLevel1Handover: path.join(ROOT, "docs/visual-paradigm/exports/easystudy-dfd-level1-handover-vp-final.png"),
+  dfdLevel1Availability: path.join(ROOT, "docs/visual-paradigm/exports/easystudy-dfd-level1-availability-report-vp-final.png"),
 };
 
 const deck = {
-  title: "EasyStudy Group 1 Midterm Presentation",
-  subtitle: "Midterm update with a reserved live demo",
+  title: "EasyStudy Group 1 Interim / Midterm Presentation",
+  subtitle: "Interim report update with a reserved live demo",
   group:
     "AU Chun Ngai / OU Qixi / CHAN Chun Hei / LAU Wai Shing",
   slides: [
     {
-      kicker: "MIDTERM PRESENTATION",
+      kicker: "INTERIM / MIDTERM PRESENTATION",
       title: "EasyStudy is now a demonstrable study-room handover prototype.",
       kind: "cover",
       body: [
         "Integrated project for ITP4229M, ITP4231 and ITP4213",
-        "Focus: what changed after the initial report, current evidence and next steps",
+        "Aligned with EasyStudy_Interim_Report.docx and current app evidence",
         "Includes a live demo slot for the current handover workflow",
       ],
       image: ASSETS.logo,
@@ -69,20 +74,20 @@ const deck = {
       kicker: "CHANGE SINCE INITIAL REPORT",
       title: "The project moved from a concept report into a working seat-handover flow.",
       kind: "changeMatrix",
-      columns: ["Initial report position", "Current midterm update"],
+      columns: ["Initial report position", "Current interim update"],
       rows: [
         ["General study-room availability idea", "Study-room discovery plus seat registration, release queue and handover record"],
         ["AI seat-photo verification concept", "Student-card verification added; verified users can waive later seat-photo checks"],
         ["Google/Firebase planned", "Firebase boundary prepared; real proof still needs a native Android build and OAuth setup"],
         ["Early UI prototype", "New logo, clearer light/dark palette, Settings-based language switch and English screenshots"],
-        ["Background analysis only", "ERD and VP-made Context, Level 0 and Level 1 DFDs inserted into the report"],
+        ["Background analysis only", "ERD plus VP-made Context, Level 0 and six Level 1 DFDs inserted into the interim report"],
       ],
     },
     {
       kicker: "SCOPE",
       title: "EasyStudy supports fair discovery and handover, not official seat reservation.",
       kind: "scope",
-      leftTitle: "In scope for midterm",
+      leftTitle: "In scope for interim",
       left: [
         "Search and filter public study rooms",
         "Favourite study rooms and check occupancy reports",
@@ -130,7 +135,7 @@ const deck = {
       kicker: "HANDOVER UPDATE",
       title: "The handover flow now needs evidence from both sides.",
       kind: "diagramFocus",
-      image: ASSETS.dfdLevel1,
+      image: ASSETS.dfdLevel1Handover,
       body: [
         "The owner confirms leaving the seat.",
         "The queue student confirms arrival.",
@@ -201,16 +206,49 @@ const deck = {
     },
     {
       kicker: "PROBLEM ANALYSIS",
-      title: "The report diagrams now match the implemented handover workflow.",
-      kind: "diagramGrid",
+      title: "Context and Level 0 DFDs frame the system process flow.",
+      kind: "dfdOverview",
       images: [
-        [ASSETS.erd, "ERD: data model"],
         [ASSETS.dfdContext, "DFD Context"],
         [ASSETS.dfdLevel0, "DFD Level 0"],
       ],
       body: [
-        "The ERD separates users, study rooms, seat sessions, releases, queue entries, handovers, notifications and reports.",
-        "The VP DFDs now show Firebase Auth, room data, release/queue records, handover records and notifications.",
+        "Context DFD shows EasyStudy's external actors and system boundary.",
+        "Level 0 DFD breaks the system into the main process groups.",
+        "The ERD opens on the next slide at full size.",
+      ],
+    },
+    {
+      kicker: "ENTITY RELATIONSHIP DIAGRAM",
+      title: "Full-size ERD for the current EasyStudy data model.",
+      kind: "erdFull",
+      image: ASSETS.erd,
+    },
+    {
+      kicker: "LEVEL 1 DFD COVERAGE",
+      title: "Authentication and search are decomposed as Level 1 workflows.",
+      kind: "level1Pair",
+      images: [
+        [ASSETS.dfdLevel1Auth, "Authentication"],
+        [ASSETS.dfdLevel1Search, "Search rooms"],
+      ],
+    },
+    {
+      kicker: "LEVEL 1 DFD COVERAGE",
+      title: "Seat registration and release queue are shown at readable size.",
+      kind: "level1Pair",
+      images: [
+        [ASSETS.dfdLevel1Seat, "Seat registration"],
+        [ASSETS.dfdLevel1Release, "Release queue"],
+      ],
+    },
+    {
+      kicker: "LEVEL 1 DFD COVERAGE",
+      title: "Handover and availability reports complete the Level 1 set.",
+      kind: "level1Pair",
+      images: [
+        [ASSETS.dfdLevel1Handover, "Handover"],
+        [ASSETS.dfdLevel1Availability, "Availability report"],
       ],
     },
     {
@@ -222,7 +260,7 @@ const deck = {
         "The formal design is Firebase Auth with Google Sign-In on Android.",
         "Real proof needs Firebase project configuration, OAuth client, package name and SHA fingerprints.",
         "This should be verified with a development or production Android build.",
-        "For the midterm, the deck reports this as a native-build boundary instead of listing it as completed proof.",
+        "For the interim report, the deck reports this as a native-build boundary instead of listing it as completed proof.",
       ],
     },
     {
@@ -266,7 +304,7 @@ const deck = {
       kind: "timeline",
       rows: [
         ["Done", "Current app workflow, UI update, English screenshots, ERD and VP DFDs"],
-        ["Now", "Midterm report and presentation package"],
+        ["Now", "Interim report and presentation package"],
         ["Next", "Android development build for real Firebase Google Sign-In"],
         ["Next", "Supported-device test for Android local verifier"],
         ["Final", "UAT with two accounts, final screenshots, final report and presentation"],
@@ -278,7 +316,7 @@ const deck = {
       kind: "close",
       body: [
         "The app now demonstrates the core study-room discovery and handover workflow.",
-        "The report has current diagrams, English screenshots, requirements, design, evaluation and project plan.",
+        "The interim report has current diagrams, English screenshots, requirements, design, evaluation and project plan.",
         "The remaining work is clear: native Firebase proof, Android verifier proof, UAT and final documentation.",
       ],
       image: ASSETS.logo,
@@ -303,8 +341,27 @@ const MUTED = '#526170';
 const GOLD = '#F2C46D';
 const GREEN = '#E3F4EE';
 const PALE_BLUE = '#E6F0FF';
+const FONT_SCALE = 1.10;
 
 const item = ${data};
+
+function withScaledText(ctx) {
+  return new Proxy(ctx, {
+    get(target, prop, receiver) {
+      if (prop === 'addText') {
+        return (slide, options) => {
+          const fontSize =
+            typeof options.fontSize === 'number'
+              ? Math.round(options.fontSize * FONT_SCALE * 10) / 10
+              : options.fontSize;
+          return target.addText(slide, { ...options, fontSize });
+        };
+      }
+      const value = Reflect.get(target, prop, receiver);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+}
 
 function addBase(slide, ctx) {
   ctx.addShape(slide, { x: 0, y: 0, w: ctx.W, h: ctx.H, fill: MIST, line: ctx.line('#00000000', 0) });
@@ -442,10 +499,68 @@ function addTimeline(slide, ctx) {
   });
 }
 
+async function addErdFocus(slide, ctx) {
+  await addImageFrame(slide, ctx, item.images[0][0], 68, 178, 745, 420, item.images[0][1]);
+  await addImageFrame(slide, ctx, item.images[1][0], 860, 178, 290, 154, item.images[1][1]);
+  await addImageFrame(slide, ctx, item.images[2][0], 860, 354, 290, 154, item.images[2][1]);
+  addPanel(slide, ctx, 860, 530, 290, 72, WHITE, LINE);
+  addBullets(slide, ctx, item.body, 884, 546, 230, 28, 13);
+}
+
+async function addDfdOverview(slide, ctx) {
+  await addImageFrame(slide, ctx, item.images[0][0], 72, 178, 500, 314, item.images[0][1]);
+  await addImageFrame(slide, ctx, item.images[1][0], 648, 178, 500, 314, item.images[1][1]);
+  addPanel(slide, ctx, 120, 526, 980, 78, WHITE, LINE);
+  addBullets(slide, ctx, item.body, 154, 544, 880, 24, 14);
+}
+
+async function addErdFull(slide, ctx) {
+  ctx.addText(slide, { x: 52, y: 30, w: 350, h: 24, text: item.kicker, fontSize: 13, color: TEAL, bold: true, allCaps: true });
+  ctx.addText(slide, { x: 52, y: 54, w: 760, h: 34, text: item.title, fontSize: 26, color: BLUE, bold: true, typeface: ctx.fonts.title });
+  ctx.addText(slide, { x: 1050, y: 56, w: 160, h: 22, text: '${n}/${total}', fontSize: 11, color: MUTED, align: 'right' });
+  await ctx.addImage(slide, { path: item.image, x: 70, y: 96, w: 1090, h: 613, fit: 'contain', alt: 'EasyStudy ERD full-size view' });
+}
+
+async function addLevel1Grid(slide, ctx) {
+  for (let i = 0; i < item.images.length; i += 1) {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const x = 70 + col * 380;
+    const y = 178 + row * 226;
+    await addImageFrame(slide, ctx, item.images[i][0], x, y, 330, 182, item.images[i][1]);
+  }
+  ctx.addText(slide, {
+    x: 88,
+    y: 608,
+    w: 1040,
+    h: 24,
+    text: 'These VP exports are the same Level 1 workflow figures inserted into the interim report.',
+    fontSize: 15,
+    color: MUTED,
+    align: 'center',
+  });
+}
+
+async function addLevel1Pair(slide, ctx) {
+  await addImageFrame(slide, ctx, item.images[0][0], 62, 190, 555, 380, item.images[0][1]);
+  await addImageFrame(slide, ctx, item.images[1][0], 650, 190, 555, 380, item.images[1][1]);
+  ctx.addText(slide, {
+    x: 100,
+    y: 604,
+    w: 1080,
+    h: 24,
+    text: 'These VP exports are inserted into the interim report and shown larger here for presentation readability.',
+    fontSize: 15,
+    color: MUTED,
+    align: 'center',
+  });
+}
+
 export async function slide${n}(presentation, ctx) {
+  ctx = withScaledText(ctx);
   const slide = presentation.slides.add();
   addBase(slide, ctx);
-  if (item.kind !== 'cover') addHeader(slide, ctx, item.title, item.kicker);
+  if (item.kind !== 'cover' && item.kind !== 'erdFull') addHeader(slide, ctx, item.title, item.kicker);
 
   if (item.kind === 'cover') {
     ctx.addText(slide, { x: 68, y: 52, w: 520, h: 26, text: item.kicker, fontSize: 16, color: TEAL, bold: true });
@@ -485,11 +600,21 @@ export async function slide${n}(presentation, ctx) {
     await addImageFrame(slide, ctx, item.image, 820, 168, 260, 430, 'Release queue screen');
   } else if (item.kind === 'architecture') {
     addArchitecture(slide, ctx);
+  } else if (item.kind === 'dfdOverview') {
+    await addDfdOverview(slide, ctx);
+  } else if (item.kind === 'erdFull') {
+    await addErdFull(slide, ctx);
+  } else if (item.kind === 'erdFocus') {
+    await addErdFocus(slide, ctx);
   } else if (item.kind === 'diagramGrid') {
     await addImageFrame(slide, ctx, item.images[0][0], 68, 190, 340, 255, item.images[0][1]);
     await addImageFrame(slide, ctx, item.images[1][0], 442, 190, 340, 255, item.images[1][1]);
     await addImageFrame(slide, ctx, item.images[2][0], 816, 190, 340, 255, item.images[2][1]);
     addBullets(slide, ctx, item.body, 120, 500, 940, 38, 17);
+  } else if (item.kind === 'level1Grid') {
+    await addLevel1Grid(slide, ctx);
+  } else if (item.kind === 'level1Pair') {
+    await addLevel1Pair(slide, ctx);
   } else if (item.kind === 'boundary') {
     addPanel(slide, ctx, 90, 222, 330, 250, '#FFF9E8', GOLD);
     ctx.addText(slide, { x: 132, y: 286, w: 245, h: 44, text: item.label, fontSize: 32, color: '#9A5B00', bold: true, align: 'center' });
@@ -519,7 +644,7 @@ export async function slide${n}(presentation, ctx) {
     ctx.addText(slide, { x: 815, y: 500, w: 320, h: 36, text: 'Q&A', fontSize: 34, color: BLUE, bold: true, align: 'center' });
   }
 
-  addFooter(slide, ctx);
+  if (item.kind !== 'erdFull') addFooter(slide, ctx);
   return slide;
 }
 `;
@@ -548,10 +673,15 @@ function writePlanFiles() {
     `- ERD: ${ASSETS.erd}`,
     `- VP context DFD: ${ASSETS.dfdContext}`,
     `- VP Level 0 DFD: ${ASSETS.dfdLevel0}`,
-    `- VP Level 1 handover DFD: ${ASSETS.dfdLevel1}`,
+    `- VP Level 1 authentication DFD: ${ASSETS.dfdLevel1Auth}`,
+    `- VP Level 1 study-room search DFD: ${ASSETS.dfdLevel1Search}`,
+    `- VP Level 1 seat registration DFD: ${ASSETS.dfdLevel1Seat}`,
+    `- VP Level 1 release and queue DFD: ${ASSETS.dfdLevel1Release}`,
+    `- VP Level 1 handover DFD: ${ASSETS.dfdLevel1Handover}`,
+    `- VP Level 1 availability report DFD: ${ASSETS.dfdLevel1Availability}`,
   ].join("\n");
   const claimSpine = [
-    "Thesis: EasyStudy has moved from an initial study-room concept into a demonstrable midterm prototype with clearer boundaries.",
+    "Thesis: EasyStudy has moved from an initial study-room concept into a demonstrable interim prototype with clearer boundaries.",
     "Audience: VTC coursework assessors and classmates.",
     "Arc: recap problem -> show what changed -> reserve demo -> explain architecture and evidence -> evaluate limits -> next plan.",
     "",
