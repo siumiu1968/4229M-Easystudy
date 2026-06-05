@@ -24,20 +24,20 @@ GROUP = [
 
 
 FEATURES = [
-    ("Expo Go demo path", "Complete", "npm run android launches Expo Go on Metro 8082; Android emulator uses 10.0.2.2:8016."),
-    ("Local/demo login", "Complete", "Expo Go button uses local login so the main workflow is not blocked by native Google modules."),
-    ("Demo seed", "Complete", "One-tap endpoint creates seat owner, queue student, releasing seat, queue state, and notifications."),
-    ("Room discovery", "Complete", "Search, district/region filtering, sorting, favorite rooms, and live occupancy summary."),
-    ("Seat registration", "Complete", "Seat map, selected seat, student verification waiver, and photo verification fallback."),
-    ("Release and queue", "Complete", "Seat owner releases a seat; queue student joins, accepts, and confirms handover."),
-    ("Screenshot-ready demo helper", "Complete", "POST /api/admin/demo-complete lets one emulator capture a completed handover profile without switching accounts."),
-    ("Handover records", "Complete", "Profiles show completed handover records, successful claims, and shared-seat counts."),
-    ("Availability report", "Complete", "Users can report low/medium/high occupancy and room cards reflect live report data."),
-    ("Notifications", "Complete", "Release, queue, promotion, expiry, and handover notifications are modeled in the API."),
-    ("Firebase Google Sign-In", "Configured boundary", "Firebase Auth flow is implemented, but real sign-in needs native build, OAuth client, SHA fingerprints, and a real Google account."),
+    ("Expo Go demo path", "Verified", "npm run android launches Expo Go on Metro 8082; Android emulator uses 10.0.2.2:8016."),
+    ("Local/demo login", "Verified", "Expo Go button uses local login so the main workflow is not blocked by native Google modules."),
+    ("Demo seed", "Verified", "One-tap endpoint creates seat owner, queue student, releasing seat, queue state, and notifications."),
+    ("Room discovery", "Implemented", "Search, district/region filtering, sorting, favorite rooms, and live occupancy summary."),
+    ("Seat registration", "Implemented", "Seat map, selected seat, student verification waiver, and photo verification fallback."),
+    ("Release and queue", "Implemented", "Seat owner releases a seat; queue student joins, accepts, and confirms handover."),
+    ("Screenshot-ready demo helper", "Implemented", "POST /api/admin/demo-complete lets one emulator capture a completed handover profile without switching accounts."),
+    ("Handover records", "Implemented", "Profiles show completed handover records, successful claims, and shared-seat counts."),
+    ("Availability report", "Implemented", "Users can report low/medium/high occupancy and room cards reflect live report data."),
+    ("Notifications", "Implemented", "Release, queue, promotion, expiry, and handover notifications are modeled in the API."),
+    ("Firebase Google Sign-In", "In progress", "Firebase Auth flow is implemented, but real sign-in still needs native build, OAuth client, SHA fingerprints, and a real Google account."),
     ("On-device AI verifier", "Prototype boundary", "Android AICore/Gemma-style verifier contract exists behind a feature flag; Expo Go returns unsupported and uses backend demo fallback."),
-    ("Figma/UI handoff", "Complete fallback", "Figma MCP quota was blocked, so SVG import board, PNG preview, brand tokens, and design brief are provided."),
-    ("Submission verification", "Complete", "./scripts/verify-demo.sh checks 4 backend flow tests, TypeScript, design tokens, and Figma preview asset."),
+    ("Figma/UI handoff", "Fallback ready", "Figma MCP quota was blocked, so SVG import board, PNG preview, brand tokens, and design brief are provided."),
+    ("Submission verification", "Checkpoint ready", "./scripts/verify-demo.sh checks 4 backend flow tests, TypeScript, design tokens, and Figma preview asset."),
 ]
 
 
@@ -48,19 +48,34 @@ COURSE_MAPPING = [
 ]
 
 
+REPORT_TOC = [
+    "Group 1 Members",
+    "Executive Summary",
+    "Project Scope At Midterm",
+    "Problem And Objectives",
+    "Implementation Progress Matrix",
+    "System Design",
+    "Course Content Mapping",
+    "Testing And Evidence So Far",
+    "Risks And Remaining Work",
+    "Next Milestones",
+    "Conclusion",
+]
+
+
 SLIDE_SCRIPT = [
-    ("1. Title", "Good morning. We are Group 1, and our project is EasyStudy, a mobile prototype for public library study-room seat discovery and seat handover."),
-    ("2. Problem", "The problem is that students waste time walking to study rooms without knowing whether seats are available, and when someone leaves, there is no fair handover process."),
-    ("3. Solution", "EasyStudy combines room discovery, private seat registration, release queues, handover confirmation, and availability reports into one mobile workflow."),
-    ("4. User Journey", "The demo journey starts from Expo Go login, then room search, seat registration, release, queue acceptance, handover confirmation, and profile evidence."),
-    ("5. System Architecture", "The mobile app talks to the FastAPI backend through the emulator route 10.0.2.2. The backend stores local JSON for demo and can switch to Firebase when credentials are configured."),
-    ("6. Feature Completion", "For the classroom demo, the core product flow is complete: demo seed, room discovery, release queue, handover, profile, reports, and notifications."),
-    ("7. Firebase Boundary", "Google Sign-In is implemented through Firebase Auth, but Expo Go cannot prove it because the native Google Sign-In module requires a development or production build."),
-    ("8. AI Verification Boundary", "The local AI verifier is designed as a safe contract. Android can use AICore or Gemma-style local verification in a native build; Expo Go returns unsupported and falls back to backend demo verification."),
-    ("9. UI/UX Design", "We redesigned the logo and light-mode UI with a modern blue-teal system, clear status colors, Figma-importable assets, and a readable mobile workflow."),
-("10. Testing Evidence", "The verification script runs four backend tests, TypeScript checks, design token validation, and preview asset checks. The emulator screenshots now show translated queue status and a completed profile result."),
-    ("11. Course Mapping", "The project combines 4229M planning and AI boundaries, 4231 mobile backend and Firebase work, and 4213 UI/UX prototype and usability evidence."),
-    ("12. Close", "In conclusion, EasyStudy is ready for Expo Go demonstration and Figma/report presentation. Native Firebase and device AI remain honest future work, not overclaimed demo results."),
+    ("1. 開場", "大家好，我哋係第一組。今日介紹嘅 project 叫 EasyStudy，係一個幫學生搵公共圖書館自修室座位、排隊同交接座位嘅手機 prototype。"),
+    ("2. 問題背景", "我哋想解決嘅問題係：學生去自修室之前通常唔知道現場仲有冇位，可能白行一趟；而有人準備離開時，座位交接又主要靠口頭或即場碰運氣，唔夠公平亦難以驗證。"),
+    ("3. 解決方案", "EasyStudy 將自修室搜尋、座位登記、釋出座位、輪候、交接確認、現場佔用率回報同通知整合成一個 mobile workflow，令學生可以更有秩序咁搵位同交接。"),
+    ("4. 使用流程", "Demo 流程會由 Expo Go 本地登入開始，然後載入 demo seed、搜尋自修室、查看釋出座位、接受輪候、完成交接，最後在個人頁看到新座位同已完成嘅交接紀錄。"),
+    ("5. 系統架構", "系統分成 mobile app、FastAPI backend、storage 同 native integration 幾個部分。Android emulator 透過 10.0.2.2:8016 連到 Mac 上嘅 backend；課堂 demo 用 local JSON 儲存狀態，而 Firebase/Firestore 係可配置嘅部署邊界。"),
+    ("6. 功能完成度", "現時 Expo Go demo 可以展示核心功能：demo seed、房間搜尋、篩選排序、座位登記、釋出與輪候、接受座位、完成交接、profile record、通知同現場回報。為咗避免截圖停留在半成品狀態，我哋亦加入咗 Demo 截圖助手去完成一部 emulator 嘅交接證據。"),
+    ("7. Firebase 登入邊界", "Google 登入係按 Firebase Auth flow 設計：mobile 取得 Google credential，再換 Firebase ID token，最後交俾 backend 驗證。不過 Expo Go 不能載入 native Google Sign-In module，所以課堂 demo 用本地登入；真正 Google 登入要用 development build 或 production build 再驗證。"),
+    ("8. 本地 AI 驗證邊界", "本地 AI 驗證用 feature flag 控制。Android native build 可以接 AICore 或 Gemma-style verifier；Expo Go、iOS 或未支援嘅裝置會回傳 unsupported，然後用 backend demo verification fallback。這樣可以做到 rollback-safe，不會因為 native module 問題令主流程壞掉。"),
+    ("9. UI / UX 設計", "UI 方面我哋重新設計咗 logo，同時改善 light mode 配色，用 library blue、teal accent 同清楚嘅 status colour。Figma MCP quota 有限制，所以我哋提供 SVG import board、PNG preview、brand tokens 同 design brief 作為可回檔嘅 Figma handoff。"),
+    ("10. 測試與證據", "測試方面，verify-demo.sh 會跑四個 backend flow tests、mobile TypeScript check、design token JSON check 同 Figma preview asset check。Android emulator 亦已實測 release queue 同 completed profile 截圖，證明交接結果不是 pending 或半成品。"),
+    ("11. 課程對應", "呢個 project 對應三科內容：4229M 主要係 SDLC、系統邊界、測試同 AI verifier limitation；4231 主要係 mobile app、backend API、Firebase Auth 同資料驗證；4213 主要係 UX/UI flow、prototype、visual system 同 usability evidence。"),
+    ("12. 總結", "總括而言，EasyStudy 已經可以用 Expo Go 做中期 presentation demo，亦有 midterm report、PPT、中文講稿、peer review draft 同 evidence package。未來工作會集中在 real Firebase Google Sign-In、native Android AICore/Gemma 測試，以及 iOS verifier 方案。"),
 ]
 
 
@@ -140,6 +155,12 @@ def add_bullets(doc: Document, items: list[str]) -> None:
         set_run(p.add_run(item), size=10.2)
 
 
+def add_numbered(doc: Document, items: list[str]) -> None:
+    for item in items:
+        p = doc.add_paragraph(style="List Number")
+        set_run(p.add_run(item), size=10.2)
+
+
 def save_markdown(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content.strip() + "\n", encoding="utf-8")
@@ -149,8 +170,13 @@ def build_report_md() -> str:
     feature_rows = "\n".join(f"| {a} | {b} | {c} |" for a, b, c in FEATURES)
     course_rows = "\n".join(f"| {a} | {b} | {c} |" for a, b, c in COURSE_MAPPING)
     members = "\n".join(f"| {a} | {b} | {c} |" for a, b, c in GROUP)
+    toc = "\n".join(f"{i}. {section}" for i, section in enumerate(REPORT_TOC, start=1))
     return f"""
-# EasyStudy Final Report
+# EasyStudy Midterm Report
+
+## Table of Contents
+
+{toc}
 
 ## Group 1 Members
 
@@ -160,7 +186,11 @@ def build_report_md() -> str:
 
 ## Executive Summary
 
-EasyStudy is a React Native Expo + FastAPI prototype for public library study-room seat discovery and responsible seat handover. The current submission focuses on an Expo Go classroom demo that can be repeated without depending on native Firebase or device AI availability. The app includes local/demo login, room discovery, seat registration, release queues, handover confirmation, availability reporting, notifications, profile evidence, a rollback-safe local AI verifier contract, and a Figma/UI handoff package.
+EasyStudy is a React Native Expo + FastAPI prototype for public library study-room seat discovery and responsible seat handover. This midterm report records the current checkpoint: the Expo Go demo path is working, the main seat-handover workflow is implemented, and the project now has repeatable backend/mobile/design verification evidence. Native Firebase Google Sign-In and on-device AI verification are documented as next-stage work instead of being overclaimed as fully proven features.
+
+## Project Scope At Midterm
+
+The midterm scope is to prove the product concept, core mobile workflow, backend API contract, UI direction, and rollback-safe technical boundaries. The project currently prioritizes a classroom-ready Expo Go demo because it can be repeated on the Android Studio emulator without requiring a custom native build or a real Google account during presentation.
 
 ## Problem And Objectives
 
@@ -174,7 +204,7 @@ Project objectives:
 - Prototype local AI verification without forcing unsupported devices to fail.
 - Produce UI/UX evidence, Figma handoff assets, and repeatable submission checks.
 
-## Feature Completion Matrix
+## Implementation Progress Matrix
 
 | Feature / optimization | Status | Evidence |
 | --- | --- | --- |
@@ -195,44 +225,52 @@ The system has four boundaries:
 | --- | --- | --- |
 {course_rows}
 
-## Testing And Evidence
+## Testing And Evidence So Far
 
-The project now includes `./scripts/verify-demo.sh`, which runs:
+The project currently includes `./scripts/verify-demo.sh`, which runs:
 
 - backend demo-flow tests using FastAPI TestClient;
 - mobile TypeScript compilation;
 - design token JSON validation;
 - Figma preview asset existence check.
 
-The evidence checklist in `docs/submission-evidence-checklist.md` also defines the screenshot order and final zip rules, following the same approach used in previous lab submissions: live proof first, package second. Two current emulator screenshots are kept under `docs/screenshots/`: the release queue screen and the completed profile result.
+The evidence checklist in `docs/submission-evidence-checklist.md` also defines the screenshot order and zip rules, following the same approach used in previous lab submissions: live proof first, package second. Two current emulator screenshots are kept under `docs/screenshots/`: the release queue screen and the completed profile result.
 
-## Limitations And Future Work
+## Risks And Remaining Work
 
 - Expo Go proves the main product workflow, but it does not prove real Firebase Google Sign-In.
 - Real Google Sign-In requires native build, configured OAuth client ID, Android package `com.easystudy.app`, SHA-1/SHA-256 fingerprints, and a real Google account.
 - Android on-device AI verification is a prototype contract. iOS currently returns `unsupported` and uses backend fallback.
 - Figma MCP was blocked by Education plan limits, so the project provides an importable SVG board, PNG preview, design brief, and brand tokens as a rollback-safe handoff.
 
+## Next Milestones
+
+- Build a development or production Android build to test real Firebase Google Sign-In.
+- Confirm Firebase project settings, OAuth client IDs, and SHA fingerprints with the project owner account.
+- Expand the UI handoff into a real editable Figma file if Figma MCP or manual import becomes available.
+- Decide whether the later submission should keep Expo Go as the main demo path or include a native Android build as additional evidence.
+- Refine report screenshots and presentation flow after the software demo is frozen.
+
 ## Conclusion
 
-EasyStudy is ready for an Expo Go classroom demo and project presentation. The product flow is complete enough to show the core user journey and backend interaction, while the report and evidence package clearly separate proven demo functionality from native-build future work.
+At midterm, EasyStudy has moved from concept into a working Expo Go prototype with backend evidence, UI handoff assets, and a clear technical roadmap. The next phase should focus on native Firebase verification, optional Android AI verification, screenshot polish, and presentation refinement.
 """
 
 
 def build_script_md() -> str:
     rows = "\n".join(f"## {title}\n\n{script}" for title, script in SLIDE_SCRIPT)
     return f"""
-# EasyStudy Presentation Script
+# EasyStudy 中文 Present 講稿
 
-Use this as the speaking script for the final presentation. The full deck is `deliverables/EasyStudy_Group1_Presentation.pptx`.
+以下講稿配合 `deliverables/EasyStudy_Group1_Presentation.pptx` 使用，可按每張 slide 30 至 40 秒左右分配。
 
 {rows}
 
-## Timing Guide
+## 時間分配建議
 
-- Target length: 6 to 8 minutes.
-- Suggested split: around 30 to 40 seconds per slide.
-- If time is short, skip slide 7 details and keep the Firebase boundary to one sentence.
+- 目標長度：6 至 8 分鐘。
+- 建議每張 slide 約 30 至 40 秒。
+- 如果時間不足，可以縮短第 7、8 張關於 Firebase / AI 邊界的技術細節。
 """
 
 
@@ -250,7 +288,7 @@ This is a draft peer review for Group 1. Edit the ratings if the real classroom 
 
 ## Contribution Summary
 
-{name} contributed to {role}. Their work supported the final Expo Go demo, report evidence, and presentation package.
+{name} contributed to {role}. Their work supported the current Expo Go demo, report evidence, and presentation package.
 
 ## Suggested Scores
 
@@ -258,24 +296,28 @@ This is a draft peer review for Group 1. Edit the ratings if the real classroom 
 | --- | --- | --- |
 | Attendance and communication | 4/5 | Participated in project coordination and follow-up. |
 | Technical / design contribution | 4/5 | Helped complete the assigned area and integrate with the project flow. |
-| Documentation and evidence | 4/5 | Supported final report, testing, or demo evidence preparation. |
+| Documentation and evidence | 4/5 | Supported midterm report, testing, or demo evidence preparation. |
 | Teamwork and reliability | 4/5 | Contributed to a shared deliverable and responded to project needs. |
-| Overall contribution | 4/5 | Solid contribution; final wording should be adjusted by the team if needed. |
+| Overall contribution | 4/5 | Solid contribution; actual wording should be adjusted by the team if needed. |
 
 ## Written Comment
 
-{name} made a meaningful contribution to the EasyStudy group project. The work helped connect the mobile app, backend workflow, UI/UX evidence, and final presentation materials. The member showed teamwork by supporting the group objective and helping prepare a project that can be demonstrated through Expo Go and explained honestly in the report.
+{name} made a meaningful contribution to the EasyStudy group project. The work helped connect the mobile app, backend workflow, UI/UX evidence, and presentation materials. The member showed teamwork by supporting the group objective and helping prepare a project that can be demonstrated through Expo Go and explained honestly in the midterm report.
 """
 
 
 def build_report_docx(path: Path) -> None:
     doc = Document()
     style_doc(doc)
-    add_title(doc, "EasyStudy Final Report", "Group 1 | 4229M + 4231 + 4213 project")
+    add_title(doc, "EasyStudy Midterm Report", "Group 1 | Midterm checkpoint | 4229M + 4231 + 4213 project")
+    doc.add_heading("Table of Contents", level=1)
+    add_numbered(doc, REPORT_TOC)
     doc.add_heading("Group Members", level=1)
     add_table(doc, ["English name", "Chinese name", "Main contribution draft"], GROUP, [1.6, 1.2, 4.4])
     doc.add_heading("Executive Summary", level=1)
-    doc.add_paragraph("EasyStudy is a React Native Expo + FastAPI prototype for public library study-room seat discovery and responsible seat handover. The current submission focuses on an Expo Go classroom demo that can be repeated without depending on native Firebase or device AI availability.")
+    doc.add_paragraph("EasyStudy is a React Native Expo + FastAPI prototype for public library study-room seat discovery and responsible seat handover. This midterm report records the current checkpoint: the Expo Go demo path is working, the main seat-handover workflow is implemented, and the project now has repeatable backend/mobile/design verification evidence. Native Firebase Google Sign-In and on-device AI verification are documented as next-stage work instead of being overclaimed as fully proven features.")
+    doc.add_heading("Project Scope At Midterm", level=1)
+    doc.add_paragraph("The midterm scope is to prove the product concept, core mobile workflow, backend API contract, UI direction, and rollback-safe technical boundaries. The project currently prioritizes a classroom-ready Expo Go demo because it can be repeated on the Android Studio emulator without requiring a custom native build or a real Google account during presentation.")
     doc.add_heading("Problem And Objectives", level=1)
     add_bullets(doc, [
         "Build a mobile-first study-room workflow that runs in Expo Go.",
@@ -284,7 +326,7 @@ def build_report_docx(path: Path) -> None:
         "Prototype local AI verification without forcing unsupported devices to fail.",
         "Produce UI/UX evidence, Figma handoff assets, and repeatable submission checks.",
     ])
-    doc.add_heading("Feature Completion Matrix", level=1)
+    doc.add_heading("Implementation Progress Matrix", level=1)
     add_table(doc, ["Feature / optimization", "Status", "Evidence"], FEATURES, [1.8, 1.1, 4.4])
     doc.add_section(WD_SECTION.NEW_PAGE)
     doc.add_heading("System Design", level=1)
@@ -296,33 +338,41 @@ def build_report_docx(path: Path) -> None:
     ])
     doc.add_heading("Course Content Mapping", level=1)
     add_table(doc, ["Course", "Applied classroom concepts", "Evidence in project"], COURSE_MAPPING, [0.8, 2.6, 3.8])
-    doc.add_heading("Testing And Evidence", level=1)
+    doc.add_heading("Testing And Evidence So Far", level=1)
     add_bullets(doc, [
         "`./scripts/verify-demo.sh` runs backend demo-flow tests, mobile TypeScript, design token validation, and preview-asset checks.",
-        "`docs/submission-evidence-checklist.md` defines screenshot order and final zip rules.",
+        "`docs/submission-evidence-checklist.md` defines screenshot order and zip rules.",
         "`scripts/package-submission.sh` packages tracked files only and excludes secrets, dependency folders, local data, and generated caches.",
     ])
-    doc.add_heading("Limitations And Future Work", level=1)
+    doc.add_heading("Risks And Remaining Work", level=1)
     add_bullets(doc, [
         "Expo Go proves the product workflow but not real Firebase Google Sign-In.",
         "Real Google Sign-In needs native build, OAuth client ID, Android SHA fingerprints, and a real Google account.",
         "Android on-device AI verification is a feature-flagged prototype; iOS currently uses unsupported/fallback behavior.",
         "Figma MCP was blocked, so the fallback handoff is SVG + PNG + brand tokens + design brief.",
     ])
+    doc.add_heading("Next Milestones", level=1)
+    add_bullets(doc, [
+        "Build a development or production Android build to test real Firebase Google Sign-In.",
+        "Confirm Firebase project settings, OAuth client IDs, and SHA fingerprints with the project owner account.",
+        "Expand the UI handoff into a real editable Figma file if Figma MCP or manual import becomes available.",
+        "Decide whether the later submission should keep Expo Go as the main demo path or include a native Android build as additional evidence.",
+        "Refine report screenshots and presentation flow after the software demo is frozen.",
+    ])
     doc.add_heading("Conclusion", level=1)
-    doc.add_paragraph("EasyStudy is ready for an Expo Go classroom demo and final project presentation. The report clearly separates proven demo functionality from native-build future work.")
+    doc.add_paragraph("At midterm, EasyStudy has moved from concept into a working Expo Go prototype with backend evidence, UI handoff assets, and a clear technical roadmap. The next phase should focus on native Firebase verification, optional Android AI verification, screenshot polish, and presentation refinement.")
     doc.save(path)
 
 
 def build_script_docx(path: Path) -> None:
     doc = Document()
     style_doc(doc)
-    add_title(doc, "EasyStudy Presentation Script", "Speaker notes for Group 1 final presentation")
+    add_title(doc, "EasyStudy 中文 Present 講稿", "第一組 midterm presentation speaker notes")
     for title, script in SLIDE_SCRIPT:
         doc.add_heading(title, level=1)
         doc.add_paragraph(script)
-    doc.add_heading("Timing Guide", level=1)
-    add_bullets(doc, ["Target length: 6 to 8 minutes.", "Suggested split: around 30 to 40 seconds per slide.", "If time is short, shorten the Firebase and AI boundary slides."])
+    doc.add_heading("時間分配建議", level=1)
+    add_bullets(doc, ["目標長度：6 至 8 分鐘。", "建議每張 slide 約 30 至 40 秒。", "如果時間不足，可以縮短第 7、8 張關於 Firebase / AI 邊界的技術細節。"])
     doc.save(path)
 
 
@@ -333,7 +383,7 @@ def build_peer_docx(path: Path, name: str, zh: str, role: str) -> None:
     doc.add_heading("Reviewee", level=1)
     add_bullets(doc, [f"Name: {name} / {zh}", "Project: EasyStudy", "Group: 1"])
     doc.add_heading("Contribution Summary", level=1)
-    doc.add_paragraph(f"{name} contributed to {role}. Their work supported the final Expo Go demo, report evidence, and presentation package.")
+    doc.add_paragraph(f"{name} contributed to {role}. Their work supported the current Expo Go demo, report evidence, and presentation package.")
     doc.add_heading("Suggested Scores", level=1)
     add_table(
         doc,
@@ -341,26 +391,28 @@ def build_peer_docx(path: Path, name: str, zh: str, role: str) -> None:
         [
             ("Attendance and communication", "4/5", "Participated in project coordination and follow-up."),
             ("Technical / design contribution", "4/5", "Helped complete the assigned area and integrate with the project flow."),
-            ("Documentation and evidence", "4/5", "Supported final report, testing, or demo evidence preparation."),
+            ("Documentation and evidence", "4/5", "Supported midterm report, testing, or demo evidence preparation."),
             ("Teamwork and reliability", "4/5", "Contributed to a shared deliverable and responded to project needs."),
-            ("Overall contribution", "4/5", "Solid contribution; final wording should be adjusted by the team if needed."),
+            ("Overall contribution", "4/5", "Solid contribution; actual wording should be adjusted by the team if needed."),
         ],
         [2.0, 0.8, 4.5],
     )
     doc.add_heading("Written Comment", level=1)
-    doc.add_paragraph(f"{name} made a meaningful contribution to the EasyStudy group project. The work helped connect the mobile app, backend workflow, UI/UX evidence, and final presentation materials. The member showed teamwork by supporting the group objective and helping prepare a project that can be demonstrated through Expo Go and explained honestly in the report.")
+    doc.add_paragraph(f"{name} made a meaningful contribution to the EasyStudy group project. The work helped connect the mobile app, backend workflow, UI/UX evidence, and presentation materials. The member showed teamwork by supporting the group objective and helping prepare a project that can be demonstrated through Expo Go and explained honestly in the midterm report.")
     doc.save(path)
 
 
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     PEER_DIR.mkdir(parents=True, exist_ok=True)
-    save_markdown(OUT / "EasyStudy_Final_Report.md", build_report_md())
+    for stale in [OUT / "EasyStudy_Final_Report.md", OUT / "EasyStudy_Final_Report.docx"]:
+        stale.unlink(missing_ok=True)
+    save_markdown(OUT / "EasyStudy_Midterm_Report.md", build_report_md())
     save_markdown(OUT / "EasyStudy_Presentation_Script.md", build_script_md())
     for name, zh, role in GROUP:
         slug = name.lower().replace(" ", "_")
         save_markdown(PEER_DIR / f"Peer_Review_{slug}.md", build_peer_md(name, zh, role))
-    build_report_docx(OUT / "EasyStudy_Final_Report.docx")
+    build_report_docx(OUT / "EasyStudy_Midterm_Report.docx")
     build_script_docx(OUT / "EasyStudy_Presentation_Script.docx")
     for name, zh, role in GROUP:
         slug = name.lower().replace(" ", "_")

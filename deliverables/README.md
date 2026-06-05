@@ -4,7 +4,7 @@ This folder contains the editable submission materials for Group 1.
 
 ## Main files
 
-- `EasyStudy_Final_Report.docx` / `.md`: final project report draft.
+- `EasyStudy_Midterm_Report.docx` / `.md`: midterm project report with table of contents.
 - `EasyStudy_Group1_Presentation.pptx`: editable presentation deck.
 - `EasyStudy_Group1_Presentation_Contact_Sheet.png`: slide overview for quick visual review.
 - `EasyStudy_Presentation_Script.docx` / `.md`: presenter speaking script.
@@ -13,7 +13,7 @@ This folder contains the editable submission materials for Group 1.
 
 ## Notes before submission
 
-- Peer reviews are drafted from the current project contribution split. Each member should confirm their own final score and comments before uploading.
+- Peer reviews are drafted from the current project contribution split. Each member should confirm their own score and comments before uploading.
 - The report and slides intentionally separate Expo Go demo evidence from native-only Firebase Google Sign-In and Android local AI verification proof.
 - The latest screenshots were captured after the screenshot-ready demo flow was added, so the profile evidence shows completed handover status instead of a pending half-finished state.
 - Regenerate these files with:
