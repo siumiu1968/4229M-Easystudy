@@ -17,6 +17,7 @@ OUT = ROOT / "deliverables"
 PEER_DIR = OUT / "peer-reviews"
 DELIVERABLE_ASSETS = OUT / "assets"
 SCHOOL_LOGO = DELIVERABLE_ASSETS / "hkiit-logo.png"
+DIAGRAM_DIR = ROOT / "docs" / "diagrams"
 
 
 GROUP = [
@@ -61,14 +62,14 @@ COURSE_MAPPING = [
 
 
 REPORT_TOC = [
-    ("Title and Overview", 3),
-    ("Problem Statement", 5),
-    ("Objectives", 6),
-    ("Target Audience", 7),
-    ("Technical Approach", 8),
-    ("Implementation Progress", 9),
-    ("Testing and Evidence", 12),
-    ("Challenges and Next Steps", 14),
+    ("Abstract", 3),
+    ("Introduction", 4),
+    ("Requirements", 5),
+    ("Problem Analysis", 6),
+    ("Detailed Design", 10),
+    ("User Interface and Progress", 11),
+    ("Testing and Evidence", 14),
+    ("Critical Evaluation and Next Steps", 16),
 ]
 
 
@@ -207,6 +208,320 @@ def add_report_picture(doc: Document, image_path: Path, caption: str, width: flo
     set_run(cap.add_run(caption), size=10.5, color="5B6B82")
 
 
+def _diagram_font(size: int, bold: bool = False):
+    from PIL import ImageFont
+
+    candidates = [
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf" if bold else "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/System/Library/Fonts/Supplemental/Helvetica Bold.ttf" if bold else "/System/Library/Fonts/Supplemental/Helvetica.ttf",
+        "/Library/Fonts/Arial Bold.ttf" if bold else "/Library/Fonts/Arial.ttf",
+    ]
+    for candidate in candidates:
+        if Path(candidate).exists():
+            return ImageFont.truetype(candidate, size=size)
+    return ImageFont.load_default()
+
+
+def _wrap_text(draw, text: str, font, max_width: int) -> list[str]:
+    words = text.split()
+    lines: list[str] = []
+    current = ""
+    for word in words:
+        trial = word if not current else f"{current} {word}"
+        if draw.textbbox((0, 0), trial, font=font)[2] <= max_width:
+            current = trial
+        else:
+            if current:
+                lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    return lines
+
+
+def _center_text(draw, box: tuple[int, int, int, int], text: str, font, fill: str = "#14233B") -> None:
+    x1, y1, x2, y2 = box
+    lines = _wrap_text(draw, text, font, x2 - x1 - 24)
+    line_h = font.size + 5
+    y = y1 + ((y2 - y1) - line_h * len(lines)) / 2
+    for line in lines:
+        bbox = draw.textbbox((0, 0), line, font=font)
+        draw.text((x1 + ((x2 - x1) - (bbox[2] - bbox[0])) / 2, y), line, font=font, fill=fill)
+        y += line_h
+
+
+def _draw_box(draw, xy: tuple[int, int, int, int], title: str, body: list[str] | None = None, fill: str = "#FFFFFF", outline: str = "#94A3B8") -> None:
+    draw.rounded_rectangle(xy, radius=18, fill=fill, outline=outline, width=3)
+    x1, y1, x2, y2 = xy
+    title_font = _diagram_font(28, bold=True)
+    body_font = _diagram_font(20)
+    if body:
+        draw.text((x1 + 18, y1 + 16), title, font=title_font, fill="#064E8C")
+        y = y1 + 58
+        for item in body:
+            for line in _wrap_text(draw, item, body_font, x2 - x1 - 36):
+                draw.text((x1 + 18, y), line, font=body_font, fill="#14233B")
+                y += 28
+    else:
+        _center_text(draw, xy, title, title_font)
+
+
+def _draw_arrow(draw, start: tuple[int, int], end: tuple[int, int], label: str = "", color: str = "#0F766E") -> None:
+    import math
+
+    draw.line([start, end], fill=color, width=5)
+    angle = math.atan2(end[1] - start[1], end[0] - start[0])
+    size = 16
+    left = (end[0] - size * math.cos(angle - math.pi / 7), end[1] - size * math.sin(angle - math.pi / 7))
+    right = (end[0] - size * math.cos(angle + math.pi / 7), end[1] - size * math.sin(angle + math.pi / 7))
+    draw.polygon([end, left, right], fill=color)
+    if label:
+        font = _diagram_font(18)
+        mx = (start[0] + end[0]) / 2
+        my = (start[1] + end[1]) / 2
+        bbox = draw.textbbox((0, 0), label, font=font)
+        pad = 5
+        draw.rounded_rectangle((mx - (bbox[2] - bbox[0]) / 2 - pad, my - 18, mx + (bbox[2] - bbox[0]) / 2 + pad, my + 10), radius=8, fill="#F8FAFC")
+        draw.text((mx - (bbox[2] - bbox[0]) / 2, my - 16), label, font=font, fill="#334155")
+
+
+def _draw_dfd_process(draw, xy: tuple[int, int, int, int], number: str, label: str) -> None:
+    x1, y1, x2, y2 = xy
+    draw.rounded_rectangle(xy, radius=20, fill="#F8EFA1", outline="#111111", width=3)
+    header_h = 34
+    footer_h = 28
+    draw.rectangle((x1 + 3, y1 + header_h, x2 - 3, y2 - footer_h), fill="#FFFFFF")
+    draw.line((x1, y1 + header_h, x2, y1 + header_h), fill="#111111", width=3)
+    draw.line((x1, y2 - footer_h, x2, y2 - footer_h), fill="#111111", width=3)
+    draw.line((x1 + 46, y1, x1 + 46, y1 + header_h), fill="#111111", width=3)
+    num_font = _diagram_font(20)
+    text_font = _diagram_font(24)
+    draw.text((x1 + 12, y1 + 5), number, font=num_font, fill="#111111")
+    _center_text(draw, (x1 + 8, y1 + header_h, x2 - 8, y2 - footer_h), label, text_font, fill="#111111")
+
+
+def _draw_dfd_entity(draw, xy: tuple[int, int, int, int], label: str) -> None:
+    draw.rectangle(xy, fill="#F8EFA1", outline="#111111", width=3)
+    _center_text(draw, xy, label, _diagram_font(23), fill="#111111")
+
+
+def _draw_dfd_store(draw, xy: tuple[int, int, int, int], store_id: str, label: str) -> None:
+    x1, y1, x2, y2 = xy
+    id_w = 70
+    draw.rectangle((x1, y1, x1 + id_w, y2), fill="#D3D3D3", outline="#111111", width=3)
+    draw.rectangle((x1 + id_w, y1, x2, y2), fill="#F8EFA1", outline="#111111", width=3)
+    _center_text(draw, (x1, y1, x1 + id_w, y2), store_id, _diagram_font(23), fill="#111111")
+    _center_text(draw, (x1 + id_w, y1, x2, y2), label, _diagram_font(23), fill="#111111")
+
+
+def _draw_dfd_flow(draw, points: list[tuple[int, int]], label: str = "", label_at: float = 0.5) -> None:
+    import math
+
+    if len(points) < 2:
+        return
+    draw.line(points, fill="#111111", width=3, joint="curve")
+    start, end = points[-2], points[-1]
+    angle = math.atan2(end[1] - start[1], end[0] - start[0])
+    size = 18
+    left = (end[0] - size * math.cos(angle - math.pi / 7), end[1] - size * math.sin(angle - math.pi / 7))
+    right = (end[0] - size * math.cos(angle + math.pi / 7), end[1] - size * math.sin(angle + math.pi / 7))
+    draw.polygon([end, left, right], fill="#111111")
+    if not label:
+        return
+
+    lengths = []
+    total = 0.0
+    for a, b in zip(points, points[1:]):
+        seg = math.dist(a, b)
+        lengths.append(seg)
+        total += seg
+    target = max(0.0, min(1.0, label_at)) * total
+    walked = 0.0
+    lx, ly = points[0]
+    for (a, b), seg in zip(zip(points, points[1:]), lengths):
+        if walked + seg >= target:
+            ratio = 0 if seg == 0 else (target - walked) / seg
+            lx = a[0] + (b[0] - a[0]) * ratio
+            ly = a[1] + (b[1] - a[1]) * ratio
+            break
+        walked += seg
+    font = _diagram_font(18)
+    bbox = draw.textbbox((0, 0), label, font=font)
+    pad_x = 8
+    pad_y = 4
+    w = bbox[2] - bbox[0]
+    h = bbox[3] - bbox[1]
+    draw.rectangle((lx - w / 2 - pad_x, ly - h / 2 - pad_y, lx + w / 2 + pad_x, ly + h / 2 + pad_y), fill="#FFFFFF")
+    draw.text((lx - w / 2, ly - h / 2 - 1), label, font=font, fill="#111111")
+
+
+def ensure_report_diagrams() -> None:
+    from textwrap import dedent
+
+    from PIL import Image, ImageDraw
+
+    DIAGRAM_DIR.mkdir(parents=True, exist_ok=True)
+    sources = {
+        "erd.mmd": """
+            erDiagram
+              USER ||--o{ SEAT_SESSION : creates
+              USER ||--o{ QUEUE_ENTRY : joins
+              USER ||--o{ NOTIFICATION : receives
+              USER ||--o{ AVAILABILITY_REPORT : submits
+              ROOM ||--o{ SEAT : contains
+              SEAT ||--o{ SEAT_SESSION : has
+              SEAT_SESSION ||--|| RELEASE : opens
+              RELEASE ||--o{ QUEUE_ENTRY : manages
+              QUEUE_ENTRY ||--o| HANDOVER : confirms
+        """,
+        "dfd-context.mmd": """
+            flowchart LR
+              Student[Student User] --> System[EasyStudy System]
+              System --> Student
+              System <--> Auth[Firebase Auth]
+              System <--> Store[(Local JSON / Firestore)]
+              System <--> Library[Public Library Room Data]
+        """,
+        "dfd-level0.mmd": """
+            flowchart LR
+              Student[Student] --> P1[P1 Authentication]
+              Student --> P2[P2 Room Discovery]
+              Student --> P3[P3 Seat Registration and Report]
+              Student --> P4[P4 Release and Queue]
+              P4 --> P5[P5 Handover, Profile, Notification]
+              P1 <--> D1[(Users)]
+              P2 <--> D2[(Rooms and Seats)]
+              P3 <--> D3[(Seat Sessions and Reports)]
+              P4 <--> D4[(Releases and Queues)]
+              P5 <--> D5[(Handovers and Notifications)]
+        """,
+        "dfd-level1-handover.mmd": """
+            flowchart LR
+              Owner[Seat Owner] --> A[Register Current Seat]
+              A --> B[Release Seat]
+              Queue[Queue Student] --> C[Join / Accept Queue]
+              B --> D[Create Release Offer]
+              C --> E[Confirm Handover]
+              D --> E
+              E --> F[Update Profile Records]
+              E --> G[Send Notifications]
+        """,
+    }
+    for filename, source in sources.items():
+        (DIAGRAM_DIR / filename).write_text(dedent(source).strip() + "\n", encoding="utf-8")
+
+    w, h = 1600, 950
+    title_font = _diagram_font(34, bold=True)
+
+    img = Image.new("RGB", (w, h), "#F8FAFC")
+    draw = ImageDraw.Draw(img)
+    draw.text((60, 40), "EasyStudy Entity Relationship Diagram", font=title_font, fill="#064E8C")
+    boxes = {
+        "USER": (70, 135, 380, 285),
+        "ROOM": (640, 135, 950, 285),
+        "SEAT": (1210, 135, 1520, 285),
+        "SEAT_SESSION": (70, 410, 380, 590),
+        "RELEASE": (450, 410, 760, 590),
+        "QUEUE_ENTRY": (830, 410, 1140, 590),
+        "HANDOVER": (1210, 410, 1520, 590),
+        "NOTIFICATION": (260, 705, 570, 860),
+        "AVAILABILITY_REPORT": (930, 705, 1240, 860),
+    }
+    bodies = {
+        "USER": ["user_id, name, email", "trust_score, role"],
+        "ROOM": ["room_id, name, district", "occupancy, address"],
+        "SEAT": ["seat_id, room_id", "zone, label, status"],
+        "SEAT_SESSION": ["session_id, user_id", "seat_id, verification"],
+        "RELEASE": ["release_id, session_id", "status, expires_at"],
+        "QUEUE_ENTRY": ["queue_id, release_id", "user_id, position"],
+        "HANDOVER": ["handover_id, queue_id", "confirmed_at, result"],
+        "NOTIFICATION": ["notification_id, user_id", "type, read_state"],
+        "AVAILABILITY_REPORT": ["report_id, user_id", "room_id, level"],
+    }
+    for key, xy in boxes.items():
+        _draw_box(draw, xy, key, bodies[key], fill="#FFFFFF")
+    _draw_arrow(draw, (380, 210), (640, 210), "searches")
+    _draw_arrow(draw, (950, 210), (1210, 210), "contains")
+    _draw_arrow(draw, (225, 285), (225, 410), "creates")
+    _draw_arrow(draw, (380, 500), (450, 500), "opens")
+    _draw_arrow(draw, (760, 500), (830, 500), "queues")
+    _draw_arrow(draw, (1140, 500), (1210, 500), "confirms")
+    _draw_arrow(draw, (300, 590), (415, 705), "receives")
+    _draw_arrow(draw, (1100, 590), (1085, 705), "reports")
+    img.save(DIAGRAM_DIR / "erd.png")
+
+    img = Image.new("RGB", (w, h), "#F8FAFC")
+    draw = ImageDraw.Draw(img)
+    draw.text((60, 40), "DFD Context Diagram", font=title_font, fill="#064E8C")
+    _draw_box(draw, (625, 330, 975, 590), "EasyStudy System", fill="#E0F2FE", outline="#0EA5E9")
+    _draw_box(draw, (70, 350, 390, 560), "Student User")
+    _draw_box(draw, (1210, 145, 1530, 335), "Firebase Auth")
+    _draw_box(draw, (1210, 405, 1530, 595), "Local JSON / Firestore")
+    _draw_box(draw, (1210, 665, 1530, 855), "Public Library Room Data")
+    _draw_arrow(draw, (390, 420), (625, 420), "search, queue, report")
+    _draw_arrow(draw, (625, 500), (390, 500), "room status, alerts")
+    _draw_arrow(draw, (975, 370), (1210, 245), "sign-in token")
+    _draw_arrow(draw, (975, 500), (1210, 500), "read/write state")
+    _draw_arrow(draw, (975, 565), (1210, 750), "room metadata")
+    img.save(DIAGRAM_DIR / "dfd-context.png")
+
+    img = Image.new("RGB", (w, h), "#FFFFFF")
+    draw = ImageDraw.Draw(img)
+    _draw_dfd_entity(draw, (55, 395, 245, 500), "Student User")
+    _draw_dfd_entity(draw, (55, 90, 245, 195), "Firebase Auth")
+    _draw_dfd_process(draw, (470, 80, 720, 210), "1", "Authenticate User")
+    _draw_dfd_process(draw, (470, 275, 720, 420), "2", "Search / Register Seat")
+    _draw_dfd_process(draw, (470, 520, 720, 665), "3", "Release / Queue Seat")
+    _draw_dfd_process(draw, (470, 750, 720, 895), "4", "Confirm Handover / Update Profile")
+    _draw_dfd_store(draw, (1120, 280, 1510, 370), "D1", "Room Catalog")
+    _draw_dfd_store(draw, (1120, 420, 1510, 510), "D2", "Seat Sessions")
+    _draw_dfd_store(draw, (1120, 565, 1510, 655), "D3", "Queue Records")
+    _draw_dfd_store(draw, (1120, 760, 1510, 850), "D4", "User Profile")
+
+    _draw_dfd_flow(draw, [(245, 142), (470, 142)], "Google sign-in request", 0.48)
+    _draw_dfd_flow(draw, [(470, 178), (245, 178)], "ID token", 0.52)
+    _draw_dfd_flow(draw, [(595, 210), (595, 275)], "authenticated user", 0.48)
+
+    _draw_dfd_flow(draw, [(245, 415), (470, 350)], "search / seat details", 0.42)
+    _draw_dfd_flow(draw, [(720, 325), (1120, 325)], "room availability", 0.55)
+    _draw_dfd_flow(draw, [(720, 390), (1120, 465)], "seat session", 0.55)
+    _draw_dfd_flow(draw, [(470, 385), (245, 475)], "room status", 0.5)
+
+    _draw_dfd_flow(draw, [(245, 470), (345, 470), (345, 595), (470, 595)], "release / queue request", 0.52)
+    _draw_dfd_flow(draw, [(720, 595), (1120, 610)], "queue record", 0.55)
+    _draw_dfd_flow(draw, [(595, 665), (595, 750)], "accepted offer", 0.48)
+    _draw_dfd_flow(draw, [(245, 500), (315, 500), (315, 825), (470, 825)], "handover confirmation", 0.62)
+    _draw_dfd_flow(draw, [(720, 820), (1120, 805)], "profile / progress data", 0.52)
+    _draw_dfd_flow(draw, [(470, 875), (245, 875), (245, 500)], "notification", 0.22)
+    img.save(DIAGRAM_DIR / "dfd-level0.png")
+
+    img = Image.new("RGB", (w, h), "#F8FAFC")
+    draw = ImageDraw.Draw(img)
+    draw.text((60, 40), "DFD Level 1 Diagram: Seat Handover", font=title_font, fill="#064E8C")
+    nodes = [
+        ((70, 175, 360, 345), "Seat Owner"),
+        ((70, 595, 360, 765), "Queue Student"),
+        ((485, 145, 805, 315), "1. Register Current Seat"),
+        ((485, 375, 805, 545), "2. Release Seat"),
+        ((485, 615, 805, 785), "3. Join / Accept Queue"),
+        ((930, 315, 1250, 505), "4. Confirm Handover"),
+        ((930, 615, 1250, 785), "5. Update Profile"),
+        ((1325, 315, 1540, 505), "Notifications"),
+        ((1325, 615, 1540, 785), "Handovers Store"),
+    ]
+    for xy, title in nodes:
+        _draw_box(draw, xy, title, fill="#FFFFFF")
+    _draw_arrow(draw, (360, 260), (485, 230), "seat details")
+    _draw_arrow(draw, (645, 315), (645, 375), "active session")
+    _draw_arrow(draw, (360, 680), (485, 700), "accept offer")
+    _draw_arrow(draw, (805, 460), (930, 405), "release offer")
+    _draw_arrow(draw, (805, 700), (930, 430), "queue acceptance")
+    _draw_arrow(draw, (1090, 505), (1090, 615), "completed")
+    _draw_arrow(draw, (1250, 410), (1325, 410), "alert")
+    _draw_arrow(draw, (1250, 700), (1325, 700), "record")
+    img.save(DIAGRAM_DIR / "dfd-level1-handover.png")
+
+
 def build_report_cover(doc: Document) -> None:
     spacer = doc.add_paragraph()
     spacer.paragraph_format.space_after = Pt(72)
@@ -335,120 +650,120 @@ Date: 5 June 2026
 
 {toc}
 
-## 1. Title and Overview
+## 1. Abstract
 
-### Project Name
+EasyStudy is a mobile application prototype for students who need to find public library study-room seats and complete seat handover in a fairer way. The system combines room discovery, private seat registration, release queues, handover confirmation, notifications, profile records, and availability reports.
 
-The project name is EasyStudy. It is a React Native Expo mobile application with a FastAPI backend for students who need to find public library study-room seats and manage seat handover in a fairer way.
+The midterm version focuses on a repeatable Expo Go demonstration. It runs on the Android Studio emulator through Metro and connects to the local FastAPI backend through `10.0.2.2:8016`. The latest report screenshots were captured from that emulator run on 5 June 2026, not from the older concept mockup.
 
-### Brief Description
+## 2. Introduction
 
-EasyStudy helps a user search study rooms, check availability signals, register a current seat privately, release a seat, join a queue, accept a seat offer, confirm handover, and review the completed record in the profile page.
+Students often need quiet study spaces during peak periods, but public study-room availability is uncertain before they arrive. A student may spend time travelling to a room and only discover that seats are full after reaching the location. Seat handover is also informal: when one student leaves, another student may not know which seat is becoming available.
 
-The midterm version focuses on a repeatable Expo Go demonstration. The app can run on the Android Studio emulator through Metro and connect to the local backend through `10.0.2.2:8016`. Native Firebase Google Sign-In and local device AI are treated as technical boundaries that need a development or production build before final verification.
+EasyStudy responds by turning seat availability and handover into a structured mobile workflow. The app focuses on room-level discovery, private seat registration, release queues, queue acceptance, completed handover evidence, and profile history. The project combines content from 4229M, 4231, and 4213: system analysis and testing, mobile/backend implementation, Firebase boundary planning, and UI/UX design.
 
-## 2. Problem Statement
+## 3. Requirements
 
-### Real-World Need
+### Functional Requirements
 
-Students often need a quiet study space during peak periods, but public study-room availability is uncertain before they arrive. A student may spend time travelling to a room and only discover that seats are full after reaching the location.
+- Users can sign in through a local demo path in Expo Go and through Firebase Google Sign-In in the native-build boundary.
+- Users can search and filter public library study rooms by area, name, address, and occupancy signal.
+- Users can register their current seat privately and release it to a queue when they are leaving.
+- Queue students can view released seats, accept a queue offer, and complete handover confirmation.
+- The system records notifications, profile evidence, successful claims, shared seats, and availability reports.
+- Admin/demo endpoints can reset and seed a stable demonstration state for midterm screenshots.
 
-### App Response
+### Non-Functional Requirements
 
-EasyStudy responds by turning seat availability and handover into a simple mobile workflow. Instead of showing every occupied seat publicly, the app focuses on room-level availability, private seat registration, release queues, and handover confirmation.
+- The Expo Go demo must be repeatable on the Android emulator without a real Google account.
+- The backend API must validate state transitions and keep demo data consistent.
+- The UI must be readable in light mode, modern enough for 4213 UI/UX evidence, and safe for screenshot submission.
+- Native-only features, including Firebase Google Sign-In and Android local AI verification, must be isolated behind rollback-safe boundaries.
 
-## 3. Objectives
+## 4. Problem Analysis
 
-### Main Goals
+### Entity Relationship Diagram
 
-The main goal is to prove that a mobile app can reduce wasted search time and make study-room seat handover more organised.
+The ERD models users, rooms, seats, seat sessions, releases, queue entries, handovers, notifications, and availability reports. The diagram source is stored in `docs/diagrams/erd.mmd`; the rendered image is `docs/diagrams/erd.png`.
 
-### Feature Objectives
+### Data Flow Diagram
 
-- Let users search and filter public library study rooms.
-- Let a current user register a seat without exposing unnecessary private details.
-- Let a leaving user release a seat to a queue student.
-- Let a queue student accept and confirm the handover.
-- Keep notifications, profile records, and availability reports visible for demo evidence.
-- Keep Firebase and local AI verification honest by documenting what Expo Go can and cannot prove.
+The context diagram shows EasyStudy between the student, Firebase Auth, storage, and public library room data. The Level 0 DFD follows the classroom Visual Paradigm examples with numbered processes, D1-D4 data stores, external entities, and labelled one-way data flows. The Level 1 DFD focuses on the seat handover workflow from seat owner release to queue student confirmation.
 
-## 4. Target Audience
+Diagram files:
 
-### Primary Users
+- `docs/diagrams/dfd-context.png`
+- `docs/diagrams/dfd-level0.png`
+- `docs/diagrams/dfd-level1-handover.png`
 
-The primary users are students who use public libraries, school study rooms, or similar shared study spaces during busy periods.
+## 5. Detailed Design
 
-### Secondary Users
+### Data Design
 
-Secondary users include classmates and project assessors who need to test the demo workflow through Expo Go without preparing native build credentials.
+The data model is centred on users, rooms, seats, sessions, releases, queue entries, handovers, reports, and notifications. The classroom demo uses local JSON storage for repeatable testing, while Firebase/Firestore remains a deployment boundary for the next native-build phase.
 
-### User Characteristics
+### Software and Hardware Architecture
 
-The expected user prefers short mobile actions, clear status labels, readable room cards, and predictable navigation. The UI is designed around quick scanning rather than long forms.
+The mobile app is built with React Native, Expo, and TypeScript. The backend is built with FastAPI and tested with pytest. During emulator testing, Expo Go loads the bundle from Metro on port `8082`, and the Android emulator reaches the Mac backend through `10.0.2.2:8016`.
 
-## 5. Technical Approach
+### System Design
 
-### Tools and Frameworks
+The main flow is login, room discovery, seat registration, release queue, queue acceptance, handover confirmation, notification update, and profile evidence. The demo seed endpoint creates a known state so the presentation can start from a stable queue scenario.
 
-The mobile app is built with React Native, Expo, and TypeScript. The backend is built with FastAPI and tested with pytest. The project also includes Firebase Auth integration code, design tokens, local verifier scaffolding, and scripts for repeatable verification.
+### Local AI and Firebase Boundary
 
-### API and Storage
+Firebase Google Sign-In is implemented as a native-build path, but Expo Go cannot load the native Google Sign-In module. Android local AI verification is behind a feature flag and remains Android-only for the current prototype. Unsupported runtimes return a controlled fallback instead of breaking the main workflow.
 
-The backend provides API endpoints for authentication, rooms, seat sessions, releases, queues, handovers, reports, notifications, and admin demo setup. The classroom demo uses local JSON storage so the flow can be repeated without cloud setup. Firebase and Firestore remain documented deployment boundaries.
+## 6. User Interface and Progress
 
-### Navigation and Design
+### UI Design
 
-The app flow includes login, room discovery, room detail, seat registration, release queue, reports, notifications, and profile evidence. The UI uses a modern library-blue and teal visual system, updated logo assets, and a fallback Figma handoff package.
+The current UI uses a library-blue and teal identity, a simplified modern logo, readable cards, clear status labels, and a bottom-tab structure. The screenshot set now comes from the latest Android emulator run rather than the previous concept image.
 
-## 6. Implementation Progress
+### Implementation Progress
 
-### Current Workflow
-
-At midterm, the Expo Go workflow is working from login to completed handover evidence. The demo seed creates a seat owner, queue student, releasing seat, queue state, and notifications. A screenshot-ready helper can also complete the handover state on one emulator so the profile page shows completed evidence.
-
-### Completed and In-Progress Features
-
-- Verified: Expo Go demo path, local/demo login, backend demo seed, and Android emulator route.
+- Verified: Expo Go demo path, local/demo login, backend demo seed, Android emulator route, and completed handover helper.
 - Implemented: room discovery, seat registration, release and queue, handover records, availability reports, and notifications.
-- In progress: real Firebase Google Sign-In, because Expo Go cannot load the native Google Sign-In module.
-- Prototype boundary: Android local AI verification behind a feature flag; Expo Go and unsupported platforms use fallback verification.
+- In progress: real Firebase Google Sign-In and native Android local AI verification.
+- Fallback ready: Figma handoff package, design tokens, manual test flow, and screenshot checklist.
 
-Figure 1. Release queue evidence is stored in `docs/screenshots/05-release-queue.png`.
+Runtime screenshot files:
 
-Figure 2. Completed profile evidence is stored in `docs/screenshots/07-profile-result.png`.
+- `docs/screenshots/01-home-current.png`
+- `docs/screenshots/05-release-queue.png`
+- `docs/screenshots/07-profile-result.png`
 
 ## 7. Testing and Evidence
 
 ### Testing Method
 
-The project includes `./scripts/verify-demo.sh`. This script runs backend demo-flow tests, mobile TypeScript checking, design-token validation, and Figma preview asset checking.
+The project includes `./scripts/verify-demo.sh`. This script runs backend demo-flow tests, mobile TypeScript checking, design-token validation, and Figma preview asset checking. Emulator evidence was also refreshed by running Expo Go against the local backend.
 
 ### Evidence Package
 
-The deliverables folder includes the midterm report, presentation deck, Chinese speaking script, and peer-review drafts. The docs folder includes manual test flow, screenshot checklist, local verification notes, and emulator evidence screenshots.
+The deliverables folder includes the midterm report, presentation deck, Chinese speaking script, and peer-review drafts. The docs folder includes manual test flow, screenshot checklist, local verification notes, diagrams, and emulator evidence screenshots.
 
 ### Course Content Mapping
 
-- 4229M: SDLC, system boundaries, testing, version control, rollback-safe feature flags, and AI verification limits.
+- 4229M: SDLC, system boundaries, DFD, testing, version control, rollback-safe feature flags, and AI verification limits.
 - 4231: mobile app workflow, backend API, Firebase Auth boundary, CRUD-style state changes, and API validation.
 - 4213: UI/UX flow, visual system, prototype evidence, accessibility, and design handoff.
 
-## 8. Challenges and Next Steps
+## 8. Critical Evaluation and Next Steps
 
-### Potential Roadblocks
+### Problems and Difficulties
 
-The main technical roadblock is that Expo Go proves the product workflow but does not prove native Firebase Google Sign-In. Real Google Sign-In still needs a native build, OAuth client configuration, SHA fingerprints, and a real Google account. Local AI verification is also platform-specific and needs native runtime testing.
+The main difficulty is separating demo-proven features from native-only features. Expo Go proves the product workflow, but it does not prove native Firebase Google Sign-In. Real Google Sign-In still needs a native build, OAuth client configuration, SHA fingerprints, and a real Google account.
 
-### Solutions
+Another difficulty is local AI verification. Android can be tested through an AICore or Gemma-style verifier path, but iOS requires a separate future design. The midterm version therefore keeps Android local verification as a prototype boundary and does not claim iOS parity.
 
-The project keeps these risky parts behind safe boundaries. The demo uses local login and backend verification fallback, while the native Firebase and local AI paths remain documented future work. This keeps the midterm demo stable and allows rollback if native modules fail.
-
-### Next Steps
+### Suggested Progression Route
 
 - Build an Android development or production build for Firebase Google Sign-In testing.
 - Confirm Firebase project settings, OAuth client IDs, package name, and SHA fingerprints.
+- Continue Android local AI verification behind the current feature flag.
 - Expand the Figma handoff into a real editable Figma file if tooling access becomes available.
-- Refine final screenshots and presentation flow after the software demo is frozen.
+- Freeze final demo screenshots only after the software demo is stable.
 """
 
 
@@ -509,101 +824,103 @@ def build_report_docx(path: Path) -> None:
     build_report_toc_docx(doc)
     doc.add_page_break()
 
-    doc.add_heading("1. Title and Overview", level=1)
-    doc.add_heading("Project Name", level=2)
-    add_report_paragraph(doc, "The project name is EasyStudy. It is a React Native Expo mobile application with a FastAPI backend for students who need to find public library study-room seats and manage seat handover in a fairer way.")
-    doc.add_heading("Brief Description", level=2)
-    add_report_paragraph(doc, "EasyStudy helps a user search study rooms, check availability signals, register a current seat privately, release a seat, join a queue, accept a seat offer, confirm handover, and review the completed record in the profile page.")
-    add_report_paragraph(doc, "The midterm version focuses on a repeatable Expo Go demonstration. The app can run on the Android Studio emulator through Metro and connect to the local backend through 10.0.2.2:8016. Native Firebase Google Sign-In and local device AI are treated as technical boundaries that need a development or production build before final verification.")
-    add_report_picture(doc, ROOT / "docs/easystudy-demo-mobile-full.png", "Figure 1. EasyStudy mobile concept screen used to guide the current app workflow.", width=2.25)
-    doc.add_page_break()
+    doc.add_heading("1. Abstract", level=1)
+    add_report_paragraph(doc, "EasyStudy is a mobile application prototype for students who need to find public library study-room seats and complete seat handover in a fairer way. The system combines room discovery, private seat registration, release queues, handover confirmation, notifications, profile records, and availability reports.")
+    add_report_paragraph(doc, "The midterm version focuses on a repeatable Expo Go demonstration. It runs on the Android Studio emulator through Metro and connects to the local FastAPI backend through 10.0.2.2:8016. The latest report screenshots were captured from that emulator run on 5 June 2026, not from the older concept mockup.")
+    add_report_picture(doc, ROOT / "docs/screenshots/01-home-current.png", "Figure 1. Current Android emulator home screen from the latest EasyStudy Expo Go run.", width=2.25)
 
-    doc.add_heading("2. Problem Statement", level=1)
-    doc.add_heading("Real-World Need", level=2)
+    doc.add_heading("2. Introduction", level=1)
     add_report_paragraph(doc, "Students often need a quiet study space during peak periods, but public study-room availability is uncertain before they arrive. A student may spend time travelling to a room and only discover that seats are full after reaching the location.")
-    add_report_paragraph(doc, "The problem is also about handover. When one student leaves, another student may not know which seat is becoming available. Without a queue or confirmation process, the result depends on luck, informal messages, or standing near the correct place at the correct time.")
-    doc.add_heading("App Response", level=2)
-    add_report_paragraph(doc, "EasyStudy responds by turning seat availability and handover into a simple mobile workflow. Instead of showing every occupied seat publicly, the app focuses on room-level availability, private seat registration, release queues, and handover confirmation.")
-    add_report_paragraph(doc, "This approach protects the user from sharing too much real-time location detail while still making the handover process more organised. The app also keeps profile evidence so the completed flow can be shown clearly during the midterm presentation.")
+    add_report_paragraph(doc, "Seat handover is also informal. When one student leaves, another student may not know which seat is becoming available. Without a queue or confirmation process, the result depends on luck, informal messages, or standing near the correct place at the correct time.")
+    add_report_paragraph(doc, "EasyStudy responds by turning seat availability and handover into a structured mobile workflow. The project combines content from 4229M, 4231, and 4213: system analysis and testing, mobile/backend implementation, Firebase boundary planning, and UI/UX design.")
     doc.add_page_break()
 
-    doc.add_heading("3. Objectives", level=1)
-    doc.add_heading("Main Goals", level=2)
-    add_report_paragraph(doc, "The main goal is to prove that a mobile app can reduce wasted search time and make study-room seat handover more organised. The midterm checkpoint is not only about showing screens. It also needs to prove that the frontend, backend, demo data, and evidence workflow can work together.")
-    doc.add_heading("Feature Objectives", level=2)
+    doc.add_heading("3. Requirements", level=1)
+    doc.add_heading("Functional Requirements", level=2)
     add_report_bullets(doc, [
-        "Let users search and filter public library study rooms.",
-        "Let a current user register a seat without exposing unnecessary private details.",
-        "Let a leaving user release a seat to a queue student.",
-        "Let a queue student accept and confirm the handover.",
-        "Keep notifications, profile records, and availability reports visible for demo evidence.",
-        "Keep Firebase and local AI verification honest by documenting what Expo Go can and cannot prove.",
+        "Users can sign in through a local demo path in Expo Go and through Firebase Google Sign-In in the native-build boundary.",
+        "Users can search and filter public library study rooms by area, name, address, and occupancy signal.",
+        "Users can register their current seat privately and release it to a queue when they are leaving.",
+        "Queue students can view released seats, accept a queue offer, and complete handover confirmation.",
+        "The system records notifications, profile evidence, successful claims, shared seats, and availability reports.",
+        "Admin/demo endpoints can reset and seed a stable demonstration state for midterm screenshots.",
     ])
-    add_report_paragraph(doc, "These objectives are deliberately practical. If the app can show the release queue, handover confirmation, and profile record in the emulator, then the project has a strong midterm proof of the core concept.")
-    doc.add_page_break()
-
-    doc.add_heading("4. Target Audience", level=1)
-    doc.add_heading("Primary Users", level=2)
-    add_report_paragraph(doc, "The primary users are students who use public libraries, school study rooms, or similar shared study spaces during busy periods. These users may have limited time between lessons, part-time work, and revision sessions.")
-    doc.add_heading("Secondary Users", level=2)
-    add_report_paragraph(doc, "Secondary users include classmates and project assessors who need to test the demo workflow through Expo Go without preparing native build credentials. The demo therefore needs to be repeatable and not depend on one personal Google account.")
-    doc.add_heading("User Characteristics", level=2)
-    add_report_paragraph(doc, "The expected user prefers short mobile actions, clear status labels, readable room cards, and predictable navigation. The UI is designed around quick scanning rather than long forms.")
-    add_report_paragraph(doc, "The user also needs trust in the queue process. For this reason, EasyStudy uses visible queue status, notifications, and completed profile records to show whether a handover is still pending or already completed.")
-    doc.add_page_break()
-
-    doc.add_heading("5. Technical Approach", level=1)
-    doc.add_heading("Tools and Frameworks", level=2)
-    add_report_paragraph(doc, "The mobile app is built with React Native, Expo, and TypeScript. The backend is built with FastAPI and tested with pytest. The project also includes Firebase Auth integration code, design tokens, local verifier scaffolding, and scripts for repeatable verification.")
-    doc.add_heading("API and Storage", level=2)
-    add_report_paragraph(doc, "The backend provides API endpoints for authentication, rooms, seat sessions, releases, queues, handovers, reports, notifications, and admin demo setup. The classroom demo uses local JSON storage so the flow can be repeated without cloud setup.")
-    add_report_paragraph(doc, "Firebase and Firestore remain documented deployment boundaries. This is important because Expo Go can prove the product workflow, but it cannot prove a native Google Sign-In module without a development or production build.")
-    doc.add_heading("Navigation and Design", level=2)
-    add_report_paragraph(doc, "The app flow includes login, room discovery, room detail, seat registration, release queue, reports, notifications, and profile evidence. The UI uses a modern library-blue and teal visual system, updated logo assets, and a fallback Figma handoff package.")
-    doc.add_page_break()
-
-    doc.add_heading("6. Implementation Progress", level=1)
-    doc.add_heading("Current Workflow", level=2)
-    add_report_paragraph(doc, "At midterm, the Expo Go workflow is working from login to completed handover evidence. The demo seed creates a seat owner, queue student, releasing seat, queue state, and notifications.")
-    add_report_paragraph(doc, "A screenshot-ready helper can also complete the handover state on one emulator so the profile page shows completed evidence. This solves the earlier problem where screenshots could look like a half-finished queue state.")
-    doc.add_heading("Completed and In-Progress Features", level=2)
+    doc.add_heading("Non-Functional Requirements", level=2)
     add_report_bullets(doc, [
-        "Verified: Expo Go demo path, local/demo login, backend demo seed, and Android emulator route.",
+        "The Expo Go demo must be repeatable on the Android emulator without a real Google account.",
+        "The backend API must validate state transitions and keep demo data consistent.",
+        "The UI must be readable in light mode, modern enough for 4213 UI/UX evidence, and safe for screenshot submission.",
+        "Native-only features, including Firebase Google Sign-In and Android local AI verification, must be isolated behind rollback-safe boundaries.",
+    ])
+    doc.add_page_break()
+
+    doc.add_heading("4. Problem Analysis", level=1)
+    doc.add_heading("Entity Relationship Diagram", level=2)
+    add_report_paragraph(doc, "The ERD models users, rooms, seats, seat sessions, releases, queue entries, handovers, notifications, and availability reports. These entities support both the classroom demo and the future Firebase/Firestore deployment boundary.")
+    add_report_picture(doc, DIAGRAM_DIR / "erd.png", "Figure 2. Entity Relationship Diagram for the EasyStudy data model.", width=6.45)
+    doc.add_heading("Data Flow Diagram: Context", level=2)
+    add_report_paragraph(doc, "The context diagram shows EasyStudy as the central system between students, Firebase Auth, local or cloud storage, and public library room data.")
+    add_report_picture(doc, DIAGRAM_DIR / "dfd-context.png", "Figure 3. Context diagram showing EasyStudy's external data flows.", width=6.45)
+    doc.add_page_break()
+    doc.add_heading("Data Flow Diagram: Level 0", level=2)
+    add_report_paragraph(doc, "The Level 0 DFD follows the classroom Visual Paradigm examples with numbered processes, D1-D4 data stores, external entities, and labelled one-way data flows.")
+    add_report_picture(doc, DIAGRAM_DIR / "dfd-level0.png", "Figure 4. Level 0 DFD for the main EasyStudy processes.", width=6.75)
+    doc.add_heading("Data Flow Diagram: Level 1 Handover", level=2)
+    add_report_paragraph(doc, "The Level 1 DFD focuses on the release and handover workflow, from the seat owner registering and releasing a seat to the queue student accepting and confirming the handover.")
+    add_report_picture(doc, DIAGRAM_DIR / "dfd-level1-handover.png", "Figure 5. Level 1 DFD for the seat handover workflow.", width=6.45)
+    doc.add_page_break()
+
+    doc.add_heading("5. Detailed Design", level=1)
+    doc.add_heading("Data Design", level=2)
+    add_report_paragraph(doc, "The data model is centred on users, rooms, seats, sessions, releases, queue entries, handovers, reports, and notifications. The classroom demo uses local JSON storage for repeatable testing, while Firebase/Firestore remains a deployment boundary for the next native-build phase.")
+    doc.add_heading("Software and Hardware Architecture", level=2)
+    add_report_paragraph(doc, "The mobile app is built with React Native, Expo, and TypeScript. The backend is built with FastAPI and tested with pytest. During emulator testing, Expo Go loads the bundle from Metro on port 8082, and the Android emulator reaches the Mac backend through 10.0.2.2:8016.")
+    doc.add_heading("System Design", level=2)
+    add_report_paragraph(doc, "The main flow is login, room discovery, seat registration, release queue, queue acceptance, handover confirmation, notification update, and profile evidence. The demo seed endpoint creates a known state so the presentation can start from a stable queue scenario.")
+    doc.add_heading("Local AI and Firebase Boundary", level=2)
+    add_report_paragraph(doc, "Firebase Google Sign-In is implemented as a native-build path, but Expo Go cannot load the native Google Sign-In module. Android local AI verification is behind a feature flag and remains Android-only for the current prototype. Unsupported runtimes return a controlled fallback instead of breaking the main workflow.")
+    doc.add_page_break()
+
+    doc.add_heading("6. User Interface and Progress", level=1)
+    doc.add_heading("UI Design", level=2)
+    add_report_paragraph(doc, "The current UI uses a library-blue and teal identity, a simplified modern logo, readable cards, clear status labels, and a bottom-tab structure. The screenshot set now comes from the latest Android emulator run rather than the previous concept image.")
+    doc.add_heading("Implementation Progress", level=2)
+    add_report_bullets(doc, [
+        "Verified: Expo Go demo path, local/demo login, backend demo seed, Android emulator route, and completed handover helper.",
         "Implemented: room discovery, seat registration, release and queue, handover records, availability reports, and notifications.",
-        "In progress: real Firebase Google Sign-In, because Expo Go cannot load the native Google Sign-In module.",
-        "Prototype boundary: Android local AI verification behind a feature flag; Expo Go and unsupported platforms use fallback verification.",
+        "In progress: real Firebase Google Sign-In and native Android local AI verification.",
+        "Fallback ready: Figma handoff package, design tokens, manual test flow, and screenshot checklist.",
     ])
-    add_report_picture(doc, ROOT / "docs/screenshots/05-release-queue.png", "Figure 2. Android emulator evidence showing the release queue workflow.", width=2.35)
-    add_report_picture(doc, ROOT / "docs/screenshots/07-profile-result.png", "Figure 3. Android emulator evidence showing completed handover in the profile page.", width=2.35)
+    add_report_picture(doc, ROOT / "docs/screenshots/05-release-queue.png", "Figure 6. Latest Android emulator evidence showing the release queue workflow.", width=2.45)
+    add_report_picture(doc, ROOT / "docs/screenshots/07-profile-result.png", "Figure 7. Latest Android emulator evidence showing completed handover in the profile page.", width=2.45)
     doc.add_page_break()
 
     doc.add_heading("7. Testing and Evidence", level=1)
     doc.add_heading("Testing Method", level=2)
     add_report_paragraph(doc, "The project includes ./scripts/verify-demo.sh. This script runs backend demo-flow tests, mobile TypeScript checking, design-token validation, and Figma preview asset checking.")
-    add_report_paragraph(doc, "The backend tests cover the important demo flow rather than only checking that the server starts. This helps prove that the release, queue, handover, report, and profile evidence can be reproduced.")
+    add_report_paragraph(doc, "The backend tests cover the important demo flow rather than only checking that the server starts. Emulator evidence was also refreshed by running Expo Go against the local backend and capturing the current app screens.")
     doc.add_heading("Evidence Package", level=2)
-    add_report_paragraph(doc, "The deliverables folder includes the midterm report, presentation deck, Chinese speaking script, and peer-review drafts. The docs folder includes manual test flow, screenshot checklist, local verification notes, and emulator evidence screenshots.")
-    add_report_picture(doc, ROOT / "design/easystudy-figma-import-preview.png", "Figure 4. Figma handoff preview used when direct Figma MCP editing was unavailable.", width=5.8)
+    add_report_paragraph(doc, "The deliverables folder includes the midterm report, presentation deck, Chinese speaking script, and peer-review drafts. The docs folder includes manual test flow, screenshot checklist, local verification notes, diagrams, and emulator evidence screenshots.")
+    add_report_picture(doc, ROOT / "design/easystudy-figma-import-preview.png", "Figure 8. Figma handoff preview used when direct Figma MCP editing was unavailable.", width=5.8)
     doc.add_heading("Course Content Mapping", level=2)
     add_report_bullets(doc, [
-        "4229M: SDLC, system boundaries, testing, version control, rollback-safe feature flags, and AI verification limits.",
+        "4229M: SDLC, system boundaries, DFD, testing, version control, rollback-safe feature flags, and AI verification limits.",
         "4231: mobile app workflow, backend API, Firebase Auth boundary, CRUD-style state changes, and API validation.",
         "4213: UI/UX flow, visual system, prototype evidence, accessibility, and design handoff.",
     ])
     doc.add_page_break()
 
-    doc.add_heading("8. Challenges and Next Steps", level=1)
-    doc.add_heading("Potential Roadblocks", level=2)
-    add_report_paragraph(doc, "The main technical roadblock is that Expo Go proves the product workflow but does not prove native Firebase Google Sign-In. Real Google Sign-In still needs a native build, OAuth client configuration, SHA fingerprints, and a real Google account.")
-    add_report_paragraph(doc, "Local AI verification is also platform-specific and needs native runtime testing. Android can be tested through an AICore or Gemma-style verifier path, while iOS currently needs a separate future verifier design or unsupported fallback.")
-    doc.add_heading("Solutions", level=2)
-    add_report_paragraph(doc, "The project keeps these risky parts behind safe boundaries. The demo uses local login and backend verification fallback, while the native Firebase and local AI paths remain documented future work. This keeps the midterm demo stable and allows rollback if native modules fail.")
-    doc.add_heading("Next Steps", level=2)
+    doc.add_heading("8. Critical Evaluation and Next Steps", level=1)
+    doc.add_heading("Problems and Difficulties", level=2)
+    add_report_paragraph(doc, "The main difficulty is separating demo-proven features from native-only features. Expo Go proves the product workflow, but it does not prove native Firebase Google Sign-In. Real Google Sign-In still needs a native build, OAuth client configuration, SHA fingerprints, and a real Google account.")
+    add_report_paragraph(doc, "Another difficulty is local AI verification. Android can be tested through an AICore or Gemma-style verifier path, but iOS requires a separate future design. The midterm version therefore keeps Android local verification as a prototype boundary and does not claim iOS parity.")
+    doc.add_heading("Suggested Progression Route", level=2)
     add_report_bullets(doc, [
         "Build an Android development or production build for Firebase Google Sign-In testing.",
         "Confirm Firebase project settings, OAuth client IDs, package name, and SHA fingerprints.",
+        "Continue Android local AI verification behind the current feature flag.",
         "Expand the Figma handoff into a real editable Figma file if tooling access becomes available.",
-        "Refine final screenshots and presentation flow after the software demo is frozen.",
+        "Freeze final demo screenshots only after the software demo is stable.",
     ])
     add_report_paragraph(doc, "At midterm, EasyStudy has a working demonstration path and a clear evidence package. The next phase should focus on proving the native-only features and polishing the final submission materials.")
     doc.save(path)
@@ -650,6 +967,7 @@ def build_peer_docx(path: Path, name: str, zh: str, role: str) -> None:
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     PEER_DIR.mkdir(parents=True, exist_ok=True)
+    ensure_report_diagrams()
     for stale in [OUT / "EasyStudy_Final_Report.md", OUT / "EasyStudy_Final_Report.docx"]:
         stale.unlink(missing_ok=True)
     save_markdown(OUT / "EasyStudy_Midterm_Report.md", build_report_md())

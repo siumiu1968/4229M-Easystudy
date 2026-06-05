@@ -1,0 +1,10 @@
+erDiagram
+  USER ||--o{ SEAT_SESSION : creates
+  USER ||--o{ QUEUE_ENTRY : joins
+  USER ||--o{ NOTIFICATION : receives
+  USER ||--o{ AVAILABILITY_REPORT : submits
+  ROOM ||--o{ SEAT : contains
+  SEAT ||--o{ SEAT_SESSION : has
+  SEAT_SESSION ||--|| RELEASE : opens
+  RELEASE ||--o{ QUEUE_ENTRY : manages
+  QUEUE_ENTRY ||--o| HANDOVER : confirms

@@ -1,0 +1,11 @@
+flowchart LR
+  Student[Student] --> P1[P1 Authentication]
+  Student --> P2[P2 Room Discovery]
+  Student --> P3[P3 Seat Registration and Report]
+  Student --> P4[P4 Release and Queue]
+  P4 --> P5[P5 Handover, Profile, Notification]
+  P1 <--> D1[(Users)]
+  P2 <--> D2[(Rooms and Seats)]
+  P3 <--> D3[(Seat Sessions and Reports)]
+  P4 <--> D4[(Releases and Queues)]
+  P5 <--> D5[(Handovers and Notifications)]

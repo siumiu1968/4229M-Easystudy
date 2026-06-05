@@ -32,6 +32,7 @@ import {
   Rows3,
   Search,
   Send,
+  Settings,
   ShieldCheck,
   Star,
   Sun,
@@ -64,6 +65,7 @@ const logo = require('./assets/easystudy-logo.png');
 const roomImage = require('./assets/study-room.png');
 const AUTH_STORAGE_KEY = 'easystudy.auth.v2';
 const THEME_STORAGE_KEY = 'easystudy.theme.v1';
+const LANGUAGE_STORAGE_KEY = 'easystudy.language.v1';
 type GradientStops = readonly [string, string, ...string[]];
 const LIGHT_SCREEN_GRADIENT = ['#F8FAFD', '#F2F7FB', '#FFFFFF'] as const;
 const NIGHT_SCREEN_GRADIENT = ['#07111F', '#0D1A27', '#0A1B1E'] as const;
@@ -83,7 +85,8 @@ const DEV_GOOGLE_USER = {
   password: 'google-dev-password',
 };
 
-type MainTab = 'home' | 'room' | 'releases' | 'profile';
+type AppLanguage = 'zh-Hant' | 'en';
+type MainTab = 'home' | 'room' | 'releases' | 'profile' | 'settings';
 type RoomMode = 'register' | 'find';
 type Level = Exclude<OccupancyLevel, 'no_data'>;
 type AreaFilter = 'all' | `region:${string}` | `district:${string}`;
@@ -103,6 +106,329 @@ const REGION_LABELS: Record<string, string> = {
   'New Territories': '新界',
 };
 
+const APP_COPY = {
+  'zh-Hant': {
+    loading: '載入 EasyStudy...',
+    guestMode: '訪客模式',
+    settings: '設定',
+    openSettings: '開啟設定',
+    toggleLight: '切換淺色模式',
+    toggleDark: '切換深色模式',
+    logout: '登出',
+    authSubtitle: '香港公共圖書館自修室座位交接',
+    login: '登入',
+    register: '註冊',
+    displayName: '顯示名稱',
+    displayNamePlaceholder: '例如 Alex',
+    studentId: '學生編號',
+    studentIdPlaceholder: '之後可上傳學生證驗證',
+    email: '電郵',
+    password: '密碼',
+    confirmPassword: '確認密碼',
+    processing: '處理中...',
+    createAccount: '建立帳號',
+    expoGoLogin: 'Expo Go 本地登入',
+    bypassGoogle: '繞過 Google 登入',
+    googleLogin: '使用 Google 登入',
+    demoPreparing: '準備 Demo...',
+    demoLoad: '建立 / 載入交接 Demo',
+    guestOnly: '訪客模式，只查看各自修室佔用情況',
+    traditionalChinese: '繁體中文',
+    english: 'English',
+    homeHeroTitle: '搵自修室',
+    homeHeroSubtitle: '搜尋全香港公共圖書館學生自修室，先睇佔用率，再決定去邊間。',
+    searchPlaceholder: '搜尋地區、自修室、地址',
+    rooms: '自修室',
+    roomsUnit: '間',
+    noRooms: '呢個條件暫時搵唔到自修室。',
+    areaFilter: '按分區篩選',
+    allAreas: '全部分區',
+    sortByPeople: '按人數排序',
+    sortDefault: '預設排序',
+    sortLeast: '少人先',
+    sortMost: '多人先',
+    bottomHome: '首頁',
+    bottomRoom: '自修室',
+    bottomReleases: '釋出',
+    bottomProfile: '我的',
+    appOccupancy: 'App 佔用',
+    appUserOccupancy: 'App 用戶佔用',
+    reportedOccupancy: '現場回報',
+    releasesCount: '個釋出',
+    readonlyGuest: '訪客模式只可查看佔用率',
+    notSet: '未設定',
+    switchRoom: '切換自修室',
+    registerSeat: '登記座位',
+    findSeat: '搵位',
+    privateSeatRegistration: '私人座位登記',
+    privateSeatDescription: '呢個座位圖只用嚟俾你選擇座位；其他用戶唔會見到邊個座位已被登記，後台只用嚟計算 App 用戶佔用率。',
+    verifiedSeatExempt: '你已完成學生驗證，登記座位時可豁免相片驗證。',
+    seatPhotoRequired: '普通用戶登記座位時需要座位相片驗證。',
+    seatPhoto: '座位相片',
+    registerBusy: '登記中...',
+    selectSeatFirst: '請先揀座位',
+    fieldOccupancyReport: '現場佔用率回報',
+    fieldOccupancyDescription: '呢個係用戶現場觀察嘅低/中/高，不會公開任何人坐邊個位。',
+    roomReleasesTitle: '呢間自修室釋出座位',
+    noSeatReleases: '暫時無座位準備釋出。',
+    releasesTitle: '釋出座位',
+    releasesSubtitle: '顯示你而家可見嘅釋出座位；收藏自修室會收到通知，學生驗證用戶會早約 1 分鐘見到。',
+    profileLoading: '載入個人資料中...',
+    trustScore: '信用分',
+    studentVerificationTitle: '學生驗證',
+    studentVerificationBody: '完成學生證驗證後，可以豁免登記座位相片驗證，亦會比普通用戶早約 1 分鐘收到收藏自修室嘅釋出通知。',
+    studentVerified: '已驗證學生身份',
+    studentNotVerified: '未驗證學生身份',
+    studentCardPhoto: '學生證相片',
+    verifying: '驗證中...',
+    uploadStudentVerify: '上傳學生證並驗證',
+    currentSeatTitle: '我而家嘅座位',
+    seat: '座位',
+    status: '狀態',
+    handoverConfirmLeave: '我已到場交接 / 已離開',
+    releaseMinutesLabel: '幾多分鐘後離開（最少 10）',
+    releaseSeatBusy: '設定中...',
+    releaseSeat: '設定釋出座位',
+    noCurrentSeat: '你而家未登記座位。搵到位之後，系統會將你轉成用緊位嘅用戶。',
+    handoverRecords: '交接紀錄',
+    noHandoverRecords: '暫時未有交接紀錄。',
+    report: '舉報',
+    appealTitle: '申訴渠道',
+    appealBody: '如果你覺得舉報唔合理，可以喺呢度寫低原因，管理員會用你帳號電郵跟進。',
+    appealContent: '申訴內容',
+    submitting: '提交中...',
+    submitAppeal: '提交申訴',
+    demoAssistantTitle: 'Demo 截圖助手',
+    demoAssistantBody: '單一 emulator 截圖時，可直接完成座位主人同輪候學生嘅雙方確認；正式流程仍然需要兩位用戶各自按確認。',
+    demoCompleting: '完成 Demo 中...',
+    demoCompleteAction: '完成交接並跳到個人頁',
+    notificationsTitle: '通知',
+    noNotifications: '暫時未有通知。',
+    photoSelected: '已選擇相片，準備驗證。',
+    photoPickPrompt: '請先由相簿選擇一張清晰相片。',
+    opening: '開啟中',
+    reselect: '重選',
+    upload: '上傳',
+    queueAction: '輪候',
+    acceptAction: '接受',
+    cancelAction: '取消',
+    confirmHandoverAction: '確認交接',
+    peopleUnit: '人',
+    releaseStatusPrefix: '釋出狀態',
+    seatHiddenBeforeAccepting: '座位資料於接受後顯示',
+    settingsTitle: '設定',
+    settingsSubtitle: '調整語言、外觀同帳號操作。',
+    languageTitle: '語言',
+    languageSubtitle: '切換後會即時套用，並儲存在本機。',
+    appearanceTitle: '外觀',
+    appearanceSubtitle: '可跟隨系統，或固定使用淺色/深色模式。',
+    systemTheme: '跟隨系統',
+    lightTheme: '淺色',
+    darkTheme: '深色',
+    accountTitle: '帳號',
+    signedInAs: '目前登入',
+    currentMode: '目前模式',
+    guestModeValue: '訪客',
+    signOut: '登出',
+    queueStatus: {
+      waiting: '輪候中',
+      active_claim: '輪到你接受',
+      accepted: '已接受，等待交接',
+      completed: '交接完成',
+      cancelled: '已取消',
+      expired: '已逾時',
+      reported: '已舉報',
+      none: '未加入',
+    },
+    releaseStatus: {
+      open: '開放輪候',
+      claimed: '已接受，等待雙方確認',
+      completed: '交接完成',
+      cancelled: '已取消',
+      expired: '已逾時',
+    },
+    handoverStatus: {
+      pending: '等待雙方確認',
+      completed: '已完成',
+      disputed: '有爭議',
+    },
+    seatSessionStatus: {
+      active: '使用中',
+      releasing: '準備釋出',
+      handover_pending: '等待交接',
+      completed: '已完成',
+      cancelled: '已取消',
+    },
+    occupancyLevel: {
+      low: '低',
+      medium: '中',
+      high: '高',
+      no_data: '未有',
+    },
+  },
+  en: {
+    loading: 'Loading EasyStudy...',
+    guestMode: 'Guest mode',
+    settings: 'Settings',
+    openSettings: 'Open settings',
+    toggleLight: 'Switch to light mode',
+    toggleDark: 'Switch to dark mode',
+    logout: 'Sign out',
+    authSubtitle: 'Study room seat handover for Hong Kong public libraries',
+    login: 'Sign in',
+    register: 'Register',
+    displayName: 'Display name',
+    displayNamePlaceholder: 'e.g. Alex',
+    studentId: 'Student ID',
+    studentIdPlaceholder: 'You can verify with a student card later',
+    email: 'Email',
+    password: 'Password',
+    confirmPassword: 'Confirm password',
+    processing: 'Processing...',
+    createAccount: 'Create account',
+    expoGoLogin: 'Expo Go local sign-in',
+    bypassGoogle: 'Bypass Google sign-in',
+    googleLogin: 'Sign in with Google',
+    demoPreparing: 'Preparing demo...',
+    demoLoad: 'Create / load handover demo',
+    guestOnly: 'Guest mode, view study room occupancy only',
+    traditionalChinese: '繁體中文',
+    english: 'English',
+    homeHeroTitle: 'Find a study room',
+    homeHeroSubtitle: 'Search public library study rooms across Hong Kong, check occupancy first, then choose where to go.',
+    searchPlaceholder: 'Search district, study room, address',
+    rooms: 'Study rooms',
+    roomsUnit: 'rooms',
+    noRooms: 'No study rooms match these filters yet.',
+    areaFilter: 'Filter by area',
+    allAreas: 'All areas',
+    sortByPeople: 'Sort by people',
+    sortDefault: 'Default',
+    sortLeast: 'Least busy',
+    sortMost: 'Most busy',
+    bottomHome: 'Home',
+    bottomRoom: 'Rooms',
+    bottomReleases: 'Release',
+    bottomProfile: 'Me',
+    appOccupancy: 'App occupancy',
+    appUserOccupancy: 'App user occupancy',
+    reportedOccupancy: 'Field report',
+    releasesCount: 'releases',
+    readonlyGuest: 'Guest mode only shows occupancy',
+    notSet: 'Not set',
+    switchRoom: 'Switch study room',
+    registerSeat: 'Register seat',
+    findSeat: 'Find seat',
+    privateSeatRegistration: 'Private seat registration',
+    privateSeatDescription: 'This seat map is only used for your seat selection. Other users cannot see which exact seats are occupied; the backend only uses it to calculate app-user occupancy.',
+    verifiedSeatExempt: 'Student verification is complete, so seat photo verification is waived.',
+    seatPhotoRequired: 'Regular users need a seat photo for verification when registering a seat.',
+    seatPhoto: 'Seat photo',
+    registerBusy: 'Registering...',
+    selectSeatFirst: 'Select a seat first',
+    fieldOccupancyReport: 'Field occupancy report',
+    fieldOccupancyDescription: 'Report low / medium / high based on what you see onsite. Exact seat positions are never public.',
+    roomReleasesTitle: 'Seats releasing in this room',
+    noSeatReleases: 'No seats are preparing to release yet.',
+    releasesTitle: 'Seat releases',
+    releasesSubtitle: 'Shows seat releases visible to you. Favourite rooms receive notifications, and verified students can see releases about 1 minute earlier.',
+    profileLoading: 'Loading profile...',
+    trustScore: 'Trust score',
+    studentVerificationTitle: 'Student verification',
+    studentVerificationBody: 'After student card verification, seat photo verification can be waived and favourite-room release notifications arrive about 1 minute earlier.',
+    studentVerified: 'Student verified',
+    studentNotVerified: 'Student not verified',
+    studentCardPhoto: 'Student card photo',
+    verifying: 'Verifying...',
+    uploadStudentVerify: 'Upload student card and verify',
+    currentSeatTitle: 'My current seat',
+    seat: 'Seat',
+    status: 'Status',
+    handoverConfirmLeave: 'I have arrived / left for handover',
+    releaseMinutesLabel: 'Minutes before leaving (minimum 10)',
+    releaseSeatBusy: 'Setting...',
+    releaseSeat: 'Set seat release',
+    noCurrentSeat: 'You have not registered a seat yet. After you find a seat, the system will mark you as currently seated.',
+    handoverRecords: 'Handover records',
+    noHandoverRecords: 'No handover records yet.',
+    report: 'Report',
+    appealTitle: 'Appeal channel',
+    appealBody: 'If you think a report is unreasonable, write the reason here and admins will follow up through your account email.',
+    appealContent: 'Appeal details',
+    submitting: 'Submitting...',
+    submitAppeal: 'Submit appeal',
+    demoAssistantTitle: 'Demo screenshot helper',
+    demoAssistantBody: 'For one-emulator screenshots, this completes both the owner and queue-student confirmations. The production flow still requires each user to confirm separately.',
+    demoCompleting: 'Completing demo...',
+    demoCompleteAction: 'Complete handover and open profile',
+    notificationsTitle: 'Notifications',
+    noNotifications: 'No notifications yet.',
+    photoSelected: 'Photo selected and ready for verification.',
+    photoPickPrompt: 'Choose a clear photo from your album first.',
+    opening: 'Opening',
+    reselect: 'Change',
+    upload: 'Upload',
+    queueAction: 'Queue',
+    acceptAction: 'Accept',
+    cancelAction: 'Cancel',
+    confirmHandoverAction: 'Confirm handover',
+    peopleUnit: 'people',
+    releaseStatusPrefix: 'Release status',
+    seatHiddenBeforeAccepting: 'Seat details show after accepting',
+    settingsTitle: 'Settings',
+    settingsSubtitle: 'Adjust language, appearance, and account actions.',
+    languageTitle: 'Language',
+    languageSubtitle: 'Changes apply immediately and are saved on this device.',
+    appearanceTitle: 'Appearance',
+    appearanceSubtitle: 'Follow the system setting or lock the app to light/dark mode.',
+    systemTheme: 'System',
+    lightTheme: 'Light',
+    darkTheme: 'Dark',
+    accountTitle: 'Account',
+    signedInAs: 'Signed in as',
+    currentMode: 'Current mode',
+    guestModeValue: 'Guest',
+    signOut: 'Sign out',
+    queueStatus: {
+      waiting: 'Waiting',
+      active_claim: 'Your turn to accept',
+      accepted: 'Accepted, waiting for handover',
+      completed: 'Handover completed',
+      cancelled: 'Cancelled',
+      expired: 'Expired',
+      reported: 'Reported',
+      none: 'Not joined',
+    },
+    releaseStatus: {
+      open: 'Open queue',
+      claimed: 'Accepted, waiting for both confirmations',
+      completed: 'Handover completed',
+      cancelled: 'Cancelled',
+      expired: 'Expired',
+    },
+    handoverStatus: {
+      pending: 'Waiting for both confirmations',
+      completed: 'Completed',
+      disputed: 'Disputed',
+    },
+    seatSessionStatus: {
+      active: 'Active',
+      releasing: 'Preparing to release',
+      handover_pending: 'Waiting for handover',
+      completed: 'Completed',
+      cancelled: 'Cancelled',
+    },
+    occupancyLevel: {
+      low: 'Low',
+      medium: 'Medium',
+      high: 'High',
+      no_data: 'No data',
+    },
+  },
+} as const;
+
+type AppCopy = (typeof APP_COPY)[AppLanguage];
+
 function isGoogleBypassEnabled() {
   return DEV_GOOGLE_BYPASS_VALUES.has((process.env?.EXPO_PUBLIC_BYPASS_GOOGLE_SIGN_IN ?? '').toLowerCase());
 }
@@ -121,17 +447,22 @@ type AppThemeRuntime = {
 };
 
 const ThemeRuntimeContext = createContext<AppThemeRuntime>(createThemeRuntime(lightTheme));
+const I18nContext = createContext<{ language: AppLanguage; copy: AppCopy }>({
+  language: 'zh-Hant',
+  copy: APP_COPY['zh-Hant'],
+});
 
-function createLevelCopy(colors: StitchTheme['colors']): OccupancyMeta {
+function createLevelCopy(colors: StitchTheme['colors'], language: AppLanguage = 'zh-Hant'): OccupancyMeta {
+  const levelCopy = APP_COPY[language].occupancyLevel;
   return {
-    low: { zh: '低', color: colors.success, bg: colors.successContainer },
-    medium: { zh: '中', color: colors.warning, bg: colors.warningContainer },
-    high: { zh: '高', color: colors.error, bg: colors.errorContainer },
-    no_data: { zh: '未有', color: colors.muted, bg: colors.surfaceLow },
+    low: { zh: levelCopy.low, color: colors.success, bg: colors.successContainer },
+    medium: { zh: levelCopy.medium, color: colors.warning, bg: colors.warningContainer },
+    high: { zh: levelCopy.high, color: colors.error, bg: colors.errorContainer },
+    no_data: { zh: levelCopy.no_data, color: colors.muted, bg: colors.surfaceLow },
   };
 }
 
-function createThemeRuntime(theme: StitchTheme): AppThemeRuntime {
+function createThemeRuntime(theme: StitchTheme, language: AppLanguage = 'zh-Hant'): AppThemeRuntime {
   return {
     theme,
     colors: theme.colors,
@@ -141,7 +472,7 @@ function createThemeRuntime(theme: StitchTheme): AppThemeRuntime {
     brandGradient: theme.dark ? NIGHT_BRAND_GRADIENT : LIGHT_BRAND_GRADIENT,
     heroOverlayGradient: theme.dark ? NIGHT_HERO_OVERLAY_GRADIENT : LIGHT_HERO_OVERLAY_GRADIENT,
     navGradient: theme.dark ? NIGHT_NAV_GRADIENT : LIGHT_NAV_GRADIENT,
-    levelCopy: createLevelCopy(theme.colors),
+    levelCopy: createLevelCopy(theme.colors, language),
   };
 }
 
@@ -149,10 +480,22 @@ function useDesign() {
   return useContext(ThemeRuntimeContext);
 }
 
-function formatTime(value?: string | null) {
-  if (!value) return '未設定';
+function useI18n() {
+  return useContext(I18nContext);
+}
+
+function formatTime(value?: string | null, language: AppLanguage = 'zh-Hant') {
+  if (!value) return APP_COPY[language].notSet;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
+  if (language === 'en') {
+    return date.toLocaleString('en-HK', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
   const month = date.getMonth() + 1;
   const day = date.getDate();
   const hour = String(date.getHours()).padStart(2, '0');
@@ -160,73 +503,73 @@ function formatTime(value?: string | null) {
   return `${month}月${day}日 ${hour}:${minute}`;
 }
 
-function formatNotificationBody(body: string) {
-  return body.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\+00:00|Z)/g, (value) => formatTime(value));
+function formatNotificationBody(body: string, language: AppLanguage = 'zh-Hant') {
+  return body.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\+00:00|Z)/g, (value) => formatTime(value, language));
 }
 
-function queueStatusLabel(status?: ReleaseOffer['my_queue_status'] | null) {
+function queueStatusLabel(status?: ReleaseOffer['my_queue_status'] | null, copy: AppCopy = APP_COPY['zh-Hant']) {
   switch (status) {
     case 'waiting':
-      return '輪候中';
+      return copy.queueStatus.waiting;
     case 'active_claim':
-      return '輪到你接受';
+      return copy.queueStatus.active_claim;
     case 'accepted':
-      return '已接受，等待交接';
+      return copy.queueStatus.accepted;
     case 'completed':
-      return '交接完成';
+      return copy.queueStatus.completed;
     case 'cancelled':
-      return '已取消';
+      return copy.queueStatus.cancelled;
     case 'expired':
-      return '已逾時';
+      return copy.queueStatus.expired;
     case 'reported':
-      return '已舉報';
+      return copy.queueStatus.reported;
     default:
-      return '未加入';
+      return copy.queueStatus.none;
   }
 }
 
-function releaseStatusLabel(status: ReleaseOffer['status']) {
+function releaseStatusLabel(status: ReleaseOffer['status'], copy: AppCopy = APP_COPY['zh-Hant']) {
   switch (status) {
     case 'open':
-      return '開放輪候';
+      return copy.releaseStatus.open;
     case 'claimed':
-      return '已接受，等待雙方確認';
+      return copy.releaseStatus.claimed;
     case 'completed':
-      return '交接完成';
+      return copy.releaseStatus.completed;
     case 'cancelled':
-      return '已取消';
+      return copy.releaseStatus.cancelled;
     case 'expired':
-      return '已逾時';
+      return copy.releaseStatus.expired;
     default:
       return status;
   }
 }
 
-function handoverStatusLabel(status: HandoverRecord['status']) {
+function handoverStatusLabel(status: HandoverRecord['status'], copy: AppCopy = APP_COPY['zh-Hant']) {
   switch (status) {
     case 'pending':
-      return '等待雙方確認';
+      return copy.handoverStatus.pending;
     case 'completed':
-      return '已完成';
+      return copy.handoverStatus.completed;
     case 'disputed':
-      return '有爭議';
+      return copy.handoverStatus.disputed;
     default:
       return status;
   }
 }
 
-function seatSessionStatusLabel(status: NonNullable<UserProfile['active_session']>['status']) {
+function seatSessionStatusLabel(status: NonNullable<UserProfile['active_session']>['status'], copy: AppCopy = APP_COPY['zh-Hant']) {
   switch (status) {
     case 'active':
-      return '使用中';
+      return copy.seatSessionStatus.active;
     case 'releasing':
-      return '準備釋出';
+      return copy.seatSessionStatus.releasing;
     case 'handover_pending':
-      return '等待交接';
+      return copy.seatSessionStatus.handover_pending;
     case 'completed':
-      return '已完成';
+      return copy.seatSessionStatus.completed;
     case 'cancelled':
-      return '已取消';
+      return copy.seatSessionStatus.cancelled;
     default:
       return status;
   }
@@ -273,14 +616,16 @@ function buildAreaGroups(rooms: Room[]): AreaGroup[] {
   }).filter((group) => group.count > 0);
 }
 
-function areaLabel(filter: AreaFilter, groups: AreaGroup[]) {
-  if (filter === 'all') return '全部分區';
+function areaLabel(filter: AreaFilter, groups: AreaGroup[], language: AppLanguage) {
+  const copy = APP_COPY[language];
+  if (filter === 'all') return copy.allAreas;
   if (filter.startsWith('region:')) {
     const region = filter.replace('region:', '');
-    return REGION_LABELS[region] ?? region;
+    return language === 'en' ? region : REGION_LABELS[region] ?? region;
   }
   const district = filter.replace('district:', '');
-  return groups.flatMap((group) => group.districts).find((item) => item.value === district)?.label ?? '全部分區';
+  const item = groups.flatMap((group) => group.districts).find((districtItem) => districtItem.value === district);
+  return item ? (language === 'en' ? item.value : item.label) : copy.allAreas;
 }
 
 function sortRooms(rooms: Room[], mode: SortMode) {
@@ -305,6 +650,7 @@ function userFromDemoSeedStudent(student: DemoSeedResponse['queue_student'] | un
 export default function App() {
   const colorScheme = useColorScheme();
   const [themePreference, setThemePreference] = useState<ThemePreference>('system');
+  const [language, setLanguage] = useState<AppLanguage>('zh-Hant');
   const theme = useMemo(() => {
     const resolved =
       themePreference === 'system'
@@ -314,7 +660,9 @@ export default function App() {
         : themePreference;
     return getTheme(resolved === 'dark' ? 'night' : 'light');
   }, [colorScheme, themePreference]);
-  const design = useMemo(() => createThemeRuntime(theme), [theme]);
+  const design = useMemo(() => createThemeRuntime(theme, language), [language, theme]);
+  const i18n = useMemo(() => ({ language, copy: APP_COPY[language] }), [language]);
+  const { copy } = i18n;
   const { colors, screenGradient, styles } = design;
   const [authReady, setAuthReady] = useState(false);
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
@@ -343,13 +691,19 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    async function restoreThemePreference() {
-      const saved = await AsyncStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === 'system' || saved === 'light' || saved === 'dark') {
-        setThemePreference(saved);
+    async function restorePreferences() {
+      const [savedTheme, savedLanguage] = await Promise.all([
+        AsyncStorage.getItem(THEME_STORAGE_KEY),
+        AsyncStorage.getItem(LANGUAGE_STORAGE_KEY),
+      ]);
+      if (savedTheme === 'system' || savedTheme === 'light' || savedTheme === 'dark') {
+        setThemePreference(savedTheme);
+      }
+      if (savedLanguage === 'zh-Hant' || savedLanguage === 'en') {
+        setLanguage(savedLanguage);
       }
     }
-    restoreThemePreference().catch(() => undefined);
+    restorePreferences().catch(() => undefined);
   }, []);
 
   const selectedRoom = useMemo(
@@ -490,10 +844,18 @@ export default function App() {
     await loadRooms(undefined);
   }
 
-  async function toggleThemePreference() {
-    const nextPreference: ThemePreference = theme.dark ? 'light' : 'dark';
+  async function selectThemePreference(nextPreference: ThemePreference) {
     setThemePreference(nextPreference);
     await AsyncStorage.setItem(THEME_STORAGE_KEY, nextPreference);
+  }
+
+  async function toggleThemePreference() {
+    await selectThemePreference(theme.dark ? 'light' : 'dark');
+  }
+
+  async function selectLanguage(nextLanguage: AppLanguage) {
+    setLanguage(nextLanguage);
+    await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, nextLanguage);
   }
 
   async function selectRoom(room: Room) {
@@ -729,10 +1091,12 @@ export default function App() {
   if (!authReady) {
     return (
       <ThemeRuntimeContext.Provider value={design}>
-        <LinearGradient colors={screenGradient} style={styles.loading}>
-          <ActivityIndicator color={colors.primary} />
-          <Text style={styles.mutedText}>載入 EasyStudy...</Text>
-        </LinearGradient>
+        <I18nContext.Provider value={i18n}>
+          <LinearGradient colors={screenGradient} style={styles.loading}>
+            <ActivityIndicator color={colors.primary} />
+            <Text style={styles.mutedText}>{copy.loading}</Text>
+          </LinearGradient>
+        </I18nContext.Provider>
       </ThemeRuntimeContext.Provider>
     );
   }
@@ -740,18 +1104,21 @@ export default function App() {
   if (!currentUser && !guestMode) {
     return (
       <ThemeRuntimeContext.Provider value={design}>
-        <AuthScreen
-          busy={busy}
-          error={error}
-          onGuest={enterGuestMode}
-          onToggleTheme={toggleThemePreference}
-          onDemoSeed={seedDemoAndLogin}
-          onAuth={(user) => run('auth', async () => {
-            await setUserAndPersist(user);
-            setGuestMode(false);
-            await refreshUserData(user);
-          })}
-        />
+        <I18nContext.Provider value={i18n}>
+          <AuthScreen
+            busy={busy}
+            error={error}
+            language={language}
+            onLanguage={selectLanguage}
+            onGuest={enterGuestMode}
+            onDemoSeed={seedDemoAndLogin}
+            onAuth={(user) => run('auth', async () => {
+              await setUserAndPersist(user);
+              setGuestMode(false);
+              await refreshUserData(user);
+            })}
+          />
+        </I18nContext.Provider>
       </ThemeRuntimeContext.Provider>
     );
   }
@@ -763,7 +1130,7 @@ export default function App() {
         totalRooms={rooms.length}
         search={search}
         areaFilter={areaFilter}
-        areaFilterLabel={areaLabel(areaFilter, areaGroups)}
+        areaFilterLabel={areaLabel(areaFilter, areaGroups, language)}
         areaGroups={areaGroups}
         areaDropdownOpen={areaDropdownOpen}
         sortMode={sortMode}
@@ -804,7 +1171,7 @@ export default function App() {
         onCancel={cancelRelease}
         onConfirm={confirmHandover}
       />
-  ) : tab === 'releases' ? (
+    ) : tab === 'releases' ? (
       <ReleasesScreen
         releases={releases}
         currentUser={currentUser}
@@ -815,6 +1182,16 @@ export default function App() {
         onAccept={acceptRelease}
         onCancel={cancelRelease}
         onConfirm={confirmHandover}
+      />
+    ) : tab === 'settings' ? (
+      <SettingsScreen
+        currentUser={currentUser}
+        guestMode={guestMode}
+        language={language}
+        themePreference={themePreference}
+        onLanguage={selectLanguage}
+        onThemePreference={selectThemePreference}
+        onLogout={logout}
       />
     ) : (
       <ProfileScreen
@@ -840,19 +1217,22 @@ export default function App() {
   return (
     <ThemeRuntimeContext.Provider value={design}>
       <LinearGradient colors={screenGradient} style={styles.safeArea}>
-        <ExpoStatusBar style={theme.dark ? 'light' : 'dark'} />
-        <View style={styles.app}>
-          <Header
-            user={currentUser}
-            guestMode={guestMode}
-            onLogout={logout}
-            onToggleTheme={toggleThemePreference}
-          />
-          {message ? <Banner tone="success" text={message} onDismiss={() => setMessage(null)} /> : null}
-          {error ? <Banner tone="error" text={error} onDismiss={() => setError(null)} /> : null}
-          <View style={styles.content}>{appContent}</View>
-          {guestMode ? null : <BottomNav active={tab} onSelect={setTab} />}
-        </View>
+        <I18nContext.Provider value={i18n}>
+          <ExpoStatusBar style={theme.dark ? 'light' : 'dark'} />
+          <View style={styles.app}>
+            <Header
+              user={currentUser}
+              guestMode={guestMode}
+              onLogout={logout}
+              onOpenSettings={() => setTab('settings')}
+              onToggleTheme={toggleThemePreference}
+            />
+            {message ? <Banner tone="success" text={message} onDismiss={() => setMessage(null)} /> : null}
+            {error ? <Banner tone="error" text={error} onDismiss={() => setError(null)} /> : null}
+            <View style={styles.content}>{appContent}</View>
+            {guestMode ? null : <BottomNav active={tab} onSelect={setTab} />}
+          </View>
+        </I18nContext.Provider>
       </LinearGradient>
     </ThemeRuntimeContext.Provider>
   );
@@ -861,19 +1241,22 @@ export default function App() {
 function AuthScreen({
   busy,
   error,
+  language,
+  onLanguage,
   onGuest,
-  onToggleTheme,
   onDemoSeed,
   onAuth,
 }: {
   busy: string | null;
   error: string | null;
+  language: AppLanguage;
+  onLanguage: (language: AppLanguage) => void | Promise<void>;
   onGuest: () => void;
-  onToggleTheme: () => void;
   onDemoSeed: () => void | Promise<void>;
   onAuth: (user: AppUser) => void | Promise<void>;
 }) {
-  const { colors, screenGradient, styles, theme } = useDesign();
+  const { colors, screenGradient, styles } = useDesign();
+  const { copy } = useI18n();
   const [registering, setRegistering] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [studentId, setStudentId] = useState('');
@@ -886,7 +1269,7 @@ function AuthScreen({
   const demoSeedBusy = busy === 'demoSeed';
   const expoGoRuntime = isExpoGoRuntime();
   const bypassGoogle = isGoogleBypassEnabled() || expoGoRuntime;
-  const googleButtonLabel = expoGoRuntime ? 'Expo Go 本地登入' : bypassGoogle ? '繞過 Google 登入' : '使用 Google 登入';
+  const googleButtonLabel = expoGoRuntime ? copy.expoGoLogin : bypassGoogle ? copy.bypassGoogle : copy.googleLogin;
 
   async function submit() {
     setLocalError(null);
@@ -954,32 +1337,34 @@ function AuthScreen({
   return (
     <LinearGradient colors={screenGradient} style={styles.authShell}>
       <View style={styles.authPage}>
-        <View style={styles.authToolbar}>
-          <IconAction icon={theme.dark ? Sun : Moon} label={theme.dark ? '切換淺色模式' : '切換深色模式'} onPress={onToggleTheme} />
-        </View>
         <Image source={logo} style={styles.authLogo} />
         <Text style={styles.authTitle}>EasyStudy</Text>
-        <Text style={styles.authSubtitle}>香港公共圖書館自修室座位交接</Text>
+        <Text style={styles.authSubtitle}>{copy.authSubtitle}</Text>
+
+        <View style={styles.localeSegment}>
+          <SegmentButton active={language === 'zh-Hant'} label="繁中" onPress={() => onLanguage('zh-Hant')} />
+          <SegmentButton active={language === 'en'} label="EN" onPress={() => onLanguage('en')} />
+        </View>
 
         <View style={styles.segment}>
-          <SegmentButton active={!registering} label="登入" onPress={() => setRegistering(false)} />
-          <SegmentButton active={registering} label="註冊" onPress={() => setRegistering(true)} />
+          <SegmentButton active={!registering} label={copy.login} onPress={() => setRegistering(false)} />
+          <SegmentButton active={registering} label={copy.register} onPress={() => setRegistering(true)} />
         </View>
 
         {registering ? (
           <>
-            <Input label="顯示名稱" value={displayName} onChangeText={setDisplayName} placeholder="例如 Alex" />
-            <Input label="學生編號" value={studentId} onChangeText={setStudentId} placeholder="之後可上傳學生證驗證" />
+            <Input label={copy.displayName} value={displayName} onChangeText={setDisplayName} placeholder={copy.displayNamePlaceholder} />
+            <Input label={copy.studentId} value={studentId} onChangeText={setStudentId} placeholder={copy.studentIdPlaceholder} />
           </>
         ) : null}
-        <Input label="電郵" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-        <Input label="密碼" value={password} onChangeText={setPassword} secureTextEntry />
-        {registering ? <Input label="確認密碼" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry /> : null}
+        <Input label={copy.email} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+        <Input label={copy.password} value={password} onChangeText={setPassword} secureTextEntry />
+        {registering ? <Input label={copy.confirmPassword} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry /> : null}
 
         {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
         <PrimaryAction
           icon={LogIn}
-          label={authBusy ? '處理中...' : registering ? '建立帳號' : '登入'}
+          label={authBusy ? copy.processing : registering ? copy.createAccount : copy.login}
           disabled={authBusy}
           onPress={submit}
         />
@@ -989,10 +1374,10 @@ function AuthScreen({
         </Pressable>
         <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitDemoSeed}>
           <UsersRound color={colors.primary} size={19} />
-          <Text style={styles.googleButtonText}>{demoSeedBusy ? '準備 Demo...' : '建立 / 載入交接 Demo'}</Text>
+          <Text style={styles.googleButtonText}>{demoSeedBusy ? copy.demoPreparing : copy.demoLoad}</Text>
         </Pressable>
         <Pressable style={styles.ghostButton} onPress={onGuest}>
-          <Text style={styles.ghostText}>訪客模式，只查看各自修室佔用情況</Text>
+          <Text style={styles.ghostText}>{copy.guestOnly}</Text>
         </Pressable>
       </View>
     </LinearGradient>
@@ -1003,26 +1388,30 @@ function Header({
   user,
   guestMode,
   onLogout,
+  onOpenSettings,
   onToggleTheme,
 }: {
   user: AppUser | null;
   guestMode: boolean;
   onLogout: () => void;
+  onOpenSettings: () => void;
   onToggleTheme: () => void;
 }) {
   const { styles, theme } = useDesign();
+  const { copy } = useI18n();
   return (
     <View style={styles.header}>
       <View style={styles.brandRow}>
         <Image source={logo} style={styles.logo} />
         <View>
           <Text style={styles.appTitle}>EasyStudy</Text>
-          <Text style={styles.headerSub}>{guestMode ? '訪客模式' : user?.display_name ?? ''}</Text>
+          <Text style={styles.headerSub}>{guestMode ? copy.guestMode : user?.display_name ?? ''}</Text>
         </View>
       </View>
       <View style={styles.headerActions}>
-        <IconAction icon={theme.dark ? Sun : Moon} label={theme.dark ? '切換淺色模式' : '切換深色模式'} onPress={onToggleTheme} />
-        <IconAction icon={LogOut} label="登出" onPress={onLogout} />
+        <IconAction icon={Settings} label={copy.openSettings} onPress={onOpenSettings} />
+        <IconAction icon={theme.dark ? Sun : Moon} label={theme.dark ? copy.toggleLight : copy.toggleDark} onPress={onToggleTheme} />
+        <IconAction icon={LogOut} label={copy.logout} onPress={onLogout} />
       </View>
     </View>
   );
@@ -1070,13 +1459,14 @@ function HomeScreen({
   onOpenNotifications: () => void;
 }) {
   const { colors, heroOverlayGradient, styles } = useDesign();
+  const { copy } = useI18n();
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
       <View style={styles.homeHero}>
         <Image source={roomImage} style={styles.heroImage} />
         <LinearGradient colors={heroOverlayGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroText}>
-          <Text style={styles.homeHeroTitle}>搵自修室</Text>
-          <Text style={styles.homeHeroSubtitle}>搜尋全香港公共圖書館學生自修室，先睇佔用率，再決定去邊間。</Text>
+          <Text style={styles.homeHeroTitle}>{copy.homeHeroTitle}</Text>
+          <Text style={styles.homeHeroSubtitle}>{copy.homeHeroSubtitle}</Text>
         </LinearGradient>
         {guestMode ? null : (
           <Pressable style={styles.bellButton} onPress={onOpenNotifications}>
@@ -1097,7 +1487,7 @@ function HomeScreen({
         <TextInput
           value={search}
           onChangeText={onSearch}
-          placeholder="搜尋地區、自修室、地址"
+          placeholder={copy.searchPlaceholder}
           placeholderTextColor={colors.muted}
           style={styles.searchInput}
         />
@@ -1115,10 +1505,10 @@ function HomeScreen({
       <SortControls value={sortMode} onChange={onSortMode} />
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>自修室</Text>
-        <Text style={styles.mutedText}>{rooms.length === totalRooms ? `${totalRooms} 間` : `${rooms.length}/${totalRooms} 間`}</Text>
+        <Text style={styles.sectionTitle}>{copy.rooms}</Text>
+        <Text style={styles.mutedText}>{rooms.length === totalRooms ? `${totalRooms} ${copy.roomsUnit}` : `${rooms.length}/${totalRooms} ${copy.roomsUnit}`}</Text>
       </View>
-      {rooms.length === 0 ? <EmptyState text="呢個條件暫時搵唔到自修室。" /> : null}
+      {rooms.length === 0 ? <EmptyState text={copy.noRooms} /> : null}
       {rooms.map((room) => (
         <RoomCard
           key={room.room_id}
@@ -1174,11 +1564,12 @@ function RoomScreen({
   onConfirm: (release: ReleaseOffer) => void;
 }) {
   const { levelCopy, styles } = useDesign();
+  const { copy, language } = useI18n();
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
       <RoomIntro room={room} />
 
-      <Text style={styles.smallLabel}>切換自修室</Text>
+      <Text style={styles.smallLabel}>{copy.switchRoom}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.roomSwitcher}>
         {rooms.map((item) => (
           <Pressable
@@ -1187,32 +1578,30 @@ function RoomScreen({
             onPress={() => onSelectRoom(item)}
           >
             <Text style={[styles.roomSwitchText, item.room_id === room.room_id && styles.roomSwitchTextActive]}>
-              {item.name_zh}
+              {language === 'en' ? item.name : item.name_zh}
             </Text>
           </Pressable>
         ))}
       </ScrollView>
 
       <View style={styles.segment}>
-        <SegmentButton active={mode === 'register'} label="登記座位" onPress={() => onMode('register')} />
-        <SegmentButton active={mode === 'find'} label="搵位" onPress={() => onMode('find')} />
+        <SegmentButton active={mode === 'register'} label={copy.registerSeat} onPress={() => onMode('register')} />
+        <SegmentButton active={mode === 'find'} label={copy.findSeat} onPress={() => onMode('find')} />
       </View>
 
       {mode === 'register' ? (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>私人座位登記</Text>
-          <Text style={styles.cardText}>
-            呢個座位圖只用嚟俾你選擇座位；其他用戶唔會見到邊個座位已被登記，後台只用嚟計算 App 用戶佔用率。
-          </Text>
+          <Text style={styles.cardTitle}>{copy.privateSeatRegistration}</Text>
+          <Text style={styles.cardText}>{copy.privateSeatDescription}</Text>
           {currentUser?.is_student_verified ? (
-            <InfoStrip text="你已完成學生驗證，登記座位時可豁免相片驗證。" />
+            <InfoStrip text={copy.verifiedSeatExempt} />
           ) : (
-            <InfoStrip text="普通用戶登記座位時需要座位相片驗證。" />
+            <InfoStrip text={copy.seatPhotoRequired} />
           )}
           <SeatGrid seats={seatMap} selectedSeat={selectedSeat} onSelectSeat={onSelectSeat} />
           {!currentUser?.is_student_verified ? (
             <UploadBox
-              title="座位相片"
+              title={copy.seatPhoto}
               value={seatPhotoUri}
               busy={busy === 'pick-seat'}
               onPress={onPickSeatPhoto}
@@ -1220,7 +1609,7 @@ function RoomScreen({
           ) : null}
           <PrimaryAction
             icon={CheckCircle2}
-            label={busy === 'registerSeat' ? '登記中...' : selectedSeat ? `登記 ${selectedSeat} 號座位` : '請先揀座位'}
+            label={busy === 'registerSeat' ? copy.registerBusy : selectedSeat ? `${copy.registerSeat} ${selectedSeat}` : copy.selectSeatFirst}
             disabled={!selectedSeat || busy === 'registerSeat' || (!currentUser?.is_student_verified && !seatPhotoUri)}
             onPress={onRegisterSeat}
           />
@@ -1228,8 +1617,8 @@ function RoomScreen({
       ) : (
         <View style={styles.stack}>
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>現場佔用率回報</Text>
-            <Text style={styles.cardText}>呢個係用戶現場觀察嘅低/中/高，不會公開任何人坐邊個位。</Text>
+            <Text style={styles.cardTitle}>{copy.fieldOccupancyReport}</Text>
+            <Text style={styles.cardText}>{copy.fieldOccupancyDescription}</Text>
             <View style={styles.levelRow}>
               {(['low', 'medium', 'high'] as Level[]).map((level) => (
                 <Pressable key={level} style={[styles.levelButton, { backgroundColor: levelCopy[level].bg }]} onPress={() => onReportOccupancy(level)}>
@@ -1239,8 +1628,8 @@ function RoomScreen({
             </View>
           </View>
 
-          <Text style={styles.sectionTitle}>呢間自修室釋出座位</Text>
-          {releases.length === 0 ? <EmptyState text="暫時無座位準備釋出。" /> : null}
+          <Text style={styles.sectionTitle}>{copy.roomReleasesTitle}</Text>
+          {releases.length === 0 ? <EmptyState text={copy.noSeatReleases} /> : null}
           {releases.map((release) => (
             <ReleaseCard
               key={release.release_id}
@@ -1281,12 +1670,13 @@ function ReleasesScreen({
   onConfirm: (release: ReleaseOffer) => void;
 }) {
   const { styles } = useDesign();
+  const { copy } = useI18n();
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
-      <Text style={styles.screenTitle}>釋出座位</Text>
-      <Text style={styles.screenSubtitle}>顯示你而家可見嘅釋出座位；收藏自修室會收到通知，學生驗證用戶會早約 1 分鐘見到。</Text>
+      <Text style={styles.screenTitle}>{copy.releasesTitle}</Text>
+      <Text style={styles.screenSubtitle}>{copy.releasesSubtitle}</Text>
       {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
-      {releases.length === 0 ? <EmptyState text="暫時無座位準備釋出。" /> : null}
+      {releases.length === 0 ? <EmptyState text={copy.noSeatReleases} /> : null}
       {releases.map((release) => (
         <ReleaseCard
           key={release.release_id}
@@ -1339,7 +1729,8 @@ function ProfileScreen({
   onCompleteDemo: () => void;
 }) {
   const { colors, styles } = useDesign();
-  if (!currentUser || !profile) return <EmptyState text="載入個人資料中..." />;
+  const { copy, language } = useI18n();
+  if (!currentUser || !profile) return <EmptyState text={copy.profileLoading} />;
   const active = profile.active_session;
   const activeRelease = profile.active_release;
 
@@ -1355,21 +1746,19 @@ function ProfileScreen({
         </View>
         <View style={[styles.scoreBox, currentUser.status === 'blocked' && styles.scoreBoxDanger]}>
           <Text style={styles.scoreValue}>{currentUser.trust_score}</Text>
-          <Text style={styles.scoreLabel}>信用分</Text>
+          <Text style={styles.scoreLabel}>{copy.trustScore}</Text>
         </View>
       </View>
 
       {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>學生驗證</Text>
-        <Text style={styles.cardText}>
-          完成學生證驗證後，可以豁免登記座位相片驗證，亦會比普通用戶早約 1 分鐘收到收藏自修室嘅釋出通知。
-        </Text>
-        <InfoStrip text={currentUser.is_student_verified ? '已驗證學生身份' : '未驗證學生身份'} />
+        <Text style={styles.cardTitle}>{copy.studentVerificationTitle}</Text>
+        <Text style={styles.cardText}>{copy.studentVerificationBody}</Text>
+        <InfoStrip text={currentUser.is_student_verified ? copy.studentVerified : copy.studentNotVerified} />
         {!currentUser.is_student_verified ? (
           <UploadBox
-            title="學生證相片"
+            title={copy.studentCardPhoto}
             value={studentCardUri}
             busy={busy === 'pick-student'}
             onPress={onPickStudentCard}
@@ -1377,34 +1766,40 @@ function ProfileScreen({
         ) : null}
         <PrimaryAction
           icon={ShieldCheck}
-          label={busy === 'verifyStudent' ? '驗證中...' : '上傳學生證並驗證'}
+          label={busy === 'verifyStudent' ? copy.verifying : copy.uploadStudentVerify}
           disabled={busy === 'verifyStudent' || currentUser.is_student_verified || !studentCardUri}
           onPress={onVerifyStudent}
         />
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>我而家嘅座位</Text>
+        <Text style={styles.cardTitle}>{copy.currentSeatTitle}</Text>
         {active ? (
           <>
-            <Text style={styles.cardText}>座位：{active.seat_number} 號</Text>
-            <Text style={styles.cardText}>狀態：{seatSessionStatusLabel(active.status)}</Text>
+            <Text style={styles.cardText}>{copy.seat}: {active.seat_number}</Text>
+            <Text style={styles.cardText}>{copy.status}: {seatSessionStatusLabel(active.status, copy)}</Text>
             {activeRelease ? (
               <>
-                <InfoStrip text={`已設定 ${formatTime(activeRelease.expected_release_at)} 釋出，輪候人數 ${activeRelease.queue_count}。`} />
+                <InfoStrip
+                  text={
+                    language === 'en'
+                      ? `Release set for ${formatTime(activeRelease.expected_release_at, language)}. Queue count: ${activeRelease.queue_count}.`
+                      : `已設定 ${formatTime(activeRelease.expected_release_at, language)} 釋出，輪候人數 ${activeRelease.queue_count}。`
+                  }
+                />
                 <PrimaryAction
                   icon={CheckCircle2}
-                  label="我已到場交接 / 已離開"
+                  label={copy.handoverConfirmLeave}
                   disabled={busy === `confirm-${activeRelease.release_id}`}
                   onPress={() => onConfirm(activeRelease)}
                 />
               </>
             ) : (
               <>
-                <Input label="幾多分鐘後離開（最少 10）" value={releaseMinutes} onChangeText={onReleaseMinutes} keyboardType="number-pad" />
+                <Input label={copy.releaseMinutesLabel} value={releaseMinutes} onChangeText={onReleaseMinutes} keyboardType="number-pad" />
                 <PrimaryAction
                   icon={Clock3}
-                  label={busy === 'releaseSeat' ? '設定中...' : '設定釋出座位'}
+                  label={busy === 'releaseSeat' ? copy.releaseSeatBusy : copy.releaseSeat}
                   disabled={busy === 'releaseSeat'}
                   onPress={onReleaseSeat}
                 />
@@ -1412,23 +1807,23 @@ function ProfileScreen({
             )}
           </>
         ) : (
-          <Text style={styles.cardText}>你而家未登記座位。搵到位之後，系統會將你轉成用緊位嘅用戶。</Text>
+          <Text style={styles.cardText}>{copy.noCurrentSeat}</Text>
         )}
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>交接紀錄</Text>
-        {profile.handover_records.length === 0 ? <Text style={styles.cardText}>暫時未有交接紀錄。</Text> : null}
+        <Text style={styles.cardTitle}>{copy.handoverRecords}</Text>
+        {profile.handover_records.length === 0 ? <Text style={styles.cardText}>{copy.noHandoverRecords}</Text> : null}
         {profile.handover_records.map((record) => {
           const target = record.from_user_id === currentUser.user_id ? record.to_user_id : record.from_user_id;
           return (
             <View key={record.handover_id} style={styles.recordRow}>
               <View style={styles.flex}>
-                <Text style={styles.recordTitle}>{record.seat_number} 號座位</Text>
-                <Text style={styles.mutedText}>{handoverStatusLabel(record.status)} · {formatTime(record.completed_at)}</Text>
+                <Text style={styles.recordTitle}>{copy.seat}: {record.seat_number}</Text>
+                <Text style={styles.mutedText}>{handoverStatusLabel(record.status, copy)} · {formatTime(record.completed_at, language)}</Text>
               </View>
               <Pressable style={styles.smallDangerButton} onPress={() => onReportRecord(record, target)}>
-                <Text style={styles.smallDangerText}>舉報</Text>
+                <Text style={styles.smallDangerText}>{copy.report}</Text>
               </Pressable>
             </View>
           );
@@ -1436,17 +1831,118 @@ function ProfileScreen({
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>申訴渠道</Text>
-        <Text style={styles.cardText}>如果你覺得舉報唔合理，可以喺呢度寫低原因，管理員會用你帳號電郵跟進。</Text>
-        <Input label="申訴內容" value={appealReason} onChangeText={onAppealReason} multiline />
+        <Text style={styles.cardTitle}>{copy.appealTitle}</Text>
+        <Text style={styles.cardText}>{copy.appealBody}</Text>
+        <Input label={copy.appealContent} value={appealReason} onChangeText={onAppealReason} multiline />
         <PrimaryAction
           icon={Send}
-          label={busy === 'appeal' ? '提交中...' : '提交申訴'}
+          label={busy === 'appeal' ? copy.submitting : copy.submitAppeal}
           disabled={busy === 'appeal'}
           onPress={onSubmitAppeal}
         />
       </View>
     </ScrollView>
+  );
+}
+
+function SettingsScreen({
+  currentUser,
+  guestMode,
+  language,
+  themePreference,
+  onLanguage,
+  onThemePreference,
+  onLogout,
+}: {
+  currentUser: AppUser | null;
+  guestMode: boolean;
+  language: AppLanguage;
+  themePreference: ThemePreference;
+  onLanguage: (language: AppLanguage) => void | Promise<void>;
+  onThemePreference: (theme: ThemePreference) => void | Promise<void>;
+  onLogout: () => void | Promise<void>;
+}) {
+  const { styles } = useDesign();
+  const { copy } = useI18n();
+  return (
+    <ScrollView contentContainerStyle={styles.scroll}>
+      <Text style={styles.screenTitle}>{copy.settingsTitle}</Text>
+      <Text style={styles.screenSubtitle}>{copy.settingsSubtitle}</Text>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{copy.languageTitle}</Text>
+        <Text style={styles.cardText}>{copy.languageSubtitle}</Text>
+        <View style={styles.settingsOptionGrid}>
+          <SettingsOption
+            title={copy.traditionalChinese}
+            subtitle="繁中"
+            active={language === 'zh-Hant'}
+            onPress={() => onLanguage('zh-Hant')}
+          />
+          <SettingsOption
+            title={copy.english}
+            subtitle="EN"
+            active={language === 'en'}
+            onPress={() => onLanguage('en')}
+          />
+        </View>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{copy.appearanceTitle}</Text>
+        <Text style={styles.cardText}>{copy.appearanceSubtitle}</Text>
+        <View style={styles.settingsOptionGrid}>
+          <SettingsOption
+            title={copy.systemTheme}
+            subtitle="Auto"
+            active={themePreference === 'system'}
+            onPress={() => onThemePreference('system')}
+          />
+          <SettingsOption
+            title={copy.lightTheme}
+            subtitle="Light"
+            active={themePreference === 'light'}
+            onPress={() => onThemePreference('light')}
+          />
+          <SettingsOption
+            title={copy.darkTheme}
+            subtitle="Dark"
+            active={themePreference === 'dark'}
+            onPress={() => onThemePreference('dark')}
+          />
+        </View>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{copy.accountTitle}</Text>
+        <Text style={styles.cardText}>
+          {guestMode
+            ? `${copy.currentMode}: ${copy.guestModeValue}`
+            : `${copy.signedInAs}: ${currentUser?.display_name ?? currentUser?.email ?? '-'}`}
+        </Text>
+        <PrimaryAction icon={LogOut} label={copy.signOut} onPress={onLogout} />
+      </View>
+    </ScrollView>
+  );
+}
+
+function SettingsOption({
+  title,
+  subtitle,
+  active,
+  onPress,
+}: {
+  title: string;
+  subtitle: string;
+  active: boolean;
+  onPress: () => void | Promise<void>;
+}) {
+  const { styles } = useDesign();
+  return (
+    <Pressable style={[styles.settingsOption, active && styles.settingsOptionActive]} onPress={onPress}>
+      <Text style={[styles.settingsOptionTitle, active && styles.settingsOptionTitleActive]}>{title}</Text>
+      <Text style={[styles.settingsOptionSubtitle, active && styles.settingsOptionTitleActive]}>{subtitle}</Text>
+    </Pressable>
   );
 }
 
@@ -1462,13 +1958,14 @@ function RoomCard({
   onToggleFavorite: () => void;
 }) {
   const { colors, surfaceGradient, styles } = useDesign();
+  const { copy, language } = useI18n();
   return (
     <Pressable disabled={guestMode} style={[styles.roomCard, guestMode && styles.roomCardReadonly]} onPress={onPress}>
       <LinearGradient colors={surfaceGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.roomCardGradient}>
         <View style={styles.roomCardTop}>
           <View style={styles.flex}>
-            <Text style={styles.roomName}>{room.name_zh}</Text>
-            <Text style={styles.roomEnglish}>{room.name}</Text>
+            <Text style={styles.roomName}>{language === 'en' ? room.name : room.name_zh}</Text>
+            <Text style={styles.roomEnglish}>{language === 'en' ? room.name_zh : room.name}</Text>
           </View>
           {guestMode ? null : (
             <Pressable style={styles.favoriteButton} onPress={(event) => {
@@ -1484,13 +1981,13 @@ function RoomCard({
           <Text style={styles.metaText}>{room.district_zh} · {room.address}</Text>
         </View>
         <View style={styles.chipRow}>
-          <OccupancyChip label="App 用戶佔用" level={room.summary.app_occupancy_level} />
-          <OccupancyChip label="現場回報" level={room.summary.reported_occupancy_level} />
+          <OccupancyChip label={copy.appUserOccupancy} level={room.summary.app_occupancy_level} />
+          <OccupancyChip label={copy.reportedOccupancy} level={room.summary.reported_occupancy_level} />
           <View style={styles.releaseChip}>
-            <Text style={styles.releaseChipText}>{room.summary.release_count} 個釋出</Text>
+            <Text style={styles.releaseChipText}>{room.summary.release_count} {copy.releasesCount}</Text>
           </View>
         </View>
-        {guestMode ? <Text style={styles.readonlyNote}>訪客模式只可查看佔用率</Text> : null}
+        {guestMode ? <Text style={styles.readonlyNote}>{copy.readonlyGuest}</Text> : null}
       </LinearGradient>
     </Pressable>
   );
@@ -1512,11 +2009,12 @@ function AreaFilterDropdown({
   onSelect: (value: AreaFilter) => void;
 }) {
   const { colors, styles } = useDesign();
+  const { copy, language } = useI18n();
   return (
     <View style={styles.areaFilter}>
       <Pressable style={styles.areaFilterButton} onPress={onToggle}>
         <View>
-          <Text style={styles.smallLabel}>按分區篩選</Text>
+          <Text style={styles.smallLabel}>{copy.areaFilter}</Text>
           <Text style={styles.areaFilterValue}>{label}</Text>
         </View>
         <ChevronDown color={colors.primary} size={20} />
@@ -1524,7 +2022,7 @@ function AreaFilterDropdown({
       {open ? (
         <View style={styles.areaFilterMenu}>
           <AreaOption
-            label="全部分區"
+            label={copy.allAreas}
             count={groups.reduce((sum, group) => sum + group.count, 0)}
             active={value === 'all'}
             onPress={() => onSelect('all')}
@@ -1532,7 +2030,7 @@ function AreaFilterDropdown({
           {groups.map((group) => (
             <View key={group.region} style={styles.areaGroup}>
               <AreaOption
-                label={`-- ${group.regionLabel}`}
+                label={`-- ${language === 'en' ? group.region : group.regionLabel}`}
                 count={group.count}
                 active={value === `region:${group.region}`}
                 onPress={() => onSelect(`region:${group.region}`)}
@@ -1540,7 +2038,7 @@ function AreaFilterDropdown({
               {group.districts.map((district) => (
                 <AreaOption
                   key={district.value}
-                  label={district.label}
+                  label={language === 'en' ? district.value : district.label}
                   count={district.count}
                   active={value === `district:${district.value}`}
                   inset
@@ -1569,10 +2067,11 @@ function AreaOption({
   onPress: () => void;
 }) {
   const { styles } = useDesign();
+  const { copy } = useI18n();
   return (
     <Pressable style={[styles.areaOption, inset && styles.areaOptionInset, active && styles.areaOptionActive]} onPress={onPress}>
       <Text style={[styles.areaOptionText, active && styles.areaOptionTextActive]}>{label}</Text>
-      <Text style={[styles.areaOptionCount, active && styles.areaOptionTextActive]}>{count} 間</Text>
+      <Text style={[styles.areaOptionCount, active && styles.areaOptionTextActive]}>{count} {copy.roomsUnit}</Text>
     </Pressable>
   );
 }
@@ -1585,17 +2084,18 @@ function SortControls({
   onChange: (value: SortMode) => void;
 }) {
   const { styles } = useDesign();
-  const activeLabel = value === 'least' ? '少人先' : value === 'most' ? '多人先' : '預設排序';
+  const { copy } = useI18n();
+  const activeLabel = value === 'least' ? copy.sortLeast : value === 'most' ? copy.sortMost : copy.sortDefault;
   return (
     <View style={styles.sortPanel}>
       <View>
-        <Text style={styles.smallLabel}>按人數排序</Text>
+        <Text style={styles.smallLabel}>{copy.sortByPeople}</Text>
         <Text style={styles.sortValue}>{activeLabel}</Text>
       </View>
       <View style={styles.sortButtonRow}>
-        <SortIconButton icon={Rows3} active={value === 'default'} label="預設排序" onPress={() => onChange('default')} />
-        <SortIconButton icon={ArrowUpNarrowWide} active={value === 'least'} label="少人先" onPress={() => onChange('least')} />
-        <SortIconButton icon={ArrowDownWideNarrow} active={value === 'most'} label="多人先" onPress={() => onChange('most')} />
+        <SortIconButton icon={Rows3} active={value === 'default'} label={copy.sortDefault} onPress={() => onChange('default')} />
+        <SortIconButton icon={ArrowUpNarrowWide} active={value === 'least'} label={copy.sortLeast} onPress={() => onChange('least')} />
+        <SortIconButton icon={ArrowDownWideNarrow} active={value === 'most'} label={copy.sortMost} onPress={() => onChange('most')} />
       </View>
     </View>
   );
@@ -1622,17 +2122,18 @@ function SortIconButton({
 
 function RoomIntro({ room }: { room: Room }) {
   const { colors, styles } = useDesign();
+  const { copy, language } = useI18n();
   return (
     <View style={styles.card}>
-      <Text style={styles.screenTitle}>{room.name_zh}</Text>
-      <Text style={styles.screenSubtitle}>{room.name}</Text>
+      <Text style={styles.screenTitle}>{language === 'en' ? room.name : room.name_zh}</Text>
+      <Text style={styles.screenSubtitle}>{language === 'en' ? room.name_zh : room.name}</Text>
       <View style={styles.metaLine}>
         <MapPin color={colors.muted} size={16} />
         <Text style={styles.metaText}>{room.address}</Text>
       </View>
       <View style={styles.chipRow}>
-        <OccupancyChip label="App 佔用" level={room.summary.app_occupancy_level} />
-        <OccupancyChip label="現場回報" level={room.summary.reported_occupancy_level} />
+        <OccupancyChip label={copy.appOccupancy} level={room.summary.app_occupancy_level} />
+        <OccupancyChip label={copy.reportedOccupancy} level={room.summary.reported_occupancy_level} />
       </View>
     </View>
   );
@@ -1656,6 +2157,7 @@ function ReleaseCard({
   onConfirm: () => void;
 }) {
   const { brandGradient, surfaceGradient, styles } = useDesign();
+  const { copy, language } = useI18n();
   const isMine = Boolean(release.is_mine || (currentUser?.user_id && currentUser.user_id === release.occupant_user_id));
   const isAcceptedByMe = Boolean(release.is_accepted_by_me || (currentUser?.user_id && currentUser.user_id === release.accepted_user_id));
   return (
@@ -1664,32 +2166,36 @@ function ReleaseCard({
       <View style={styles.roomCardTop}>
         <View style={styles.flex}>
           <Text style={styles.cardTitle}>{release.room_name_zh}</Text>
-          <Text style={styles.cardText}>{release.seat_label ?? '座位資料於接受後顯示'} · {formatTime(release.expected_release_at)}</Text>
+          <Text style={styles.cardText}>
+            {release.seat_label ?? copy.seatHiddenBeforeAccepting} · {formatTime(release.expected_release_at, language)}
+          </Text>
         </View>
         <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.queuePill}>
-          <Text style={styles.queuePillText}>{release.queue_count} 人</Text>
+          <Text style={styles.queuePillText}>{release.queue_count} {copy.peopleUnit}</Text>
         </LinearGradient>
       </View>
       <Text style={styles.cardText}>
         {release.my_queue_status
-          ? `你嘅輪候狀態：${queueStatusLabel(release.my_queue_status)}，位置 ${release.my_queue_position ?? '-'}`
+          ? language === 'en'
+            ? `Your queue status: ${queueStatusLabel(release.my_queue_status, copy)}, position ${release.my_queue_position ?? '-'}`
+            : `你嘅輪候狀態：${queueStatusLabel(release.my_queue_status, copy)}，位置 ${release.my_queue_position ?? '-'}`
           : isMine
-            ? '你係釋出座位嘅用戶。'
-            : '可加入輪候；第一位會先收到接受提示。'}
+            ? language === 'en' ? 'You are the user releasing this seat.' : '你係釋出座位嘅用戶。'
+            : language === 'en' ? 'Join the queue; the first user receives the accept prompt first.' : '可加入輪候；第一位會先收到接受提示。'}
       </Text>
-      <InfoStrip text={`釋出狀態：${releaseStatusLabel(release.status)}`} />
+      <InfoStrip text={`${copy.releaseStatusPrefix}: ${releaseStatusLabel(release.status, copy)}`} />
       <View style={styles.actionRow}>
         {!release.my_queue_status && !isMine ? (
-          <SmallAction label={busy === `queue-${release.release_id}` ? '處理中' : '輪候'} onPress={onQueue} />
+          <SmallAction label={busy === `queue-${release.release_id}` ? copy.processing : copy.queueAction} onPress={onQueue} />
         ) : null}
         {release.can_accept ? (
-          <SmallAction label={busy === `accept-${release.release_id}` ? '處理中' : '接受'} onPress={onAccept} />
+          <SmallAction label={busy === `accept-${release.release_id}` ? copy.processing : copy.acceptAction} onPress={onAccept} />
         ) : null}
         {release.my_queue_status && release.my_queue_status !== 'completed' ? (
-          <SmallAction label="取消" tone="ghost" onPress={onCancel} />
+          <SmallAction label={copy.cancelAction} tone="ghost" onPress={onCancel} />
         ) : null}
         {(release.can_confirm_handover || isAcceptedByMe || isMine) && release.status === 'claimed' ? (
-          <SmallAction label="確認交接" onPress={onConfirm} />
+          <SmallAction label={copy.confirmHandoverAction} onPress={onConfirm} />
         ) : null}
       </View>
       </LinearGradient>
@@ -1705,15 +2211,14 @@ function DemoAssistCard({
   onCompleteDemo: () => void;
 }) {
   const { styles } = useDesign();
+  const { copy } = useI18n();
   return (
     <View style={styles.demoAssistCard}>
-      <Text style={styles.cardTitle}>Demo 截圖助手</Text>
-      <Text style={styles.cardText}>
-        單一 emulator 截圖時，可直接完成座位主人同輪候學生嘅雙方確認；正式流程仍然需要兩位用戶各自按確認。
-      </Text>
+      <Text style={styles.cardTitle}>{copy.demoAssistantTitle}</Text>
+      <Text style={styles.cardText}>{copy.demoAssistantBody}</Text>
       <PrimaryAction
         icon={CheckCircle2}
-        label={busy ? '完成 Demo 中...' : '完成交接並跳到個人頁'}
+        label={busy ? copy.demoCompleting : copy.demoCompleteAction}
         disabled={busy}
         onPress={onCompleteDemo}
       />
@@ -1757,14 +2262,15 @@ function SeatGrid({
 
 function NotificationsPanel({ notifications }: { notifications: NotificationItem[] }) {
   const { styles } = useDesign();
+  const { copy, language } = useI18n();
   return (
     <View style={styles.card}>
-      <Text style={styles.cardTitle}>通知</Text>
-      {notifications.length === 0 ? <Text style={styles.cardText}>暫時未有通知。</Text> : null}
+      <Text style={styles.cardTitle}>{copy.notificationsTitle}</Text>
+      {notifications.length === 0 ? <Text style={styles.cardText}>{copy.noNotifications}</Text> : null}
       {notifications.slice(0, 6).map((item) => (
         <View key={item.notification_id} style={styles.notificationRow}>
           <Text style={styles.recordTitle}>{item.title}</Text>
-          <Text style={styles.mutedText}>{formatNotificationBody(item.body)}</Text>
+          <Text style={styles.mutedText}>{formatNotificationBody(item.body, language)}</Text>
         </View>
       ))}
     </View>
@@ -1784,11 +2290,13 @@ function OccupancyChip({ label, level }: { label: string; level: OccupancyLevel 
 
 function BottomNav({ active, onSelect }: { active: MainTab; onSelect: (tab: MainTab) => void }) {
   const { colors, navGradient, styles } = useDesign();
+  const { copy } = useI18n();
   const items: Array<{ key: MainTab; label: string; icon: typeof Home }> = [
-    { key: 'home', label: '首頁', icon: Home },
-    { key: 'room', label: '自修室', icon: Building2 },
-    { key: 'releases', label: '釋出', icon: UsersRound },
-    { key: 'profile', label: '我的', icon: UserRound },
+    { key: 'home', label: copy.bottomHome, icon: Home },
+    { key: 'room', label: copy.bottomRoom, icon: Building2 },
+    { key: 'releases', label: copy.bottomReleases, icon: UsersRound },
+    { key: 'profile', label: copy.bottomProfile, icon: UserRound },
+    { key: 'settings', label: copy.settings, icon: Settings },
   ];
   return (
     <LinearGradient colors={navGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bottomNav}>
@@ -1849,13 +2357,14 @@ function UploadBox({
   onPress: () => void;
 }) {
   const { styles } = useDesign();
+  const { copy } = useI18n();
   return (
     <View style={styles.uploadBox}>
       <View style={styles.flex}>
         <Text style={styles.inputLabel}>{title}</Text>
-        <Text style={styles.mutedText}>{value ? '已選擇相片，準備驗證。' : '請先由相簿選擇一張清晰相片。'}</Text>
+        <Text style={styles.mutedText}>{value ? copy.photoSelected : copy.photoPickPrompt}</Text>
       </View>
-      <SmallAction label={busy ? '開啟中' : value ? '重選' : '上傳'} onPress={onPress} />
+      <SmallAction label={busy ? copy.opening : value ? copy.reselect : copy.upload} onPress={onPress} />
     </View>
   );
 }
@@ -1992,9 +2501,6 @@ function createStyles(theme: StitchTheme) {
     maxWidth: 520,
     padding: 24,
     width: '100%',
-  },
-  authToolbar: {
-    alignItems: 'flex-end',
   },
   authLogo: {
     alignSelf: 'center',
@@ -2363,6 +2869,14 @@ function createStyles(theme: StitchTheme) {
     flexDirection: 'row',
     padding: 4,
   },
+  localeSegment: {
+    alignSelf: 'center',
+    backgroundColor: colors.surfaceHigh,
+    borderRadius: 999,
+    flexDirection: 'row',
+    padding: 4,
+    width: 190,
+  },
   segmentButton: {
     alignItems: 'center',
     borderRadius: 999,
@@ -2379,6 +2893,39 @@ function createStyles(theme: StitchTheme) {
   },
   segmentTextActive: {
     color: colors.primary,
+  },
+  settingsOptionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  settingsOption: {
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 8,
+    borderWidth: 1,
+    flexGrow: 1,
+    minWidth: '30%',
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+  },
+  settingsOptionActive: {
+    backgroundColor: activeAccentBg,
+    borderColor: activeAccentBorder,
+  },
+  settingsOptionTitle: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  settingsOptionTitleActive: {
+    color: activeAccentText,
+  },
+  settingsOptionSubtitle: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 3,
   },
   roomSwitcher: {
     gap: 8,

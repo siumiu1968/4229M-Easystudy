@@ -1,0 +1,9 @@
+flowchart LR
+  Owner[Seat Owner] --> A[Register Current Seat]
+  A --> B[Release Seat]
+  Queue[Queue Student] --> C[Join / Accept Queue]
+  B --> D[Create Release Offer]
+  C --> E[Confirm Handover]
+  D --> E
+  E --> F[Update Profile Records]
+  E --> G[Send Notifications]

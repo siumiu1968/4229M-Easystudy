@@ -1,0 +1,6 @@
+flowchart LR
+  Student[Student User] --> System[EasyStudy System]
+  System --> Student
+  System <--> Auth[Firebase Auth]
+  System <--> Store[(Local JSON / Firestore)]
+  System <--> Library[Public Library Room Data]

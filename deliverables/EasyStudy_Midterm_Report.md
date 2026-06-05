@@ -17,126 +17,126 @@ Date: 5 June 2026
 
 ## Table of Contents
 
-1. Title and Overview ...... 3
-2. Problem Statement ...... 5
-3. Objectives ...... 6
-4. Target Audience ...... 7
-5. Technical Approach ...... 8
-6. Implementation Progress ...... 9
-7. Testing and Evidence ...... 12
-8. Challenges and Next Steps ...... 14
+1. Abstract ...... 3
+2. Introduction ...... 4
+3. Requirements ...... 5
+4. Problem Analysis ...... 6
+5. Detailed Design ...... 10
+6. User Interface and Progress ...... 11
+7. Testing and Evidence ...... 14
+8. Critical Evaluation and Next Steps ...... 16
 
-## 1. Title and Overview
+## 1. Abstract
 
-### Project Name
+EasyStudy is a mobile application prototype for students who need to find public library study-room seats and complete seat handover in a fairer way. The system combines room discovery, private seat registration, release queues, handover confirmation, notifications, profile records, and availability reports.
 
-The project name is EasyStudy. It is a React Native Expo mobile application with a FastAPI backend for students who need to find public library study-room seats and manage seat handover in a fairer way.
+The midterm version focuses on a repeatable Expo Go demonstration. It runs on the Android Studio emulator through Metro and connects to the local FastAPI backend through `10.0.2.2:8016`. The latest report screenshots were captured from that emulator run on 5 June 2026, not from the older concept mockup.
 
-### Brief Description
+## 2. Introduction
 
-EasyStudy helps a user search study rooms, check availability signals, register a current seat privately, release a seat, join a queue, accept a seat offer, confirm handover, and review the completed record in the profile page.
+Students often need quiet study spaces during peak periods, but public study-room availability is uncertain before they arrive. A student may spend time travelling to a room and only discover that seats are full after reaching the location. Seat handover is also informal: when one student leaves, another student may not know which seat is becoming available.
 
-The midterm version focuses on a repeatable Expo Go demonstration. The app can run on the Android Studio emulator through Metro and connect to the local backend through `10.0.2.2:8016`. Native Firebase Google Sign-In and local device AI are treated as technical boundaries that need a development or production build before final verification.
+EasyStudy responds by turning seat availability and handover into a structured mobile workflow. The app focuses on room-level discovery, private seat registration, release queues, queue acceptance, completed handover evidence, and profile history. The project combines content from 4229M, 4231, and 4213: system analysis and testing, mobile/backend implementation, Firebase boundary planning, and UI/UX design.
 
-## 2. Problem Statement
+## 3. Requirements
 
-### Real-World Need
+### Functional Requirements
 
-Students often need a quiet study space during peak periods, but public study-room availability is uncertain before they arrive. A student may spend time travelling to a room and only discover that seats are full after reaching the location.
+- Users can sign in through a local demo path in Expo Go and through Firebase Google Sign-In in the native-build boundary.
+- Users can search and filter public library study rooms by area, name, address, and occupancy signal.
+- Users can register their current seat privately and release it to a queue when they are leaving.
+- Queue students can view released seats, accept a queue offer, and complete handover confirmation.
+- The system records notifications, profile evidence, successful claims, shared seats, and availability reports.
+- Admin/demo endpoints can reset and seed a stable demonstration state for midterm screenshots.
 
-### App Response
+### Non-Functional Requirements
 
-EasyStudy responds by turning seat availability and handover into a simple mobile workflow. Instead of showing every occupied seat publicly, the app focuses on room-level availability, private seat registration, release queues, and handover confirmation.
+- The Expo Go demo must be repeatable on the Android emulator without a real Google account.
+- The backend API must validate state transitions and keep demo data consistent.
+- The UI must be readable in light mode, modern enough for 4213 UI/UX evidence, and safe for screenshot submission.
+- Native-only features, including Firebase Google Sign-In and Android local AI verification, must be isolated behind rollback-safe boundaries.
 
-## 3. Objectives
+## 4. Problem Analysis
 
-### Main Goals
+### Entity Relationship Diagram
 
-The main goal is to prove that a mobile app can reduce wasted search time and make study-room seat handover more organised.
+The ERD models users, rooms, seats, seat sessions, releases, queue entries, handovers, notifications, and availability reports. The diagram source is stored in `docs/diagrams/erd.mmd`; the rendered image is `docs/diagrams/erd.png`.
 
-### Feature Objectives
+### Data Flow Diagram
 
-- Let users search and filter public library study rooms.
-- Let a current user register a seat without exposing unnecessary private details.
-- Let a leaving user release a seat to a queue student.
-- Let a queue student accept and confirm the handover.
-- Keep notifications, profile records, and availability reports visible for demo evidence.
-- Keep Firebase and local AI verification honest by documenting what Expo Go can and cannot prove.
+The context diagram shows EasyStudy between the student, Firebase Auth, storage, and public library room data. The Level 0 DFD follows the classroom Visual Paradigm examples with numbered processes, D1-D4 data stores, external entities, and labelled one-way data flows. The Level 1 DFD focuses on the seat handover workflow from seat owner release to queue student confirmation.
 
-## 4. Target Audience
+Diagram files:
 
-### Primary Users
+- `docs/diagrams/dfd-context.png`
+- `docs/diagrams/dfd-level0.png`
+- `docs/diagrams/dfd-level1-handover.png`
 
-The primary users are students who use public libraries, school study rooms, or similar shared study spaces during busy periods.
+## 5. Detailed Design
 
-### Secondary Users
+### Data Design
 
-Secondary users include classmates and project assessors who need to test the demo workflow through Expo Go without preparing native build credentials.
+The data model is centred on users, rooms, seats, sessions, releases, queue entries, handovers, reports, and notifications. The classroom demo uses local JSON storage for repeatable testing, while Firebase/Firestore remains a deployment boundary for the next native-build phase.
 
-### User Characteristics
+### Software and Hardware Architecture
 
-The expected user prefers short mobile actions, clear status labels, readable room cards, and predictable navigation. The UI is designed around quick scanning rather than long forms.
+The mobile app is built with React Native, Expo, and TypeScript. The backend is built with FastAPI and tested with pytest. During emulator testing, Expo Go loads the bundle from Metro on port `8082`, and the Android emulator reaches the Mac backend through `10.0.2.2:8016`.
 
-## 5. Technical Approach
+### System Design
 
-### Tools and Frameworks
+The main flow is login, room discovery, seat registration, release queue, queue acceptance, handover confirmation, notification update, and profile evidence. The demo seed endpoint creates a known state so the presentation can start from a stable queue scenario.
 
-The mobile app is built with React Native, Expo, and TypeScript. The backend is built with FastAPI and tested with pytest. The project also includes Firebase Auth integration code, design tokens, local verifier scaffolding, and scripts for repeatable verification.
+### Local AI and Firebase Boundary
 
-### API and Storage
+Firebase Google Sign-In is implemented as a native-build path, but Expo Go cannot load the native Google Sign-In module. Android local AI verification is behind a feature flag and remains Android-only for the current prototype. Unsupported runtimes return a controlled fallback instead of breaking the main workflow.
 
-The backend provides API endpoints for authentication, rooms, seat sessions, releases, queues, handovers, reports, notifications, and admin demo setup. The classroom demo uses local JSON storage so the flow can be repeated without cloud setup. Firebase and Firestore remain documented deployment boundaries.
+## 6. User Interface and Progress
 
-### Navigation and Design
+### UI Design
 
-The app flow includes login, room discovery, room detail, seat registration, release queue, reports, notifications, and profile evidence. The UI uses a modern library-blue and teal visual system, updated logo assets, and a fallback Figma handoff package.
+The current UI uses a library-blue and teal identity, a simplified modern logo, readable cards, clear status labels, and a bottom-tab structure. The screenshot set now comes from the latest Android emulator run rather than the previous concept image.
 
-## 6. Implementation Progress
+### Implementation Progress
 
-### Current Workflow
-
-At midterm, the Expo Go workflow is working from login to completed handover evidence. The demo seed creates a seat owner, queue student, releasing seat, queue state, and notifications. A screenshot-ready helper can also complete the handover state on one emulator so the profile page shows completed evidence.
-
-### Completed and In-Progress Features
-
-- Verified: Expo Go demo path, local/demo login, backend demo seed, and Android emulator route.
+- Verified: Expo Go demo path, local/demo login, backend demo seed, Android emulator route, and completed handover helper.
 - Implemented: room discovery, seat registration, release and queue, handover records, availability reports, and notifications.
-- In progress: real Firebase Google Sign-In, because Expo Go cannot load the native Google Sign-In module.
-- Prototype boundary: Android local AI verification behind a feature flag; Expo Go and unsupported platforms use fallback verification.
+- In progress: real Firebase Google Sign-In and native Android local AI verification.
+- Fallback ready: Figma handoff package, design tokens, manual test flow, and screenshot checklist.
 
-Figure 1. Release queue evidence is stored in `docs/screenshots/05-release-queue.png`.
+Runtime screenshot files:
 
-Figure 2. Completed profile evidence is stored in `docs/screenshots/07-profile-result.png`.
+- `docs/screenshots/01-home-current.png`
+- `docs/screenshots/05-release-queue.png`
+- `docs/screenshots/07-profile-result.png`
 
 ## 7. Testing and Evidence
 
 ### Testing Method
 
-The project includes `./scripts/verify-demo.sh`. This script runs backend demo-flow tests, mobile TypeScript checking, design-token validation, and Figma preview asset checking.
+The project includes `./scripts/verify-demo.sh`. This script runs backend demo-flow tests, mobile TypeScript checking, design-token validation, and Figma preview asset checking. Emulator evidence was also refreshed by running Expo Go against the local backend.
 
 ### Evidence Package
 
-The deliverables folder includes the midterm report, presentation deck, Chinese speaking script, and peer-review drafts. The docs folder includes manual test flow, screenshot checklist, local verification notes, and emulator evidence screenshots.
+The deliverables folder includes the midterm report, presentation deck, Chinese speaking script, and peer-review drafts. The docs folder includes manual test flow, screenshot checklist, local verification notes, diagrams, and emulator evidence screenshots.
 
 ### Course Content Mapping
 
-- 4229M: SDLC, system boundaries, testing, version control, rollback-safe feature flags, and AI verification limits.
+- 4229M: SDLC, system boundaries, DFD, testing, version control, rollback-safe feature flags, and AI verification limits.
 - 4231: mobile app workflow, backend API, Firebase Auth boundary, CRUD-style state changes, and API validation.
 - 4213: UI/UX flow, visual system, prototype evidence, accessibility, and design handoff.
 
-## 8. Challenges and Next Steps
+## 8. Critical Evaluation and Next Steps
 
-### Potential Roadblocks
+### Problems and Difficulties
 
-The main technical roadblock is that Expo Go proves the product workflow but does not prove native Firebase Google Sign-In. Real Google Sign-In still needs a native build, OAuth client configuration, SHA fingerprints, and a real Google account. Local AI verification is also platform-specific and needs native runtime testing.
+The main difficulty is separating demo-proven features from native-only features. Expo Go proves the product workflow, but it does not prove native Firebase Google Sign-In. Real Google Sign-In still needs a native build, OAuth client configuration, SHA fingerprints, and a real Google account.
 
-### Solutions
+Another difficulty is local AI verification. Android can be tested through an AICore or Gemma-style verifier path, but iOS requires a separate future design. The midterm version therefore keeps Android local verification as a prototype boundary and does not claim iOS parity.
 
-The project keeps these risky parts behind safe boundaries. The demo uses local login and backend verification fallback, while the native Firebase and local AI paths remain documented future work. This keeps the midterm demo stable and allows rollback if native modules fail.
-
-### Next Steps
+### Suggested Progression Route
 
 - Build an Android development or production build for Firebase Google Sign-In testing.
 - Confirm Firebase project settings, OAuth client IDs, package name, and SHA fingerprints.
+- Continue Android local AI verification behind the current feature flag.
 - Expand the Figma handoff into a real editable Figma file if tooling access becomes available.
-- Refine final screenshots and presentation flow after the software demo is frozen.
+- Freeze final demo screenshots only after the software demo is stable.
