@@ -10,6 +10,9 @@ This folder separates VP-made evidence from generated reference material.
   - The page title in VP was `EasyStudy DFD Context`.
   - The diagram uses VP Data Flow Diagram shapes for the context-level DFD.
   - Current status: checkpoint only. The Firebase connector is still missing and the Student User flow label needs visual cleanup before this image should replace the report figure.
+- `exports/easystudy-dfd-level0-vp-dataflow-candidate.png`
+  - Exported from a VP Online `type=DataFlowDiagram` workspace on 2026-06-05 at 16:16 HKT.
+  - Current status: candidate only. It is a native VP DFD export, but Firebase Auth is unconnected and the flow is too simplified for the final midterm report figure.
 
 ## VP diagrams that must not be used as final evidence
 
