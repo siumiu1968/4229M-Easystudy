@@ -21,18 +21,18 @@ type GoogleAuthTimeoutStep = 'play-services' | 'native-sign-in' | 'google-token'
 const DEFAULT_GOOGLE_SIGN_IN_TIMEOUT_MS = 90_000;
 const MIN_GOOGLE_SIGN_IN_TIMEOUT_MS = 10_000;
 
-function env(name: string, fallback = '') {
-  return process.env?.[name] || fallback;
+function env(name: string) {
+  return process.env?.[name] || '';
 }
 
 const firebaseConfig = {
-  apiKey: env('EXPO_PUBLIC_FIREBASE_API_KEY', 'AIzaSyBOD1WPVvgP8i-NNzfnfn5GlujkZY6A4KU'),
-  authDomain: env('EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN', 'auvps-670b7.firebaseapp.com'),
-  projectId: env('EXPO_PUBLIC_FIREBASE_PROJECT_ID', 'auvps-670b7'),
-  storageBucket: env('EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET', 'auvps-670b7.firebasestorage.app'),
-  messagingSenderId: env('EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID', '801580337664'),
-  appId: env('EXPO_PUBLIC_FIREBASE_APP_ID', '1:801580337664:web:8d53a7ae296111940426e5'),
-  measurementId: env('EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID', 'G-R78R43Q42N'),
+  apiKey: env('EXPO_PUBLIC_FIREBASE_API_KEY'),
+  authDomain: env('EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN'),
+  projectId: env('EXPO_PUBLIC_FIREBASE_PROJECT_ID'),
+  storageBucket: env('EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET'),
+  messagingSenderId: env('EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID'),
+  appId: env('EXPO_PUBLIC_FIREBASE_APP_ID'),
+  measurementId: env('EXPO_PUBLIC_FIREBASE_MEASUREMENT_ID'),
 };
 
 let firebaseAuth: Auth | undefined;
@@ -181,7 +181,7 @@ function googleAuthErrorMessage(error: unknown, nativeStatusCodes?: NativeGoogle
 function assertGoogleWebClientIdReady(webClientId: string) {
   if (!webClientId) {
     throw new Error(
-      `請設定 EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID，使用 Firebase 專案 ${firebaseConfig.projectId} 內的 Web OAuth client ID。`,
+      '請設定 EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID，使用同一 Firebase/Google Cloud 專案內的 Web OAuth client ID。',
     );
   }
   if (isPlaceholderValue(webClientId) || !webClientId.endsWith('.apps.googleusercontent.com')) {

@@ -11,7 +11,7 @@ else
 fi
 
 echo "== EasyStudy backend flow tests =="
-"$PYTHON_BIN" -m pytest backend/tests/test_demo_flow.py -q
+"$PYTHON_BIN" scripts/verify-backend-flow.py
 
 echo
 echo "== EasyStudy mobile typecheck =="

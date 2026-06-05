@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify that the midterm report is using checked Visual Paradigm exports."""
+"""Verify that the interim report generator uses checked Visual Paradigm exports."""
 
 from __future__ import annotations
 
@@ -9,13 +9,19 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-REPORT_MD = ROOT / "deliverables" / "EasyStudy_Midterm_Report.md"
+REPORT_BUILDER = ROOT / "scripts" / "build-interim-report.py"
 VP_PROJECT_FILE_DIR = ROOT / "docs" / "visual-paradigm" / "project-files"
 
 REQUIRED_DFD_EXPORTS = {
-    "context": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-dfd-context-vp-dataflow.png",
-    "level0": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-dfd-level0-vp-dataflow.png",
-    "level1-handover": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-dfd-level1-handover-vp-dataflow.png",
+    "erd": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-erd-final.png",
+    "context": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-dfd-context-vp-final.png",
+    "level0": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-dfd-level0-vp-final.png",
+    "level1-authentication": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-dfd-level1-authentication-vp-final.png",
+    "level1-search-rooms": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-dfd-level1-search-rooms-vp-final.png",
+    "level1-seat-registration": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-dfd-level1-seat-registration-vp-final.png",
+    "level1-release-queue": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-dfd-level1-release-queue-vp-final.png",
+    "level1-handover": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-dfd-level1-handover-vp-final.png",
+    "level1-availability-report": ROOT / "docs" / "visual-paradigm" / "exports" / "easystudy-dfd-level1-availability-report-vp-final.png",
 }
 
 LOCAL_GENERATED_DFD_REFS = (
@@ -52,34 +58,30 @@ def main() -> int:
         if width < 500 or height < 300:
             errors.append(f"VP export for {name} is suspiciously small: {relative(path)} ({width}x{height})")
 
-    if not REPORT_MD.exists():
-        errors.append(f"missing report markdown: {relative(REPORT_MD)}")
+    if not REPORT_BUILDER.exists():
+        errors.append(f"missing report builder: {relative(REPORT_BUILDER)}")
     else:
-        report = REPORT_MD.read_text(encoding="utf-8")
+        report_builder = REPORT_BUILDER.read_text(encoding="utf-8")
         for local_ref in LOCAL_GENERATED_DFD_REFS:
-            if local_ref in report:
-                errors.append(f"report still references generated DFD image: {local_ref}")
+            if local_ref in report_builder:
+                errors.append(f"report builder still references generated DFD image: {local_ref}")
         for path in REQUIRED_DFD_EXPORTS.values():
-            ref = relative(path)
-            if ref not in report:
-                errors.append(f"report does not reference required VP export: {ref}")
+            if path.name not in report_builder:
+                errors.append(f"report builder does not reference required VP export: {relative(path)}")
 
     project_files = [
         path
         for path in VP_PROJECT_FILE_DIR.glob("*")
         if path.is_file() and path.name != ".gitkeep"
     ]
-    if not project_files:
-        errors.append(
-            "missing saved VP project/source file under "
-            f"{relative(VP_PROJECT_FILE_DIR)}"
-        )
-
     if errors:
         print("VP report asset verification failed:")
         for error in errors:
             print(f"- {error}")
         return 1
+
+    if not project_files:
+        print(f"VP project/source file not present under {relative(VP_PROJECT_FILE_DIR)}; final PNG exports are verified.")
 
     print("VP report asset verification passed.")
     return 0

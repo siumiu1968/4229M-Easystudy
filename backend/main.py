@@ -19,27 +19,15 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 
-try:
-    import firebase_admin
-    from firebase_admin import credentials, firestore
-except Exception:  # Firebase is optional until project credentials are supplied.
-    firebase_admin = None
-    credentials = None
-    firestore = None
-
-
 SCHEMA_VERSION = 3
 DATA_FILE = Path(__file__).with_name("data").joinpath("easystudy_state.json")
-FIREBASE_CLI_CLIENT_ID = os.getenv(
-    "FIREBASE_CLIENT_ID",
-    "563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com",
-)
-FIREBASE_CLI_CLIENT_SECRET = os.getenv("FIREBASE_CLIENT_SECRET", "j9iVZfS8kkCEFUPaAeJV0sAi")
+FIREBASE_CLI_CLIENT_ID = os.getenv("FIREBASE_CLIENT_ID", "")
+FIREBASE_CLI_CLIENT_SECRET = os.getenv("FIREBASE_CLIENT_SECRET", "")
 FIRESTORE_SCOPES = [
     "https://www.googleapis.com/auth/cloud-platform",
 ]
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
-FIREBASE_WEB_API_KEY = os.getenv("FIREBASE_WEB_API_KEY", "AIzaSyBOD1WPVvgP8i-NNzfnfn5GlujkZY6A4KU")
+FIREBASE_WEB_API_KEY = os.getenv("FIREBASE_WEB_API_KEY", "")
 FIREBASE_AUTH_LOOKUP_URL = "https://identitytoolkit.googleapis.com/v1/accounts:lookup"
 DEMO_SEED_FIRESTORE_OVERRIDE_ENV = "EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET"
 TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
@@ -516,6 +504,8 @@ class RestFirestoreDocument:
     def _ensure_token(self) -> None:
         if self._access_token:
             return
+        if not FIREBASE_CLI_CLIENT_ID or not FIREBASE_CLI_CLIENT_SECRET:
+            raise RuntimeError("FIREBASE_CLIENT_ID and FIREBASE_CLIENT_SECRET are required for Firebase CLI storage mode")
         payload = urllib.parse.urlencode(
             {
                 "refresh_token": self._refresh_token,
@@ -619,8 +609,11 @@ class StateStore:
         except Exception:
             return None
 
-        if credential_data.get("type") == "service_account" and firebase_admin:
+        if credential_data.get("type") == "service_account":
             try:
+                import firebase_admin
+                from firebase_admin import credentials, firestore
+
                 if not firebase_admin._apps:
                     cred = credentials.Certificate(str(path))
                     firebase_admin.initialize_app(cred, {"projectId": project_id} if project_id else None)

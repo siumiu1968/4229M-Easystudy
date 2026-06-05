@@ -15,7 +15,7 @@ Run this from the repository root before recording screenshots or making a zip:
 
 Expected evidence:
 
-- Backend tests show `4 passed`.
+- Backend flow verifier prints `4 backend flow tests passed.`
 - Mobile TypeScript check exits with no errors.
 - Design token check prints `design tokens JSON ok`.
 - Script ends with `EasyStudy demo verification passed.`

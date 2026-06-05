@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 .venv/
 backend/.venv/
+backend/.venv312/
 backend/data/*.json
 .submission/
 outputs/

@@ -120,11 +120,12 @@ cp .env.example .env.local
 # For Android builds, set EXPO_GOOGLE_SERVICES_JSON to google-services.json.
 ```
 
-By default the demo targets Firebase project `auvps-670b7`; override
-`EXPO_PUBLIC_FIREBASE_*` and `FIREBASE_WEB_API_KEY` to use a different project.
-Do not leave copied `.env.example` placeholders such as `your-project-id` or
-`your-web-client-id.apps.googleusercontent.com` in `.env.local`; the app checks
-for those before launching Google Sign-In.
+Firebase project values are not hardcoded in the source. Set
+`EXPO_PUBLIC_FIREBASE_*`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, and backend
+`FIREBASE_WEB_API_KEY` from the same Firebase/Google Cloud project before
+testing real Google Sign-In. Do not leave copied `.env.example` placeholders
+such as `your-project-id` or `your-web-client-id.apps.googleusercontent.com` in
+`.env.local`; the app checks for those before launching Google Sign-In.
 For Android development builds, register an Android app in the same
 Firebase/Google Cloud project with package `com.easystudy.app` unless
 `EXPO_ANDROID_PACKAGE` is overridden. Add the debug/release SHA fingerprints
