@@ -11,7 +11,7 @@ Group 1 members and GitHub identities:
 | AU Chun Ngai | 歐駿毅 | `@siumiu1968` | Original repository owner / early commits |
 | OU Qixi | 歐啟熙 | `@miku233333` / `miku233333 <a963995849@gmail.com>` | Current Codex and local development commits |
 | CHAN Chun Hei | 陳俊熹 | `@kris-svg-cmd` | Group member; no commits in this repo yet |
-| LAU Wai Shing | 劉煒承 | Not linked in Git history yet | Group member |
+| LAU Wai Shing | 劉煒承 | `@Tommy-51` | Group member; no commits in this repo yet |
 
 Historical commits authored as `Ryan` are an old local Git author label and are
 not a separate group member identity.
