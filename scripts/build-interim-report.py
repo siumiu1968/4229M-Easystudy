@@ -289,7 +289,7 @@ def add_abstract(doc: Document) -> None:
     add_paragraph(
         doc,
         "This interim report updates the initial report according to the current app. The project has moved beyond a simple availability idea: "
-        "it now includes Expo Go local sign-in, Firebase Google Sign-In integration boundaries, study-room discovery, favourite study rooms, "
+        "it now includes Firebase Google Sign-In integration boundaries, study-room discovery, favourite study rooms, "
         "student-card verification, seat-photo verification waiver, release queues, queue acceptance, handover confirmation, notification records, "
         "profile evidence, English/Traditional Chinese settings, and an Android local-verifier contract that can be rolled back safely.",
     )
@@ -343,7 +343,7 @@ def add_requirements(doc: Document) -> None:
             ("Study-room discovery", "Search, district/region filter, sort by occupancy, favourite study rooms, English/Traditional Chinese labels.", "Official live seat sensor data and official booking replacement."),
             ("Seat handover", "Private seat registration, release offer, queue entry, active claim, accept/cancel, both-side confirmation, completed profile record.", "Physical enforcement that prevents a non-app user from taking a seat."),
             ("Verification", "Student-card verification, seat-photo verification fallback, Android local-verifier interface, rollback-safe unsupported mode.", "Full production-grade identity proof or anti-fraud system."),
-            ("Authentication", "Expo Go local sign-in and demo seed for presentation; Firebase Google Sign-In code boundary prepared.", "Real Firebase Google Sign-In inside Expo Go, because native Google Sign-In requires a native build."),
+            ("Authentication", "Firebase Google Sign-In code boundary prepared for a native Android build.", "Real Firebase Google Sign-In without a native build."),
         ],
         [1.2, 2.7, 2.45],
     )
@@ -352,7 +352,6 @@ def add_requirements(doc: Document) -> None:
         doc,
         ["Function", "Current Completion", "Notes"],
         [
-            ("Expo Go local sign-in", "Implemented", "Allows the app to run in Expo Go without native Google Sign-In blocking the demo."),
             ("Firebase Google Sign-In", "Boundary implemented", "Requires native Android build and Firebase/Google OAuth configuration before live proof."),
             ("Study-room discovery", "Implemented", "Search, filter, sort, card summaries, and favourite study rooms are available."),
             ("Language settings", "Implemented", "Language switching is in Settings and supports Traditional Chinese and English."),
@@ -424,7 +423,7 @@ def add_detailed_design(doc: Document) -> None:
             ("Mobile app", "React Native, Expo Go, TypeScript", "Main user interface, settings, study-room search, seat registration, release queue, and profile evidence."),
             ("Backend API", "FastAPI on 127.0.0.1:8016", "Authentication bridge, room data, queue rules, demo seed, handover completion, and local storage access."),
             ("Storage", "Local JSON now; Firestore boundary later", "Reproducible classroom state with a future cloud deployment path."),
-            ("Authentication", "Firebase Auth / Google Sign-In boundary", "Expo Go uses local sign-in; real Google sign-in requires a native build and Firebase OAuth setup."),
+            ("Authentication", "Firebase Auth / Google Sign-In boundary", "Real Google sign-in requires a native build and Firebase OAuth setup."),
             ("AI verification", "Android native module boundary", "Feature-flagged local verifier can connect to Android AICore/Gemma; unsupported devices fall back safely."),
             ("Hardware", "Android Studio emulator / Android phone", "Android emulator is used for current proof; iOS support is future work for a different verifier path."),
         ],
@@ -459,7 +458,7 @@ def add_critical_evaluation(doc: Document) -> None:
     add_bullets(
         doc,
         [
-            "Firebase Google Sign-In cannot be fully proven inside Expo Go because the Google Sign-In package is a native module. The project therefore keeps a local sign-in and demo seed path for interim presentation.",
+            "Firebase Google Sign-In cannot be fully proven in the standard classroom runtime because the Google Sign-In package is a native module. The interim report therefore treats Google sign-in as a native-build boundary.",
             "Android local AI verification is device and build dependent. Expo Go cannot load the custom verifier module, so the app must return unsupported and continue with the main workflow.",
             "The first language toggle position was visually weak because it appeared as a direct login-page control. It has been moved into Settings to match normal mobile app structure.",
             "DFD redrawing in Visual Paradigm Online took extra manual work. The context, Level 0, and Level 1 VP exports have now been inserted into the report; the editable VP project/source should still be kept for final submission evidence.",
@@ -473,7 +472,7 @@ def add_critical_evaluation(doc: Document) -> None:
         [
             ("Core idea", "General study-room availability support.", "Study-room discovery plus seat registration, release queue, queue acceptance, and handover record."),
             ("Verification", "AI seat-photo verification concept.", "Student-card verification added; verified students can waive later seat-photo checks."),
-            ("Login", "Google/Firebase planned.", "Firebase boundary exists, but Expo Go uses local sign-in to avoid native-module blockage."),
+            ("Login", "Google/Firebase planned.", "Firebase boundary exists, but native-build proof remains pending because Google Sign-In requires native OAuth configuration."),
             ("UI", "Early visual prototype.", "New logo, improved light/dark palette, bottom Settings tab, language and appearance settings."),
             ("AI", "Local mobile AI explored.", "Android-native local verifier boundary with rollback-safe unsupported path; iOS deferred."),
             ("Documentation", "Initial background report.", "Updated interim report with ERD, DFDs, detailed design, current screenshots, evaluation, and plan."),
@@ -501,7 +500,7 @@ def add_project_plan(doc: Document) -> None:
         [
             ("Feb - Mar 2026", "Problem study, initial report, public study-room background, first requirement scope.", "Completed", "Initial report material preserved and updated in this interim report."),
             ("Apr 2026", "Backend data model, room catalogue, user/session/release/queue API.", "Completed", "FastAPI backend and demo flow tests."),
-            ("May 2026", "React Native Expo app, UI redesign, local login, study-room search, seat workflow.", "Completed", "Android emulator screenshots and TypeScript check."),
+            ("May 2026", "React Native Expo app, UI redesign, study-room search, seat workflow.", "Completed", "Android emulator screenshots and TypeScript check."),
             ("Late May 2026", "Student-card verification, seat-photo waiver, favourite study rooms, notification records.", "Completed", "Current app profile and release queue screenshots."),
             ("Early Jun 2026", "Firebase configuration, Android local verifier boundary, rollback-safe Expo Go behaviour.", "Partly completed", "Code boundary exists; native proof remains pending."),
             ("Jun 2026", "Visual Paradigm diagrams, midterm report, PPT, presentation script, peer-review drafts.", "In progress", "Final VP diagram exports are inserted; this new report plus generated presentation files are in deliverables/."),

@@ -7,145 +7,635 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "deliverables");
-const THREAD_ID = process.env.CODEX_THREAD_ID || `manual-${new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14)}`;
-const WORKSPACE = path.join(ROOT, "outputs", THREAD_ID, "presentations", "easystudy-final");
+const THREAD_ID =
+  process.env.CODEX_THREAD_ID ||
+  `manual-${new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14)}`;
+const WORKSPACE = path.join(ROOT, "outputs", THREAD_ID, "presentations", "easystudy-midterm");
 const SLIDES = path.join(WORKSPACE, "slides");
 const PREVIEW = path.join(WORKSPACE, "preview");
 const LAYOUT = path.join(WORKSPACE, "layout");
 const SKILL = "/Users/ouqixi/.codex/plugins/cache/openai-primary-runtime/presentations/26.601.10930/skills/presentations";
-const RELEASE_SCREENSHOT = `${ROOT}/docs/screenshots/05-release-queue.png`;
-const PROFILE_SCREENSHOT = `${ROOT}/docs/screenshots/07-profile-result.png`;
+const RUNTIME_NODE = "/Users/ouqixi/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node";
+const RUNTIME_PYTHON = "/Users/ouqixi/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3";
 
-const slides = [
-  { title: "EasyStudy", kicker: "Group 1 final project", body: ["Study-room discovery, queueing and seat handover", "4229M + 4231 + 4213 integrated coursework"], kind: "title" },
-  { title: "The problem", kicker: "Why this matters", body: ["Students waste time checking study rooms without live availability.", "Seat handover is informal, unfair, and hard to verify.", "Existing information does not protect privacy or support queue priority."], kind: "problem" },
-  { title: "Product concept", kicker: "What EasyStudy does", body: ["Find study rooms by region, district, occupancy and search.", "Register a private seat without exposing exact seat ownership.", "Release a seat into a queue and confirm handover from both sides.", "Record availability reports, notifications and profile evidence."], kind: "solution" },
-  { title: "User journey", kicker: "Expo Go demo flow", body: ["Login or load demo seed", "Search study rooms and select a seat", "Register / release / queue", "Accept and confirm handover", "Profile shows result"], kind: "journey" },
-  { title: "System architecture", kicker: "Mobile, API, storage and native boundaries", body: ["Expo React Native app", "FastAPI backend on 127.0.0.1:8016", "Android emulator reaches API via 10.0.2.2", "Local JSON for demo; Firebase boundary for configured deployment", "Native Google Sign-In and AICore require development build"], kind: "architecture" },
-  { title: "Completed features", kicker: "What the current prototype can show", body: ["Demo seed: seat owner + queue student + releasing seat.", "Study-room discovery: search, filters, sorting and favorite study rooms.", "Seat workflow: register, release, queue, accept and confirm.", "Screenshot helper completes one-emulator profile evidence."], kind: "features" },
-  { title: "Firebase sign-in boundary", kicker: "Implemented, but not overclaimed", body: ["Mobile requests Google credential and exchanges it for Firebase ID token.", "Backend verifies the token with Firebase Auth API.", "Expo Go cannot load native Google Sign-In module.", "Real proof requires native build, OAuth client, package/SHA setup and real account."], kind: "firebase" },
-  { title: "Local AI verification boundary", kicker: "Rollback-safe verifier contract", body: ["Feature flag: EXPO_PUBLIC_LOCAL_VERIFIER=1.", "Android native module can call AICore / Gemma-style local verifier.", "Expo Go and iOS return unsupported and use backend demo fallback.", "Backend stores only the verdict, not the original photo."], kind: "ai" },
-  { title: "UI / UX handoff", kicker: "4213 design evidence", body: ["Modern flat E logo with seat cue.", "Improved light-mode palette: library blue, mist background and teal accent.", "Figma MCP was quota-blocked, so we provide importable SVG, PNG preview and tokens.", "Readable states for login, study-room search, release queue and profile."], kind: "ux" },
-  { title: "Testing and packaging", kicker: "Lab-style evidence chain", body: ["verify-demo.sh: 4 backend tests, TypeScript, token JSON, Figma preview.", "Emulator smoke test proves release queue and completed profile screenshots.", "package-submission.sh: tracked files only; excludes secrets and dependencies.", "Submission checklist defines screenshot order and readiness statement."], kind: "testing" },
-  { title: "Course mapping", kicker: "How the three subjects fit together", body: ["4229M: SDLC, system boundary, testing, AI verifier limitation.", "4231: mobile cloud/backend API, Firebase Auth, persistence and validation.", "4213: UX/UI flow, prototype, visual system and usability evidence."], kind: "course" },
-  { title: "Conclusion", kicker: "Ready demo, honest next steps", body: ["Ready for Expo Go demo and project presentation.", "Ready for Figma handoff through local import package.", "Future work: real Firebase sign-in proof, native Android AICore test, iOS verifier option."], kind: "close" },
-];
+const ASSETS = {
+  logo: path.join(ROOT, "mobile/assets/easystudy-logo.png"),
+  authSettings: path.join(ROOT, "docs/screenshots/00-auth-settings.png"),
+  home: path.join(ROOT, "docs/screenshots/01-home-current.png"),
+  release: path.join(ROOT, "docs/screenshots/05-release-queue.png"),
+  profile: path.join(ROOT, "docs/screenshots/07-profile-result.png"),
+  settings: path.join(ROOT, "docs/screenshots/08-settings-language.png"),
+  erd: path.join(ROOT, "docs/diagrams/erd.png"),
+  dfdContext: path.join(ROOT, "docs/visual-paradigm/exports/easystudy-dfd-context-vp-final.png"),
+  dfdLevel0: path.join(ROOT, "docs/visual-paradigm/exports/easystudy-dfd-level0-vp-final.png"),
+  dfdLevel1: path.join(ROOT, "docs/visual-paradigm/exports/easystudy-dfd-level1-handover-vp-final.png"),
+};
 
-function esc(value) {
-  return String(value).replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$/g, "\\$");
-}
+const deck = {
+  title: "EasyStudy Group 1 Midterm Presentation",
+  subtitle: "Midterm update with a reserved live demo",
+  group:
+    "AU Chun Ngai / OU Qixi / CHAN Chun Hei / LAU Wai Shing",
+  slides: [
+    {
+      kicker: "MIDTERM PRESENTATION",
+      title: "EasyStudy is now a demonstrable study-room handover prototype.",
+      kind: "cover",
+      body: [
+        "Integrated project for ITP4229M, ITP4231 and ITP4213",
+        "Focus: what changed after the initial report, current evidence and next steps",
+        "Includes a live demo slot for the current handover workflow",
+      ],
+      image: ASSETS.logo,
+    },
+    {
+      kicker: "RUNNING ORDER",
+      title: "The update follows a simple flow with a live demo in the middle.",
+      kind: "timing",
+      timing: [
+        ["Problem recap", 3],
+        ["What changed", 5],
+        ["Design evidence", 5],
+        ["Live demo", 6],
+        ["Evaluation and next plan", 6],
+      ],
+      body: [
+        "The presentation should not repeat the whole initial report.",
+        "The live demo is placed after the feature update so the audience knows what to look for.",
+        "Native-only Firebase and Android AI work are explained as boundaries, not overclaimed as demo proof.",
+      ],
+    },
+    {
+      kicker: "CHANGE SINCE INITIAL REPORT",
+      title: "The project moved from a concept report into a working seat-handover flow.",
+      kind: "changeMatrix",
+      columns: ["Initial report position", "Current midterm update"],
+      rows: [
+        ["General study-room availability idea", "Study-room discovery plus seat registration, release queue and handover record"],
+        ["AI seat-photo verification concept", "Student-card verification added; verified users can waive later seat-photo checks"],
+        ["Google/Firebase planned", "Firebase boundary prepared; real proof still needs a native Android build and OAuth setup"],
+        ["Early UI prototype", "New logo, clearer light/dark palette, Settings-based language switch and English screenshots"],
+        ["Background analysis only", "ERD and VP-made Context, Level 0 and Level 1 DFDs inserted into the report"],
+      ],
+    },
+    {
+      kicker: "SCOPE",
+      title: "EasyStudy supports fair discovery and handover, not official seat reservation.",
+      kind: "scope",
+      leftTitle: "In scope for midterm",
+      left: [
+        "Search and filter public study rooms",
+        "Favourite study rooms and check occupancy reports",
+        "Register a private current seat",
+        "Release a seat into a queue",
+        "Accept, confirm and record handover",
+        "Notifications and profile evidence",
+      ],
+      rightTitle: "Explicitly out of scope",
+      right: [
+        "Official LCSD or HKPL booking replacement",
+        "Physical enforcement against non-app users",
+        "Production-grade identity proof",
+        "Claiming native Firebase or Android AI proof without a native build/device",
+      ],
+    },
+    {
+      kicker: "PRODUCT UPDATE",
+      title: "Search and favourites now support the student's where-should-I-go decision.",
+      kind: "imageBullets",
+      image: ASSETS.home,
+      imageLabel: "Current English study-room discovery screen",
+      body: [
+        "Study rooms can be searched by name, district and region.",
+        "Cards show occupancy status, capacity, open-hours context and favourite state.",
+        "The app language can switch between English and Traditional Chinese from Settings.",
+      ],
+    },
+    {
+      kicker: "TRUST UPDATE",
+      title: "Student-card verification reduces repeated seat-photo checks.",
+      kind: "verifier",
+      stages: [
+        ["1", "Profile evidence", "Student uploads or records student-card verification state."],
+        ["2", "Waiver rule", "Verified students can skip later seat-photo checks where the app allows it."],
+        ["3", "Fallback", "If not verified, the seat registration flow can still request photo evidence."],
+      ],
+      body: [
+        "This update was added after the initial report.",
+        "It improves trust without pretending to connect to an official school identity database.",
+        "The result is stored as verification state, not as a public identity document.",
+      ],
+    },
+    {
+      kicker: "HANDOVER UPDATE",
+      title: "The handover flow now needs evidence from both sides.",
+      kind: "diagramFocus",
+      image: ASSETS.dfdLevel1,
+      body: [
+        "The owner confirms leaving the seat.",
+        "The queue student confirms arrival.",
+        "The app matches both confirmations before transferring the seat session.",
+        "The completed handover updates profile statistics and notifications.",
+      ],
+    },
+    {
+      kicker: "UI UPDATE",
+      title: "The weak light-mode design was replaced with a cleaner mobile UI.",
+      kind: "screenTrio",
+      images: [
+        [ASSETS.authSettings, "Login screen with Settings entry"],
+        [ASSETS.home, "Study-room discovery"],
+        [ASSETS.settings, "Language and appearance settings"],
+      ],
+      body: [
+        "The language switch was moved into Settings instead of sitting beside the logo.",
+        "The new palette uses library blue, teal accent, white surfaces and clearer status colours.",
+        "The report screenshots were retaken from the English UI for consistency.",
+      ],
+    },
+    {
+      kicker: "LIVE DEMO PLAN",
+      title: "Reserve a demo slot to prove the core workflow.",
+      kind: "demoPlan",
+      steps: [
+        "Open the current app and show the home/search screen",
+        "Choose a study room and register a current seat",
+        "Create a seat release and show the queue state",
+        "Accept the release as the queue student",
+        "Confirm handover and open the profile record",
+        "Show Settings language switch only if time remains",
+      ],
+      body: [
+        "Keep the demo focused on the app workflow.",
+        "Do not spend demo time on native Google account setup.",
+        "The demo proof should end on a completed profile record, not a pending state.",
+      ],
+    },
+    {
+      kicker: "DEMO PAUSE SLIDE",
+      title: "Switch to the emulator now, then come back to the evidence slides.",
+      kind: "demoPause",
+      body: [
+        "Show the audience the real app instead of reading this slide.",
+        "Keep the flow short: search, release, queue, confirm, profile.",
+        "After the demo, continue from System Architecture.",
+      ],
+      image: ASSETS.release,
+    },
+    {
+      kicker: "SYSTEM DESIGN",
+      title: "Architecture now separates app, API, storage, Firebase and native AI.",
+      kind: "architecture",
+      nodes: [
+        ["Mobile app", "React Native, Expo Go, TypeScript"],
+        ["Backend API", "FastAPI, study-room data, queue rules"],
+        ["Storage", "Local JSON now; Firestore boundary later"],
+        ["Firebase Auth", "Native Google Sign-In proof pending"],
+        ["Android verifier", "AICore/Gemma path behind feature flag"],
+      ],
+      body: [
+        "The emulator reaches the Mac backend through 10.0.2.2:8016.",
+        "Local JSON keeps the classroom demo reproducible and rollback-safe.",
+        "Native-only services are isolated so unsupported devices do not break the main workflow.",
+      ],
+    },
+    {
+      kicker: "PROBLEM ANALYSIS",
+      title: "The report diagrams now match the implemented handover workflow.",
+      kind: "diagramGrid",
+      images: [
+        [ASSETS.erd, "ERD: data model"],
+        [ASSETS.dfdContext, "DFD Context"],
+        [ASSETS.dfdLevel0, "DFD Level 0"],
+      ],
+      body: [
+        "The ERD separates users, study rooms, seat sessions, releases, queue entries, handovers, notifications and reports.",
+        "The VP DFDs now show Firebase Auth, room data, release/queue records, handover records and notifications.",
+      ],
+    },
+    {
+      kicker: "FIREBASE BOUNDARY",
+      title: "Firebase is prepared as a native-build boundary, not a demo claim.",
+      kind: "boundary",
+      label: "Firebase Auth",
+      body: [
+        "The formal design is Firebase Auth with Google Sign-In on Android.",
+        "Real proof needs Firebase project configuration, OAuth client, package name and SHA fingerprints.",
+        "This should be verified with a development or production Android build.",
+        "For the midterm, the deck reports this as a native-build boundary instead of listing it as completed proof.",
+      ],
+    },
+    {
+      kicker: "AI VERIFICATION BOUNDARY",
+      title: "Local AI verification is rollback-safe and Android-first.",
+      kind: "aiBoundary",
+      body: [
+        "The Android path can connect to an AICore or Gemma-style local verifier later.",
+        "The verifier sits behind a feature flag so it can be disabled quickly.",
+        "Unsupported devices return an unsupported result and continue the normal workflow.",
+        "iOS support remains a separate future path, not part of the current Android proof.",
+      ],
+    },
+    {
+      kicker: "TESTING EVIDENCE",
+      title: "Current evidence proves the classroom workflow, not native-only claims.",
+      kind: "testing",
+      image: ASSETS.profile,
+      body: [
+        "Backend tests cover demo reset, room list, release queue and handover completion.",
+        "Mobile TypeScript check catches UI and data-contract errors.",
+        "English emulator screenshots show current UI, release queue and completed profile state.",
+        "Submission scripts exclude secrets, dependencies and local environment files.",
+      ],
+    },
+    {
+      kicker: "CRITICAL EVALUATION",
+      title: "The main risks are native dependencies, data source limits and proof scope.",
+      kind: "risks",
+      risks: [
+        ["Native auth", "Google Sign-In must be proven outside the standard classroom runtime."],
+        ["Local AI", "AICore/Gemma proof needs supported Android hardware or a native build path."],
+        ["Room data", "No official real-time public library occupancy API is integrated yet."],
+        ["Identity", "Student-card verification is useful but not official identity verification."],
+        ["Documentation", "VP source/project files should be kept for editable evidence."],
+      ],
+    },
+    {
+      kicker: "PROJECT PLAN",
+      title: "The remaining work is to freeze evidence, then prove native services.",
+      kind: "timeline",
+      rows: [
+        ["Done", "Current app workflow, UI update, English screenshots, ERD and VP DFDs"],
+        ["Now", "Midterm report and presentation package"],
+        ["Next", "Android development build for real Firebase Google Sign-In"],
+        ["Next", "Supported-device test for Android local verifier"],
+        ["Final", "UAT with two accounts, final screenshots, final report and presentation"],
+      ],
+    },
+    {
+      kicker: "CLOSING",
+      title: "EasyStudy is demo-ready with honest boundaries for final development.",
+      kind: "close",
+      body: [
+        "The app now demonstrates the core study-room discovery and handover workflow.",
+        "The report has current diagrams, English screenshots, requirements, design, evaluation and project plan.",
+        "The remaining work is clear: native Firebase proof, Android verifier proof, UAT and final documentation.",
+      ],
+      image: ASSETS.logo,
+    },
+  ],
+};
 
-function slideModule(index, item) {
+function slideModule(index, item, total) {
   const n = String(index).padStart(2, "0");
-  const bullets = item.body.map((text) => `    \`${esc(text)}\`,`).join("\n");
+  const data = JSON.stringify(item, null, 2);
+  const group = JSON.stringify(deck.group);
+  const title = JSON.stringify(deck.title);
   return `
 const BLUE = '#064E8C';
+const NAVY = '#14233B';
 const TEAL = '#087A8D';
-const MIST = '#F8FAFD';
+const MIST = '#F6FAFD';
+const WHITE = '#FFFFFF';
+const LINE = '#CDE7F3';
 const TEXT = '#17202B';
 const MUTED = '#526170';
+const GOLD = '#F2C46D';
+const GREEN = '#E3F4EE';
+const PALE_BLUE = '#E6F0FF';
 
-function bulletList(slide, ctx, items, x, y, w, gap = 52) {
-  items.forEach((item, i) => {
+const item = ${data};
+
+function addBase(slide, ctx) {
+  ctx.addShape(slide, { x: 0, y: 0, w: ctx.W, h: ctx.H, fill: MIST, line: ctx.line('#00000000', 0) });
+  ctx.addShape(slide, { x: 0, y: 0, w: 18, h: ctx.H, fill: BLUE, line: ctx.line('#00000000', 0) });
+  ctx.addShape(slide, { x: 18, y: 0, w: 9, h: ctx.H, fill: TEAL, line: ctx.line('#00000000', 0) });
+}
+
+function addHeader(slide, ctx, title, kicker) {
+  ctx.addText(slide, { x: 62, y: 38, w: 650, h: 26, text: kicker, fontSize: 15, color: TEAL, bold: true, allCaps: true, insets: { left: 0, right: 0, top: 0, bottom: 0 } });
+  ctx.addText(slide, { x: 62, y: 72, w: 1060, h: 92, text: title, fontSize: 36, color: BLUE, bold: true, typeface: ctx.fonts.title, insets: { left: 0, right: 0, top: 0, bottom: 0 } });
+}
+
+function addFooter(slide, ctx) {
+  ctx.addText(slide, { x: 62, y: 654, w: 600, h: 22, text: ${group}, fontSize: 11, color: MUTED });
+  ctx.addText(slide, { x: 1030, y: 654, w: 165, h: 22, text: '${n}/${total}', fontSize: 11, color: MUTED, align: 'right' });
+}
+
+function addBullets(slide, ctx, items, x, y, w, gap = 42, size = 18) {
+  items.forEach((text, i) => {
     const top = y + i * gap;
-    ctx.addShape(slide, { x, y: top + 9, w: 14, h: 14, fill: i % 2 === 0 ? BLUE : TEAL, line: ctx.line('#00000000', 0), geometry: 'ellipse' });
-    ctx.addText(slide, { x: x + 28, y: top, w, h: 42, text: item, fontSize: 22, color: TEXT, insets: { left: 0, right: 0, top: 0, bottom: 0 } });
+    ctx.addShape(slide, { x, y: top + 8, w: 10, h: 10, fill: i % 2 === 0 ? BLUE : TEAL, line: ctx.line('#00000000', 0), geometry: 'ellipse' });
+    ctx.addText(slide, { x: x + 22, y: top, w, h: gap - 4, text, fontSize: size, color: TEXT, insets: { left: 0, right: 0, top: 0, bottom: 0 } });
+  });
+}
+
+function addPanel(slide, ctx, x, y, w, h, fill = WHITE, stroke = LINE) {
+  ctx.addShape(slide, { x, y, w, h, fill, line: ctx.line(stroke, 1.5), geometry: 'roundRect' });
+}
+
+async function addImageFrame(slide, ctx, imagePath, x, y, w, h, label, fit = 'contain') {
+  addPanel(slide, ctx, x, y, w, h, WHITE, LINE);
+  await ctx.addImage(slide, { path: imagePath, x: x + 12, y: y + 12, w: w - 24, h: h - 44, fit, alt: label || 'EasyStudy evidence image' });
+  if (label) {
+    ctx.addText(slide, { x, y: y + h - 28, w, h: 18, text: label, fontSize: 11, color: TEAL, bold: true, align: 'center' });
+  }
+}
+
+function addTiming(slide, ctx, timing) {
+  const total = timing.reduce((sum, row) => sum + row[1], 0);
+  let x = 86;
+  timing.forEach((row, i) => {
+    const width = Math.round((row[1] / total) * 990);
+    ctx.addShape(slide, { x, y: 244, w: width, h: 48, fill: i % 2 === 0 ? BLUE : TEAL, line: ctx.line('#00000000', 0) });
+    ctx.addText(slide, { x: x + 8, y: 257, w: width - 16, h: 22, text: 'Part ' + String(i + 1), fontSize: 16, color: WHITE, bold: true, align: 'center' });
+    ctx.addText(slide, { x, y: 306, w: width, h: 52, text: row[0], fontSize: 13, color: TEXT, bold: true, align: 'center' });
+    x += width + 3;
+  });
+}
+
+function addChangeMatrix(slide, ctx) {
+  const x = 70, y = 190, w = 1080;
+  const leftW = 425, rightW = 655, rowH = 70;
+  ctx.addShape(slide, { x, y, w: leftW, h: 42, fill: BLUE, line: ctx.line(BLUE, 0) });
+  ctx.addShape(slide, { x: x + leftW, y, w: rightW, h: 42, fill: TEAL, line: ctx.line(TEAL, 0) });
+  ctx.addText(slide, { x: x + 18, y: y + 10, w: leftW - 36, h: 22, text: item.columns[0], fontSize: 16, color: WHITE, bold: true });
+  ctx.addText(slide, { x: x + leftW + 18, y: y + 10, w: rightW - 36, h: 22, text: item.columns[1], fontSize: 16, color: WHITE, bold: true });
+  item.rows.forEach((row, i) => {
+    const top = y + 42 + i * rowH;
+    const fill = i % 2 === 0 ? WHITE : '#F0F7FB';
+    ctx.addShape(slide, { x, y: top, w: leftW, h: rowH, fill, line: ctx.line('#D8E6F0', 1) });
+    ctx.addShape(slide, { x: x + leftW, y: top, w: rightW, h: rowH, fill, line: ctx.line('#D8E6F0', 1) });
+    ctx.addText(slide, { x: x + 16, y: top + 14, w: leftW - 32, h: 42, text: row[0], fontSize: 15, color: TEXT });
+    ctx.addText(slide, { x: x + leftW + 16, y: top + 12, w: rightW - 32, h: 46, text: row[1], fontSize: 15, color: TEXT, bold: true });
+  });
+}
+
+function addScope(slide, ctx) {
+  addPanel(slide, ctx, 70, 200, 500, 380, WHITE, LINE);
+  addPanel(slide, ctx, 650, 200, 500, 380, '#FFF9E8', GOLD);
+  ctx.addText(slide, { x: 100, y: 224, w: 430, h: 30, text: item.leftTitle, fontSize: 22, color: BLUE, bold: true });
+  ctx.addText(slide, { x: 680, y: 224, w: 430, h: 30, text: item.rightTitle, fontSize: 22, color: '#9A5B00', bold: true });
+  addBullets(slide, ctx, item.left, 105, 276, 410, 44, 17);
+  addBullets(slide, ctx, item.right, 685, 276, 410, 58, 17);
+}
+
+function addVerifier(slide, ctx) {
+  item.stages.forEach((stage, i) => {
+    const x = 90 + i * 350;
+    addPanel(slide, ctx, x, 214, 290, 190, i === 1 ? GREEN : WHITE, i === 1 ? TEAL : LINE);
+    ctx.addShape(slide, { x: x + 22, y: 236, w: 48, h: 48, fill: i === 1 ? TEAL : BLUE, line: ctx.line('#00000000', 0), geometry: 'ellipse' });
+    ctx.addText(slide, { x: x + 22, y: 248, w: 48, h: 24, text: stage[0], fontSize: 20, color: WHITE, bold: true, align: 'center' });
+    ctx.addText(slide, { x: x + 86, y: 238, w: 170, h: 30, text: stage[1], fontSize: 21, color: BLUE, bold: true });
+    ctx.addText(slide, { x: x + 26, y: 292, w: 236, h: 80, text: stage[2], fontSize: 16, color: TEXT });
+    if (i < item.stages.length - 1) {
+      ctx.addShape(slide, { x: x + 302, y: 303, w: 52, h: 4, fill: TEAL, line: ctx.line('#00000000', 0) });
+    }
+  });
+  addBullets(slide, ctx, item.body, 118, 470, 930, 40, 17);
+}
+
+function addDemoPlan(slide, ctx) {
+  item.steps.forEach((step, i) => {
+    const x = 82 + (i % 3) * 355;
+    const y = 196 + Math.floor(i / 3) * 136;
+    addPanel(slide, ctx, x, y, 310, 92, i === 5 ? '#FFF9E8' : WHITE, i === 5 ? GOLD : LINE);
+    ctx.addShape(slide, { x: x + 18, y: y + 23, w: 46, h: 46, fill: i % 2 === 0 ? BLUE : TEAL, line: ctx.line('#00000000', 0), geometry: 'ellipse' });
+    ctx.addText(slide, { x: x + 18, y: y + 35, w: 46, h: 22, text: String(i + 1), fontSize: 18, color: WHITE, bold: true, align: 'center' });
+    ctx.addText(slide, { x: x + 78, y: y + 20, w: 204, h: 54, text: step, fontSize: 16, color: TEXT, bold: true });
+  });
+  addBullets(slide, ctx, item.body, 125, 498, 920, 36, 17);
+}
+
+function addArchitecture(slide, ctx) {
+  const xs = [62, 284, 506, 728, 950];
+  item.nodes.forEach((node, i) => {
+    addPanel(slide, ctx, xs[i], 226, 182, 132, i >= 3 ? '#FFF9E8' : WHITE, i >= 3 ? GOLD : LINE);
+    ctx.addText(slide, { x: xs[i] + 16, y: 248, w: 150, h: 28, text: node[0], fontSize: 19, color: BLUE, bold: true, align: 'center' });
+    ctx.addText(slide, { x: xs[i] + 16, y: 290, w: 150, h: 46, text: node[1], fontSize: 13, color: MUTED, align: 'center' });
+    if (i < item.nodes.length - 1) {
+      ctx.addShape(slide, { x: xs[i] + 188, y: 288, w: 32, h: 4, fill: TEAL, line: ctx.line('#00000000', 0) });
+    }
+  });
+  addBullets(slide, ctx, item.body, 118, 445, 930, 44, 18);
+}
+
+function addRisks(slide, ctx) {
+  item.risks.forEach((risk, i) => {
+    const x = i < 3 ? 82 + i * 365 : 265 + (i - 3) * 365;
+    const y = i < 3 ? 210 : 410;
+    addPanel(slide, ctx, x, y, 310, 126, i % 2 === 0 ? WHITE : '#F0F7FB', LINE);
+    ctx.addText(slide, { x: x + 20, y: y + 20, w: 260, h: 26, text: risk[0], fontSize: 20, color: BLUE, bold: true });
+    ctx.addText(slide, { x: x + 20, y: y + 58, w: 260, h: 50, text: risk[1], fontSize: 15, color: TEXT });
+  });
+}
+
+function addTimeline(slide, ctx) {
+  const x = 100, y = 205;
+  ctx.addShape(slide, { x: x + 20, y: y + 26, w: 4, h: 360, fill: TEAL, line: ctx.line('#00000000', 0) });
+  item.rows.forEach((row, i) => {
+    const top = y + i * 76;
+    ctx.addShape(slide, { x, y: top + 16, w: 44, h: 44, fill: i < 2 ? BLUE : GOLD, line: ctx.line('#00000000', 0), geometry: 'ellipse' });
+    addPanel(slide, ctx, 170, top, 820, 64, i % 2 === 0 ? WHITE : '#F0F7FB', LINE);
+    ctx.addText(slide, { x: 190, y: top + 14, w: 110, h: 26, text: row[0], fontSize: 18, color: i < 2 ? BLUE : '#9A5B00', bold: true });
+    ctx.addText(slide, { x: 310, y: top + 14, w: 635, h: 30, text: row[1], fontSize: 17, color: TEXT });
   });
 }
 
 export async function slide${n}(presentation, ctx) {
   const slide = presentation.slides.add();
-  ctx.addShape(slide, { x: 0, y: 0, w: ctx.W, h: ctx.H, fill: MIST, line: ctx.line('#00000000', 0) });
-  ctx.addShape(slide, { x: 0, y: 0, w: 18, h: ctx.H, fill: BLUE, line: ctx.line('#00000000', 0) });
-  ctx.addShape(slide, { x: 18, y: 0, w: 9, h: ctx.H, fill: TEAL, line: ctx.line('#00000000', 0) });
-  ctx.addText(slide, { x: 70, y: 46, w: 760, h: 34, text: \`${esc(item.kicker)}\`, fontSize: 18, color: TEAL, bold: true });
-  ctx.addText(slide, { x: 70, y: 86, w: 840, h: 82, text: \`${esc(item.title)}\`, fontSize: ${item.kind === "title" ? 58 : 46}, color: BLUE, bold: true, typeface: ctx.fonts.title });
-  ${item.kind === "title" ? `
-  ctx.addShape(slide, { x: 850, y: 130, w: 250, h: 250, fill: '#FFFFFF', line: ctx.line('#CDE7F3', 2), geometry: 'roundRect' });
-  await ctx.addImage(slide, { path: '${ROOT}/mobile/assets/easystudy-logo.png', x: 910, y: 190, w: 130, h: 130, fit: 'contain', alt: 'EasyStudy logo' });
-  bulletList(slide, ctx, [${bullets}], 92, 260, 720, 62);
-  ` : item.kind === "architecture" ? `
-  const boxes = [
-    ['Mobile App', 'Expo Go / React Native', 90, 245],
-    ['API Backend', 'FastAPI auth, study rooms, queues, handovers', 390, 245],
-    ['Storage', 'Local JSON / Firebase boundary', 700, 245],
-    ['Native Build', 'Google Sign-In + AICore verifier', 980, 245],
-  ];
-  boxes.forEach(([a,b,x,y], i) => {
-    ctx.addShape(slide, { x, y, w: 220, h: 145, fill: '#FFFFFF', line: ctx.line(i === 3 ? '#F2C46D' : '#CDE7F3', 2), geometry: 'roundRect' });
-    ctx.addText(slide, { x: x + 18, y: y + 24, w: 185, h: 34, text: a, fontSize: 23, bold: true, color: BLUE });
-    ctx.addText(slide, { x: x + 18, y: y + 66, w: 185, h: 58, text: b, fontSize: 17, color: MUTED });
-  });
-  ['HTTP API', 'state save', 'native only'].forEach((label, i) => {
-    const x = 315 + i * 300;
-    ctx.addShape(slide, { x, y: 300, w: 54, h: 4, fill: TEAL, line: ctx.line('#00000000', 0) });
-    ctx.addText(slide, { x: x - 26, y: 322, w: 120, h: 24, text: label, fontSize: 15, color: MUTED, align: 'center' });
-  });
-  bulletList(slide, ctx, [${bullets}], 118, 460, 980, 42);
-  ` : item.kind === "journey" ? `
-  const steps = [${bullets}];
-  steps.forEach((step, i) => {
-    const x = 90 + i * 220;
-    ctx.addShape(slide, { x, y: 285, w: 155, h: 155, fill: i % 2 === 0 ? '#E6F0FF' : '#E3F4EE', line: ctx.line('#CDE7F3', 2), geometry: 'ellipse' });
-    ctx.addText(slide, { x: x + 34, y: 330, w: 88, h: 34, text: String(i + 1), fontSize: 32, bold: true, color: BLUE, align: 'center' });
-    ctx.addText(slide, { x: x - 10, y: 465, w: 180, h: 60, text: step, fontSize: 19, bold: true, color: TEXT, align: 'center' });
-    if (i < steps.length - 1) ctx.addShape(slide, { x: x + 164, y: 362, w: 58, h: 4, fill: TEAL, line: ctx.line('#00000000', 0) });
-  });
-  ` : item.kind === "testing" ? `
-  ctx.addShape(slide, { x: 76, y: 215, w: 690, h: 365, fill: '#FFFFFF', line: ctx.line('#D8E6F0', 2), geometry: 'roundRect' });
-  bulletList(slide, ctx, [${bullets}], 118, 260, 590, 58);
-  ctx.addShape(slide, { x: 825, y: 172, w: 260, h: 410, fill: '#FFFFFF', line: ctx.line('#CDE7F3', 2), geometry: 'roundRect' });
-  await ctx.addImage(slide, { path: '${PROFILE_SCREENSHOT}', x: 845, y: 192, w: 220, h: 370, fit: 'contain', alt: 'Completed EasyStudy profile screenshot' });
-  ctx.addText(slide, { x: 825, y: 596, w: 260, h: 34, text: 'Completed profile evidence', fontSize: 16, bold: true, color: TEAL, align: 'center' });
-  ` : item.kind === "features" ? `
-  ctx.addShape(slide, { x: 76, y: 215, w: 690, h: 365, fill: '#FFFFFF', line: ctx.line('#D8E6F0', 2), geometry: 'roundRect' });
-  bulletList(slide, ctx, [${bullets}], 118, 260, 590, 58);
-  ctx.addShape(slide, { x: 825, y: 172, w: 260, h: 410, fill: '#FFFFFF', line: ctx.line('#CDE7F3', 2), geometry: 'roundRect' });
-  await ctx.addImage(slide, { path: '${RELEASE_SCREENSHOT}', x: 845, y: 192, w: 220, h: 370, fit: 'contain', alt: 'EasyStudy release queue screenshot' });
-  ctx.addText(slide, { x: 825, y: 596, w: 260, h: 34, text: 'Release queue evidence', fontSize: 16, bold: true, color: TEAL, align: 'center' });
-  ` : `
-  ctx.addShape(slide, { x: 76, y: 215, w: 760, h: 365, fill: '#FFFFFF', line: ctx.line('#D8E6F0', 2), geometry: 'roundRect' });
-  bulletList(slide, ctx, [${bullets}], 118, 260, 650, 62);
-  ctx.addShape(slide, { x: 890, y: 230, w: 260, h: 260, fill: '${item.kind === "close" ? "#E3F4EE" : "#E6F0FF"}', line: ctx.line('#CDE7F3', 2), geometry: 'roundRect' });
-  ctx.addText(slide, { x: 925, y: 308, w: 190, h: 70, text: '${index < 10 ? `0${index}` : index}', fontSize: 62, bold: true, color: BLUE, align: 'center' });
-  ctx.addText(slide, { x: 925, y: 390, w: 190, h: 44, text: 'EasyStudy', fontSize: 24, bold: true, color: TEAL, align: 'center' });
-  `}
-  ctx.addText(slide, { x: 70, y: 654, w: 420, h: 22, text: 'Group 1 | AU Chun Ngai, OU Qixi, CHAN Chun Hei, LAU Wai Shing', fontSize: 13, color: MUTED });
-  ctx.addText(slide, { x: 1140, y: 654, w: 70, h: 22, text: '${index}/12', fontSize: 13, color: MUTED, align: 'right' });
+  addBase(slide, ctx);
+  if (item.kind !== 'cover') addHeader(slide, ctx, item.title, item.kicker);
+
+  if (item.kind === 'cover') {
+    ctx.addText(slide, { x: 68, y: 52, w: 520, h: 26, text: item.kicker, fontSize: 16, color: TEAL, bold: true });
+    ctx.addText(slide, { x: 68, y: 100, w: 760, h: 130, text: item.title, fontSize: 45, color: BLUE, bold: true, typeface: ctx.fonts.title });
+    addBullets(slide, ctx, item.body, 94, 300, 720, 50, 20);
+    await addImageFrame(slide, ctx, item.image, 850, 150, 245, 245, 'EasyStudy app logo');
+    ctx.addText(slide, { x: 68, y: 610, w: 650, h: 24, text: ${title}, fontSize: 17, color: MUTED, bold: true });
+  } else if (item.kind === 'timing') {
+    addTiming(slide, ctx, item.timing);
+    addBullets(slide, ctx, item.body, 118, 430, 950, 42, 18);
+  } else if (item.kind === 'changeMatrix') {
+    addChangeMatrix(slide, ctx);
+  } else if (item.kind === 'scope') {
+    addScope(slide, ctx);
+  } else if (item.kind === 'imageBullets') {
+    addPanel(slide, ctx, 80, 224, 650, 330, WHITE, LINE);
+    addBullets(slide, ctx, item.body, 122, 284, 555, 62, 19);
+    await addImageFrame(slide, ctx, item.image, 820, 174, 240, 420, item.imageLabel);
+  } else if (item.kind === 'verifier') {
+    addVerifier(slide, ctx);
+  } else if (item.kind === 'diagramFocus') {
+    await addImageFrame(slide, ctx, item.image, 68, 178, 700, 395, 'VP Level 1 handover DFD');
+    addPanel(slide, ctx, 810, 202, 330, 330, WHITE, LINE);
+    addBullets(slide, ctx, item.body, 846, 250, 250, 64, 17);
+  } else if (item.kind === 'screenTrio') {
+    for (let i = 0; i < item.images.length; i += 1) {
+      await addImageFrame(slide, ctx, item.images[i][0], 82 + i * 245, 190, 185, 340, item.images[i][1]);
+    }
+    addPanel(slide, ctx, 840, 210, 300, 286, WHITE, LINE);
+    addBullets(slide, ctx, item.body, 870, 248, 238, 64, 16);
+  } else if (item.kind === 'demoPlan') {
+    addDemoPlan(slide, ctx);
+  } else if (item.kind === 'demoPause') {
+    addPanel(slide, ctx, 86, 210, 580, 320, GREEN, TEAL);
+    ctx.addText(slide, { x: 120, y: 258, w: 500, h: 70, text: 'Live demo checkpoint', fontSize: 40, color: BLUE, bold: true, align: 'center' });
+    addBullets(slide, ctx, item.body, 142, 365, 440, 42, 18);
+    await addImageFrame(slide, ctx, item.image, 820, 168, 260, 430, 'Release queue screen');
+  } else if (item.kind === 'architecture') {
+    addArchitecture(slide, ctx);
+  } else if (item.kind === 'diagramGrid') {
+    await addImageFrame(slide, ctx, item.images[0][0], 68, 190, 340, 255, item.images[0][1]);
+    await addImageFrame(slide, ctx, item.images[1][0], 442, 190, 340, 255, item.images[1][1]);
+    await addImageFrame(slide, ctx, item.images[2][0], 816, 190, 340, 255, item.images[2][1]);
+    addBullets(slide, ctx, item.body, 120, 500, 940, 38, 17);
+  } else if (item.kind === 'boundary') {
+    addPanel(slide, ctx, 90, 222, 330, 250, '#FFF9E8', GOLD);
+    ctx.addText(slide, { x: 132, y: 286, w: 245, h: 44, text: item.label, fontSize: 32, color: '#9A5B00', bold: true, align: 'center' });
+    ctx.addText(slide, { x: 132, y: 342, w: 245, h: 30, text: 'Google Sign-In', fontSize: 22, color: '#9A5B00', bold: true, align: 'center' });
+    ctx.addText(slide, { x: 132, y: 386, w: 245, h: 26, text: 'native-build proof', fontSize: 18, color: '#9A5B00', bold: true, align: 'center' });
+    addPanel(slide, ctx, 490, 210, 610, 330, WHITE, LINE);
+    addBullets(slide, ctx, item.body, 530, 255, 520, 62, 18);
+  } else if (item.kind === 'aiBoundary') {
+    const labels = ['Feature flag', 'Android path', 'Unsupported fallback', 'iOS future path'];
+    labels.forEach((label, i) => {
+      addPanel(slide, ctx, 84 + i * 270, 220, 220, 128, i === 1 ? GREEN : WHITE, i === 1 ? TEAL : LINE);
+      ctx.addText(slide, { x: 104 + i * 270, y: 250, w: 180, h: 28, text: label, fontSize: 19, color: BLUE, bold: true, align: 'center' });
+    });
+    addBullets(slide, ctx, item.body, 138, 430, 890, 42, 18);
+  } else if (item.kind === 'testing') {
+    addPanel(slide, ctx, 76, 220, 690, 350, WHITE, LINE);
+    addBullets(slide, ctx, item.body, 116, 266, 610, 58, 18);
+    await addImageFrame(slide, ctx, item.image, 835, 162, 250, 430, 'Completed profile evidence');
+  } else if (item.kind === 'risks') {
+    addRisks(slide, ctx);
+  } else if (item.kind === 'timeline') {
+    addTimeline(slide, ctx);
+  } else if (item.kind === 'close') {
+    addPanel(slide, ctx, 92, 226, 690, 310, WHITE, LINE);
+    addBullets(slide, ctx, item.body, 138, 280, 590, 58, 19);
+    await addImageFrame(slide, ctx, item.image, 850, 210, 250, 250, 'EasyStudy logo');
+    ctx.addText(slide, { x: 815, y: 500, w: 320, h: 36, text: 'Q&A', fontSize: 34, color: BLUE, bold: true, align: 'center' });
+  }
+
+  addFooter(slide, ctx);
   return slide;
 }
 `;
 }
 
+function writePlanFiles() {
+  const slideLines = deck.slides.map((slide, index) => {
+    const proof =
+      slide.kind.includes("image") || slide.image || slide.images
+        ? "screenshot or diagram"
+        : slide.kind;
+    return `${index + 1}. ${slide.title}\n   proof: ${proof}`;
+  });
+  const sourceNotes = [
+    "Identity assets:",
+    `- EasyStudy logo: ${ASSETS.logo}; project-owned app asset.`,
+    "",
+    "Product screenshots:",
+    `- Auth/settings screenshot: ${ASSETS.authSettings}`,
+    `- Home/search screenshot: ${ASSETS.home}`,
+    `- Release queue screenshot: ${ASSETS.release}`,
+    `- Profile result screenshot: ${ASSETS.profile}`,
+    `- Settings language screenshot: ${ASSETS.settings}`,
+    "",
+    "Problem-analysis diagrams:",
+    `- ERD: ${ASSETS.erd}`,
+    `- VP context DFD: ${ASSETS.dfdContext}`,
+    `- VP Level 0 DFD: ${ASSETS.dfdLevel0}`,
+    `- VP Level 1 handover DFD: ${ASSETS.dfdLevel1}`,
+  ].join("\n");
+  const claimSpine = [
+    "Thesis: EasyStudy has moved from an initial study-room concept into a demonstrable midterm prototype with clearer boundaries.",
+    "Audience: VTC coursework assessors and classmates.",
+    "Arc: recap problem -> show what changed -> reserve demo -> explain architecture and evidence -> evaluate limits -> next plan.",
+    "",
+    ...slideLines,
+  ].join("\n");
+  const designSystem = [
+    "Slide size: 1280x720.",
+    "Background: light mist with left blue/teal spine.",
+    "Typography: bundled artifact-tool default title/body fonts, title 34-45px, body 15-20px.",
+    "Palette: library blue #064E8C, teal #087A8D, navy #14233B, mist #F6FAFD, white, gold #F2C46D.",
+    "Chart/diagram grammar: VP diagrams as evidence images; editable architecture/timeline/flow built with shapes.",
+    "Footer: group members and slide count on every slide.",
+    "Banned motifs: no decorative blobs/orbs, no pseudo school logos, no unverified identity marks.",
+  ].join("\n");
+  const contactPlan = deck.slides
+    .map((slide, index) => `${index + 1}. ${slide.kind}: ${slide.title}`)
+    .join("\n");
+  const profilePlan = [
+    "task mode: create",
+    "primary deck-profile: product-platform",
+    "secondary profile gates: engineering-platform",
+    "required proof objects: app screenshots, VP DFDs, ERD, architecture map, demo run sheet, testing evidence, project plan",
+    "brand authenticity constraints: use only the project-owned EasyStudy logo and current app screenshots",
+    "known missing inputs: native Firebase proof and Android AICore/Gemma proof are future-work boundaries",
+  ].join("\n");
+  return { sourceNotes, claimSpine, designSystem, contactPlan, profilePlan };
+}
+
+await fs.rm(WORKSPACE, { recursive: true, force: true });
 await fs.mkdir(SLIDES, { recursive: true });
 await fs.mkdir(OUT, { recursive: true });
-for (let i = 0; i < slides.length; i += 1) {
-  await fs.writeFile(path.join(SLIDES, `slide-${String(i + 1).padStart(2, "0")}.mjs`), slideModule(i + 1, slides[i]), "utf8");
-}
-await fs.writeFile(path.join(WORKSPACE, "profile-plan.txt"), [
-  "task mode: create",
-  "primary deck-profile: product-platform",
-  "secondary profile gates: engineering-platform",
-  "proof objects: user journey, architecture map, feature completion, testing evidence, course mapping",
-  "known limitations: Firebase and AICore native proof remain future-work boundaries",
-].join("\\n") + "\\n", "utf8");
 
-const result = spawnSync("node", [
-  path.join(SKILL, "scripts/build_artifact_deck.mjs"),
-  "--slides-dir", SLIDES,
-  "--out", path.join(OUT, "EasyStudy_Group1_Presentation.pptx"),
-  "--preview-dir", PREVIEW,
-  "--layout-dir", LAYOUT,
-  "--contact-sheet", path.join(OUT, "EasyStudy_Group1_Presentation_Contact_Sheet.png"),
-  "--manifest", path.join(WORKSPACE, "artifact-build-manifest.json"),
-  "--slide-count", "12",
-  "--workspace", WORKSPACE,
-  "--scale", "1",
-], { cwd: ROOT, encoding: "utf8" });
+for (let i = 0; i < deck.slides.length; i += 1) {
+  await fs.writeFile(
+    path.join(SLIDES, `slide-${String(i + 1).padStart(2, "0")}.mjs`),
+    slideModule(i + 1, deck.slides[i], deck.slides.length),
+    "utf8",
+  );
+}
+
+const plans = writePlanFiles();
+await fs.writeFile(path.join(WORKSPACE, "source-notes.txt"), `${plans.sourceNotes}\n`, "utf8");
+await fs.writeFile(path.join(WORKSPACE, "claim-spine.txt"), `${plans.claimSpine}\n`, "utf8");
+await fs.writeFile(path.join(WORKSPACE, "design-system.txt"), `${plans.designSystem}\n`, "utf8");
+await fs.writeFile(path.join(WORKSPACE, "contact-sheet-plan.txt"), `${plans.contactPlan}\n`, "utf8");
+await fs.writeFile(path.join(WORKSPACE, "profile-plan.txt"), `${plans.profilePlan}\n`, "utf8");
+
+const outPptx = path.join(OUT, "EasyStudy_Group1_Midterm_Presentation.pptx");
+const contactSheet = path.join(OUT, "EasyStudy_Group1_Midterm_Presentation_Contact_Sheet.png");
+
+const result = spawnSync(
+  RUNTIME_NODE,
+  [
+    path.join(SKILL, "scripts/build_artifact_deck.mjs"),
+    "--slides-dir",
+    SLIDES,
+    "--out",
+    outPptx,
+    "--preview-dir",
+    PREVIEW,
+    "--layout-dir",
+    LAYOUT,
+    "--contact-sheet",
+    contactSheet,
+    "--manifest",
+    path.join(WORKSPACE, "artifact-build-manifest.json"),
+    "--slide-count",
+    String(deck.slides.length),
+    "--workspace",
+    WORKSPACE,
+    "--scale",
+    "1",
+  ],
+  {
+    cwd: ROOT,
+    encoding: "utf8",
+    env: { ...process.env, PYTHON: RUNTIME_PYTHON },
+  },
+);
 
 if (result.status !== 0) {
   process.stdout.write(result.stdout);
   process.stderr.write(result.stderr);
   process.exit(result.status ?? 1);
 }
+
 process.stdout.write(result.stdout);

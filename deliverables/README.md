@@ -7,9 +7,10 @@ This folder contains the editable submission materials for Group 1.
 - `EasyStudy_Interim_Report.docx`: canonical editable interim/midterm report for this submission, built as a new file using the required interim-report section list and current app evidence.
 - `EasyStudy_Interim_Report.md`: short companion note for GitHub readers; the DOCX is the submission source of truth.
 - `EasyStudy_Midterm_Report.docx`: previous generated report kept for traceability; use `EasyStudy_Interim_Report.docx` for the current submission.
-- `EasyStudy_Group1_Presentation.pptx`: editable presentation deck.
-- `EasyStudy_Group1_Presentation_Contact_Sheet.png`: slide overview for quick visual review.
-- `EasyStudy_Presentation_Script.docx` / `.md`: presenter speaking script.
+- `EasyStudy_Group1_Midterm_Presentation.pptx`: current editable midterm presentation deck with a live demo slot reserved.
+- `EasyStudy_Group1_Midterm_Presentation_Contact_Sheet.png`: slide overview for quick visual review.
+- `EasyStudy_Group1_Presentation.pptx`: previous shorter deck kept for traceability; use the midterm deck above for this submission.
+- `EasyStudy_Presentation_Script.docx` / `.md`: Chinese presenter speaking script aligned to the current midterm deck.
 - `peer-reviews/`: one peer-review draft per group member.
 - `assets/`: school/report assets used by the generated DOCX files.
 - `../docs/screenshots/`: current emulator screenshots used as software evidence.
