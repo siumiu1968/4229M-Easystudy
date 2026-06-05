@@ -18,6 +18,12 @@ PEER_DIR = OUT / "peer-reviews"
 DELIVERABLE_ASSETS = OUT / "assets"
 SCHOOL_LOGO = DELIVERABLE_ASSETS / "hkiit-logo.png"
 DIAGRAM_DIR = ROOT / "docs" / "diagrams"
+VP_EXPORT_DIR = ROOT / "docs" / "visual-paradigm" / "exports"
+VP_DFD_IMAGES = {
+    "context": VP_EXPORT_DIR / "easystudy-dfd-context-vp-dataflow.png",
+    "level0": VP_EXPORT_DIR / "easystudy-dfd-level0-vp-dataflow.png",
+    "level1_handover": VP_EXPORT_DIR / "easystudy-dfd-level1-handover-vp-dataflow.png",
+}
 
 
 GROUP = [
@@ -206,6 +212,17 @@ def add_report_picture(doc: Document, image_path: Path, caption: str, width: flo
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
     cap.paragraph_format.space_after = Pt(14)
     set_run(cap.add_run(caption), size=10.5, color="5B6B82")
+
+
+def require_vp_dfd_images() -> dict[str, Path]:
+    missing = [path for path in VP_DFD_IMAGES.values() if not path.exists()]
+    if missing:
+        formatted = "\n".join(f"- {path.relative_to(ROOT)}" for path in missing)
+        raise FileNotFoundError(
+            "Midterm Report DFD figures must be exported from native Visual Paradigm "
+            f"DataFlowDiagram pages before generating deliverables:\n{formatted}"
+        )
+    return VP_DFD_IMAGES
 
 
 def _diagram_font(size: int, bold: bool = False):
@@ -626,6 +643,10 @@ def save_markdown(path: Path, content: str) -> None:
 
 
 def build_report_md() -> str:
+    vp_dfd_images = require_vp_dfd_images()
+    context_dfd = vp_dfd_images["context"].relative_to(ROOT).as_posix()
+    level0_dfd = vp_dfd_images["level0"].relative_to(ROOT).as_posix()
+    level1_dfd = vp_dfd_images["level1_handover"].relative_to(ROOT).as_posix()
     contacts = "\n".join(
         f"- {role or 'Member'}: {sid} {name} / {zh} | {phone} | {email}"
         for role, sid, name, zh, phone, email in GROUP_CONTACTS
@@ -692,9 +713,9 @@ The context diagram shows EasyStudy between the student, Firebase Auth, storage,
 
 Diagram files:
 
-- `docs/diagrams/dfd-context.png`
-- `docs/diagrams/dfd-level0.png`
-- `docs/diagrams/dfd-level1-handover.png`
+- `{context_dfd}`
+- `{level0_dfd}`
+- `{level1_dfd}`
 
 ## 5. Detailed Design
 
@@ -817,6 +838,7 @@ This is a draft peer review for Group 1. Edit the ratings if the real classroom 
 
 
 def build_report_docx(path: Path) -> None:
+    vp_dfd_images = require_vp_dfd_images()
     doc = Document()
     style_report_doc(doc)
     build_report_cover(doc)
@@ -860,14 +882,14 @@ def build_report_docx(path: Path) -> None:
     add_report_picture(doc, DIAGRAM_DIR / "erd.png", "Figure 2. Entity Relationship Diagram for the EasyStudy data model.", width=6.45)
     doc.add_heading("Data Flow Diagram: Context", level=2)
     add_report_paragraph(doc, "The context diagram shows EasyStudy as the central system between students, Firebase Auth, local or cloud storage, and public library room data.")
-    add_report_picture(doc, DIAGRAM_DIR / "dfd-context.png", "Figure 3. Context diagram showing EasyStudy's external data flows.", width=6.45)
+    add_report_picture(doc, vp_dfd_images["context"], "Figure 3. Context diagram showing EasyStudy's external data flows.", width=6.45)
     doc.add_page_break()
     doc.add_heading("Data Flow Diagram: Level 0", level=2)
     add_report_paragraph(doc, "The Level 0 DFD follows the classroom Visual Paradigm examples with numbered processes, D1-D4 data stores, external entities, and labelled one-way data flows.")
-    add_report_picture(doc, DIAGRAM_DIR / "dfd-level0.png", "Figure 4. Level 0 DFD for the main EasyStudy processes.", width=6.75)
+    add_report_picture(doc, vp_dfd_images["level0"], "Figure 4. Level 0 DFD for the main EasyStudy processes.", width=6.75)
     doc.add_heading("Data Flow Diagram: Level 1 Handover", level=2)
     add_report_paragraph(doc, "The Level 1 DFD focuses on the release and handover workflow, from the seat owner registering and releasing a seat to the queue student accepting and confirming the handover.")
-    add_report_picture(doc, DIAGRAM_DIR / "dfd-level1-handover.png", "Figure 5. Level 1 DFD for the seat handover workflow.", width=6.45)
+    add_report_picture(doc, vp_dfd_images["level1_handover"], "Figure 5. Level 1 DFD for the seat handover workflow.", width=6.45)
     doc.add_page_break()
 
     doc.add_heading("5. Detailed Design", level=1)
