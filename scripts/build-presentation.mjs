@@ -66,7 +66,7 @@ const deck = {
       ],
       body: [
         "The presentation should not repeat the whole initial report.",
-        "The live demo is placed after the feature and UI update so the audience knows what to look for.",
+        "The live demo is placed after the feature and toolchain update so the audience knows what to look for.",
         "After the demo, the deck returns to architecture, ERD, DFD and testing evidence.",
         "Native-only Firebase and Android AI work are explained as boundaries, not overclaimed as demo proof.",
       ],
@@ -145,18 +145,21 @@ const deck = {
       ],
     },
     {
-      kicker: "UI UPDATE",
-      title: "The weak light-mode design was replaced with a cleaner mobile UI.",
-      kind: "screenTrio",
-      images: [
-        [ASSETS.authSettings, "Login screen with Settings entry"],
-        [ASSETS.home, "Study-room discovery"],
-        [ASSETS.settings, "Language and appearance settings"],
+      kicker: "TOOLS USED",
+      title: "Current tools are separated from future AI and cloud options.",
+      kind: "toolStack",
+      groups: [
+        ["Current", "Mobile runtime", "Expo", "React Native", "TypeScript"],
+        ["Current", "Development", "VS Code", "Codex", "GitHub"],
+        ["Current", "Testing", "Android Studio", "Android Emulator", "Expo Go"],
+        ["Current", "Design", "Figma", "Stitch with Google", "Visual Paradigm"],
+        ["Current", "Backend", "Python", "FastAPI", "Local JSON"],
+        ["Future / Boundary", "Cloud", "Firebase Auth", "Firestore", "Google Sign-In"],
+        ["Future / Boundary", "AI models", "Gemma", "Qwen", "Hugging Face"],
       ],
       body: [
-        "The language switch was moved into Settings instead of sitting beside the logo.",
-        "The new palette uses library blue, teal accent, white surfaces and clearer status colours.",
-        "The report screenshots were retaken from the English UI for consistency.",
+        "These tools let us design the interface, implement the prototype, test it on an emulator and prepare coursework evidence.",
+        "Firebase, cloud storage and local AI models are future or boundary items; their code paths are separated so they can be added without breaking the demo.",
       ],
     },
     {
@@ -308,7 +311,7 @@ const deck = {
         ["Now", "Interim report and presentation package"],
         ["Next", "Android development build for real Firebase Google Sign-In"],
         ["Next", "Supported-device test for Android local verifier"],
-        ["Final", "UAT with two accounts, final screenshots, final report and presentation"],
+        ["Final", "UAT with two accounts, final screenshots, Pomodoro timer / study music polish, final report and presentation"],
       ],
     },
     {
@@ -487,6 +490,27 @@ function addRisks(slide, ctx) {
   });
 }
 
+function addToolStack(slide, ctx) {
+  item.groups.forEach((group, i) => {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const x = 78 + col * 370;
+    const y = 178 + row * 128;
+    const status = group[0];
+    const title = group[1];
+    const tools = group.slice(2).join(' / ');
+    const isFuture = status.includes('Future');
+    const accent = isFuture ? GOLD : col === 1 ? TEAL : BLUE;
+    addPanel(slide, ctx, x, y, 320, 108, isFuture ? '#FFF9E8' : WHITE, isFuture ? GOLD : LINE);
+    ctx.addShape(slide, { x: x + 16, y: y + 18, w: 10, h: 72, fill: accent, line: ctx.line('#00000000', 0) });
+    ctx.addText(slide, { x: x + 42, y: y + 14, w: 150, h: 22, text: title, fontSize: 18, color: BLUE, bold: true });
+    ctx.addText(slide, { x: x + 210, y: y + 15, w: 78, h: 20, text: status, fontSize: 9.5, color: isFuture ? '#9A5B00' : TEAL, bold: true, align: 'right' });
+    ctx.addText(slide, { x: x + 42, y: y + 46, w: 240, h: 42, text: tools, fontSize: 13.5, color: TEXT });
+  });
+  addPanel(slide, ctx, 112, 574, 940, 50, '#F0F7FB', LINE);
+  ctx.addText(slide, { x: 142, y: 585, w: 880, h: 28, text: item.body.join(' '), fontSize: 12.5, color: MUTED, align: 'center' });
+}
+
 function addTimeline(slide, ctx) {
   const x = 100, y = 205;
   ctx.addShape(slide, { x: x + 20, y: y + 26, w: 4, h: 360, fill: TEAL, line: ctx.line('#00000000', 0) });
@@ -585,6 +609,8 @@ export async function slide${n}(presentation, ctx) {
     await addImageFrame(slide, ctx, item.image, 68, 178, 700, 395, 'VP Level 1 handover DFD');
     addPanel(slide, ctx, 810, 202, 330, 330, WHITE, LINE);
     addBullets(slide, ctx, item.body, 846, 250, 250, 64, 17);
+  } else if (item.kind === 'toolStack') {
+    addToolStack(slide, ctx);
   } else if (item.kind === 'screenTrio') {
     for (let i = 0; i < item.images.length; i += 1) {
       await addImageFrame(slide, ctx, item.images[i][0], 82 + i * 245, 190, 185, 340, item.images[i][1]);
