@@ -993,6 +993,9 @@ def build_script_docx(path: Path) -> None:
             if line.startswith("## "):
                 doc.add_heading(line[3:], level=1)
                 i += 1
+            elif line.startswith("### "):
+                doc.add_heading(line[4:], level=2)
+                i += 1
             elif line.startswith("|"):
                 table_rows = []
                 while i < len(lines) and lines[i].strip().startswith("|"):
