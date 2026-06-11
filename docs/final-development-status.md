@@ -1,6 +1,6 @@
 # EasyStudy Final Development Status
 
-Updated: 2026-06-11
+Updated: 2026-06-12
 
 ## Implemented For Final Demo
 
@@ -27,21 +27,37 @@ Updated: 2026-06-11
   - paused after countdown moved from `25:00`,
   - selected `Rain focus`,
   - confirmed the selected sound state appeared in the UI.
+- Android native release proof was built and installed on the Android Studio
+  emulator:
+  - Firebase public env values were loaded from `mobile/.env.local`.
+  - Backend Firebase web API key was loaded from `backend/.env`.
+  - `com.easystudy.app` opened as a native APK, not Expo Go.
+  - The login screen showed the real `使用 Google 登入` button, not the local
+    Expo Go bypass.
+  - Tapping Google login opened the Google Play Services account setup flow.
+- Native proof screenshots:
+  - `docs/screenshots/10-native-google-login-release-emulator.png`
+  - `docs/screenshots/11-google-play-services-account-setup.png`
 
 ## Native Proof Boundary
 
 Real Firebase Google Sign-In is not marked completed yet.
 
+Current state:
+
+- Firebase project `auvps-670b7` contains Android package
+  `com.easystudy.app`.
+- The local debug/release keystore SHA-1 and SHA-256 fingerprints were added to
+  that Android app entry in Firebase on 2026-06-12.
+- The native APK can enter the Google Play Services account flow.
+
 Current blocker:
 
-- `mobile/.env.local` has Google Web client configuration, but the required
-  `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`,
-  `EXPO_PUBLIC_FIREBASE_PROJECT_ID`, and `EXPO_PUBLIC_FIREBASE_APP_ID` values
-  were not present in the local environment inspected on 2026-06-11.
-- `backend/.env` was missing, so backend `FIREBASE_WEB_API_KEY` was not proven
-  for the same Firebase project.
-- No Android emulator/device was connected when `adb devices` was checked,
-  although local AVD profiles existed.
+- The emulator is stopped at Google account setup because no real Google
+  account has been completed inside Google Play Services.
+- Therefore the project still does not have evidence that Google returned an ID
+  token, Firebase exchanged it for a Firebase ID token, and the backend accepted
+  that token at `POST /api/auth/google`.
 
 Android local AI verification remains rollback-safe but is not marked completed
 unless it is proven in an Android development build with

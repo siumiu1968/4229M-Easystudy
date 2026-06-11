@@ -124,7 +124,7 @@ For real Firebase Google sign-in:
 1. Use a development build or production build, not Expo Go.
 2. In Firebase Authentication, enable the Google provider.
 3. In Google Cloud OAuth clients, configure the Web client ID used by `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`.
-4. For Android builds, register package `com.easystudy.app` in the same Firebase/Google Cloud project and add the current debug/release SHA-1 and SHA-256 fingerprints.
+4. For Android builds, register package `com.easystudy.app` in the same Firebase/Google Cloud project and add the current debug/release SHA-1 and SHA-256 fingerprints. The local debug/release keystore fingerprints were added for project `auvps-670b7` on 2026-06-12; repeat this step only when using a different keystore or Firebase project.
 5. Download the matching `google-services.json` and set `EXPO_GOOGLE_SERVICES_JSON`.
 6. Start the backend with `FIREBASE_WEB_API_KEY` from the same Firebase project.
 7. Run the native path with `npm run android:native`.
@@ -147,7 +147,7 @@ If the emulator stops at Google account setup, treat it as a Google Play Service
 
 - Mobile cloud/backend API: the app talks to FastAPI over `http://10.0.2.2:8016/api` from Android and `http://127.0.0.1:8016/api` from the Mac.
 - API functionality: auth, study-room endpoints, seat sessions, releases, queues, handovers, reports, notifications, and reset are observable through the demo.
-- Firebase login boundary: local bypass proves app/backend workflow only; real Firebase Google login still needs configured Firebase project, package, SHA fingerprints, Web OAuth client ID, and a real Google account.
+- Firebase login boundary: local bypass proves app/backend workflow only; real Firebase Google login needs the configured Firebase project, package, matching SHA fingerprints, Web OAuth client ID, and a real Google account. The current native emulator proof reaches Google Play Services account setup, but token exchange is still unproven until a real account is completed.
 - Storage boundary: local JSON is valid for local testing; Firebase storage requires credentials and should be identified separately in evidence.
 
 4213 evidence:

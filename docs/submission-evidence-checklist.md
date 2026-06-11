@@ -48,7 +48,9 @@ If real Firebase Google Sign-In is demonstrated, add these optional screenshots:
 | File | Evidence |
 | --- | --- |
 | `10-firebase-google-provider.png` | Firebase Authentication Google provider enabled. |
-| `11-native-google-login.png` | Development/native build completing real Google sign-in. |
+| `10-native-google-login-release-emulator.png` | Native Android APK showing the real Google login button, not the Expo Go local bypass. |
+| `11-google-play-services-account-setup.png` | Native Android APK entering the Google Play Services account setup flow. This is boundary evidence only, not completed Firebase login. |
+| `11-native-google-login.png` | Development/native build completing real Google sign-in, if a real Google account is used and token exchange succeeds. |
 
 If Android local AI verification is demonstrated, add these optional
 screenshots/log captures:
