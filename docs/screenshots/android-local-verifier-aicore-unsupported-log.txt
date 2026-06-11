@@ -1,0 +1,3 @@
+8:06-12 01:34:06.414 10066 10113 W ReactNativeJS: '[EasyStudyLocalVerifier]', 'native-result', { status: 'unsupported',
+9:06-12 01:34:06.414 10066 10113 W ReactNativeJS:   engine: 'android-aicore',
+11:06-12 01:34:06.414 10066 10113 W ReactNativeJS:   reason: 'aicore_unavailable: ML Kit GenAI Prompt API is unavailable on this Android device.',
