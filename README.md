@@ -2,6 +2,10 @@
 
 EasyStudy is a React Native + Python demo based on the initial report. The prototype focuses on study-room seat visibility, seat handover queues, availability reporting, and AI-assisted photo verification.
 
+The final demo branch also includes a local `Focus` tab with a 25/5 Pomodoro
+timer and study-sound mode selector. These tools are frontend-only demo
+features and do not write to the backend or change seat handover data.
+
 ## Project Group
 
 Group 1 members and GitHub identities:

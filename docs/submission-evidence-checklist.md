@@ -27,25 +27,36 @@ checks.
 ## 2. Screenshot Set
 
 Capture real local screenshots in this order, using the emulator, browser, or
-terminal that is actually running the demo.
+terminal that is actually running the demo. Use the English app UI for Final
+Report and presentation screenshots unless the assessor asks for Chinese UI.
 
 | File | Evidence |
 | --- | --- |
 | `01-verify-script.png` | Terminal showing `./scripts/verify-demo.sh` passed. |
 | `02-backend-health.png` | Browser or terminal showing `/api/health` returns `EasyStudy API`. |
-| `03-expo-login.png` | Expo Go login screen showing `Expo Go 本地登入` and `建立 / 載入交接 Demo`. |
-| `04-demo-seed-loaded.png` | App message after tapping `建立 / 載入交接 Demo`. |
+| `03-expo-login.png` | Login screen showing `Bypass Google sign-in` and `Create / load handover demo` for local demo evidence. |
+| `04-demo-seed-loaded.png` | App message after tapping `Create / load handover demo`. |
 | `05-release-queue.png` | Release screen showing the queue student can accept the seat, with translated status labels. |
-| `06-demo-complete-helper.png` | Demo 截圖助手 shown on the release screen for one-emulator evidence capture. |
-| `07-profile-result.png` | Profile showing active seat status `使用中` and completed handover record `已完成`. |
-| `08-figma-board-preview.png` | `design/easystudy-figma-import-preview.png` or the imported Figma board. |
+| `02-student-verification.png` | Profile section showing student verification status and upload/verify entry. |
+| `06-handover-completed.png` | Profile after the demo helper completes the owner and queue-student confirmations. |
+| `07-profile-result.png` | Profile lower section showing active seat status and completed handover record. |
+| `08-settings-language.png` | Settings screen showing language and appearance controls. |
+| `09-focus-tools.png` | Focus tools screen showing the 25/5 Pomodoro timer and selected study sound mode. |
 
 If real Firebase Google Sign-In is demonstrated, add these optional screenshots:
 
 | File | Evidence |
 | --- | --- |
-| `09-firebase-google-provider.png` | Firebase Authentication Google provider enabled. |
-| `10-native-google-login.png` | Development/native build completing real Google sign-in. |
+| `10-firebase-google-provider.png` | Firebase Authentication Google provider enabled. |
+| `11-native-google-login.png` | Development/native build completing real Google sign-in. |
+
+If Android local AI verification is demonstrated, add these optional
+screenshots/log captures:
+
+| File | Evidence |
+| --- | --- |
+| `12-local-verifier-unsupported.png` | Development build showing the rollback-safe unsupported fallback on an unsupported Android runtime. |
+| `13-local-verifier-result.png` | Development build showing a real `verified` or `needs_retake` local verifier result. |
 
 Do not label Expo Go local login as real Firebase login.
 

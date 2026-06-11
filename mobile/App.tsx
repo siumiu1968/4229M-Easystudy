@@ -86,12 +86,14 @@ const DEV_GOOGLE_USER = {
 };
 
 type AppLanguage = 'zh-Hant' | 'en';
-type MainTab = 'home' | 'room' | 'releases' | 'profile' | 'settings';
+type MainTab = 'home' | 'room' | 'releases' | 'focus' | 'profile' | 'settings';
 type RoomMode = 'register' | 'find';
 type Level = Exclude<OccupancyLevel, 'no_data'>;
 type AreaFilter = 'all' | `region:${string}` | `district:${string}`;
 type SortMode = 'default' | 'least' | 'most';
 type ThemePreference = 'system' | 'light' | 'dark';
+type FocusMode = 'focus' | 'break';
+type FocusSound = 'silent' | 'library' | 'rain';
 type AreaGroup = {
   region: string;
   regionLabel: string;
@@ -99,6 +101,8 @@ type AreaGroup = {
   districts: Array<{ value: string; label: string; count: number }>;
 };
 
+const FOCUS_SECONDS = 25 * 60;
+const BREAK_SECONDS = 5 * 60;
 const REGION_ORDER = ['Hong Kong Island', 'Kowloon', 'New Territories'];
 const REGION_LABELS: Record<string, string> = {
   'Hong Kong Island': '港島',
@@ -150,6 +154,7 @@ const APP_COPY = {
     bottomHome: '首頁',
     bottomRoom: '自修室',
     bottomReleases: '釋出',
+    bottomFocus: '專注',
     bottomProfile: '我的',
     appOccupancy: 'App 佔用',
     appUserOccupancy: 'App 用戶佔用',
@@ -218,6 +223,29 @@ const APP_COPY = {
     peopleUnit: '人',
     releaseStatusPrefix: '釋出狀態',
     seatHiddenBeforeAccepting: '座位資料於接受後顯示',
+    focusTitle: '專注工具',
+    focusSubtitle: '用番茄鐘同專注聲音，管理自修室溫習節奏。',
+    pomodoroTitle: '番茄鐘',
+    pomodoroBody: '25 分鐘專注、5 分鐘休息；狀態只保存在本機，不會影響座位交接資料。',
+    focusModeTitle: '專注',
+    breakModeTitle: '休息',
+    focusRunning: '進行中',
+    focusPaused: '已暫停',
+    focusReady: '準備開始',
+    focusDone: '專注完成，準備休息。',
+    focusSessionCount: '已完成專注輪數',
+    startFocus: '開始',
+    pauseFocus: '暫停',
+    resetFocus: '重置',
+    studySoundTitle: '學習聲音',
+    studySoundBody: 'Final demo 先提供低風險模式選擇，不接外部串流或新音訊套件，避免破壞 Expo Go。',
+    soundSilentTitle: '靜音',
+    soundSilentSubtitle: '無背景聲',
+    soundLibraryTitle: '圖書館氛圍',
+    soundLibrarySubtitle: '安靜模式',
+    soundRainTitle: '雨聲專注',
+    soundRainSubtitle: 'Focus mock',
+    soundStatusPrefix: '目前聲音',
     settingsTitle: '設定',
     settingsSubtitle: '調整語言、外觀同帳號操作。',
     languageTitle: '語言',
@@ -311,6 +339,7 @@ const APP_COPY = {
     bottomHome: 'Home',
     bottomRoom: 'Study room',
     bottomReleases: 'Release',
+    bottomFocus: 'Focus',
     bottomProfile: 'Me',
     appOccupancy: 'App occupancy',
     appUserOccupancy: 'App user occupancy',
@@ -379,6 +408,29 @@ const APP_COPY = {
     peopleUnit: 'people',
     releaseStatusPrefix: 'Release status',
     seatHiddenBeforeAccepting: 'Seat details show after accepting',
+    focusTitle: 'Focus tools',
+    focusSubtitle: 'Use a Pomodoro timer and focus sound modes to manage study-room sessions.',
+    pomodoroTitle: 'Pomodoro timer',
+    pomodoroBody: '25 minutes focus and 5 minutes break; this local state does not touch seat handover data.',
+    focusModeTitle: 'Focus',
+    breakModeTitle: 'Break',
+    focusRunning: 'Running',
+    focusPaused: 'Paused',
+    focusReady: 'Ready',
+    focusDone: 'Focus complete. Break is ready.',
+    focusSessionCount: 'Completed focus rounds',
+    startFocus: 'Start',
+    pauseFocus: 'Pause',
+    resetFocus: 'Reset',
+    studySoundTitle: 'Study sound',
+    studySoundBody: 'For the final demo this is a low-risk mode selector, without external streaming or a new audio package.',
+    soundSilentTitle: 'Silent',
+    soundSilentSubtitle: 'No background sound',
+    soundLibraryTitle: 'Library ambience',
+    soundLibrarySubtitle: 'Quiet mode',
+    soundRainTitle: 'Rain focus',
+    soundRainSubtitle: 'Focus mock',
+    soundStatusPrefix: 'Current sound',
     settingsTitle: 'Settings',
     settingsSubtitle: 'Adjust language, appearance, and account actions.',
     languageTitle: 'Language',
@@ -505,6 +557,19 @@ function formatTime(value?: string | null, language: AppLanguage = 'zh-Hant') {
   const hour = String(date.getHours()).padStart(2, '0');
   const minute = String(date.getMinutes()).padStart(2, '0');
   return `${month}月${day}日 ${hour}:${minute}`;
+}
+
+function formatTimer(seconds: number) {
+  const safeSeconds = Math.max(0, seconds);
+  const minutes = Math.floor(safeSeconds / 60);
+  const remainingSeconds = safeSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+}
+
+function focusSoundTitle(sound: FocusSound, copy: AppCopy) {
+  if (sound === 'library') return copy.soundLibraryTitle;
+  if (sound === 'rain') return copy.soundRainTitle;
+  return copy.soundSilentTitle;
 }
 
 function formatNotificationBody(body: string, language: AppLanguage = 'zh-Hant') {
@@ -697,6 +762,11 @@ export default function App() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [releaseMinutes, setReleaseMinutes] = useState('10');
   const [appealReason, setAppealReason] = useState('');
+  const [focusMode, setFocusMode] = useState<FocusMode>('focus');
+  const [focusRemainingSeconds, setFocusRemainingSeconds] = useState(FOCUS_SECONDS);
+  const [focusRunning, setFocusRunning] = useState(false);
+  const [completedFocusSessions, setCompletedFocusSessions] = useState(0);
+  const [focusSound, setFocusSound] = useState<FocusSound>('silent');
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -716,6 +786,25 @@ export default function App() {
     }
     restorePreferences().catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    if (!focusRunning) return undefined;
+    const timer = setInterval(() => {
+      setFocusRemainingSeconds((seconds) => {
+        if (seconds > 1) return seconds - 1;
+        setFocusRunning(false);
+        if (focusMode === 'focus') {
+          setCompletedFocusSessions((count) => count + 1);
+          setFocusMode('break');
+          setMessage(copy.focusDone);
+          return BREAK_SECONDS;
+        }
+        setFocusMode('focus');
+        return FOCUS_SECONDS;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [copy.focusDone, focusMode, focusRunning]);
 
   const selectedRoom = useMemo(
     () => rooms.find((room) => room.room_id === selectedRoomId) ?? rooms[0] ?? null,
@@ -867,6 +956,22 @@ export default function App() {
   async function selectLanguage(nextLanguage: AppLanguage) {
     setLanguage(nextLanguage);
     await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, nextLanguage);
+  }
+
+  function selectFocusMode(nextMode: FocusMode) {
+    setFocusRunning(false);
+    setFocusMode(nextMode);
+    setFocusRemainingSeconds(nextMode === 'focus' ? FOCUS_SECONDS : BREAK_SECONDS);
+  }
+
+  function toggleFocusRunning() {
+    setFocusRunning((running) => !running);
+  }
+
+  function resetFocusTimer() {
+    setFocusRunning(false);
+    setFocusMode('focus');
+    setFocusRemainingSeconds(FOCUS_SECONDS);
   }
 
   async function selectRoom(room: Room) {
@@ -1195,6 +1300,18 @@ export default function App() {
         onAccept={acceptRelease}
         onCancel={cancelRelease}
         onConfirm={confirmHandover}
+      />
+    ) : tab === 'focus' ? (
+      <FocusToolsScreen
+        mode={focusMode}
+        remainingSeconds={focusRemainingSeconds}
+        running={focusRunning}
+        completedSessions={completedFocusSessions}
+        sound={focusSound}
+        onMode={selectFocusMode}
+        onToggleRunning={toggleFocusRunning}
+        onReset={resetFocusTimer}
+        onSound={setFocusSound}
       />
     ) : tab === 'settings' ? (
       <SettingsScreen
@@ -1905,6 +2022,86 @@ function ProfileScreen({
   );
 }
 
+function FocusToolsScreen({
+  mode,
+  remainingSeconds,
+  running,
+  completedSessions,
+  sound,
+  onMode,
+  onToggleRunning,
+  onReset,
+  onSound,
+}: {
+  mode: FocusMode;
+  remainingSeconds: number;
+  running: boolean;
+  completedSessions: number;
+  sound: FocusSound;
+  onMode: (mode: FocusMode) => void;
+  onToggleRunning: () => void;
+  onReset: () => void;
+  onSound: (sound: FocusSound) => void;
+}) {
+  const { styles } = useDesign();
+  const { copy } = useI18n();
+  const readySeconds = mode === 'focus' ? FOCUS_SECONDS : BREAK_SECONDS;
+  const status = running
+    ? copy.focusRunning
+    : remainingSeconds === readySeconds
+      ? copy.focusReady
+      : copy.focusPaused;
+  const soundOptions: Array<{ key: FocusSound; title: string; subtitle: string }> = [
+    { key: 'silent', title: copy.soundSilentTitle, subtitle: copy.soundSilentSubtitle },
+    { key: 'library', title: copy.soundLibraryTitle, subtitle: copy.soundLibrarySubtitle },
+    { key: 'rain', title: copy.soundRainTitle, subtitle: copy.soundRainSubtitle },
+  ];
+
+  return (
+    <ScrollView contentContainerStyle={styles.scroll}>
+      <Text style={styles.screenTitle}>{copy.focusTitle}</Text>
+      <Text style={styles.screenSubtitle}>{copy.focusSubtitle}</Text>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{copy.pomodoroTitle}</Text>
+        <Text style={styles.cardText}>{copy.pomodoroBody}</Text>
+        <View style={styles.segment}>
+          <SegmentButton active={mode === 'focus'} label={copy.focusModeTitle} onPress={() => onMode('focus')} />
+          <SegmentButton active={mode === 'break'} label={copy.breakModeTitle} onPress={() => onMode('break')} />
+        </View>
+        <View style={styles.timerPanel}>
+          <Text style={styles.timerValue}>{formatTimer(remainingSeconds)}</Text>
+          <Text style={styles.timerStatus}>{status}</Text>
+          <Text style={styles.mutedText}>{copy.focusSessionCount}: {completedSessions}</Text>
+        </View>
+        <PrimaryAction
+          icon={Clock3}
+          label={running ? copy.pauseFocus : copy.startFocus}
+          onPress={onToggleRunning}
+        />
+        <SmallAction label={copy.resetFocus} tone="ghost" onPress={onReset} />
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{copy.studySoundTitle}</Text>
+        <Text style={styles.cardText}>{copy.studySoundBody}</Text>
+        <View style={styles.settingsOptionGrid}>
+          {soundOptions.map((item) => (
+            <SettingsOption
+              key={item.key}
+              title={item.title}
+              subtitle={item.subtitle}
+              active={sound === item.key}
+              onPress={() => onSound(item.key)}
+            />
+          ))}
+        </View>
+        <InfoStrip text={`${copy.soundStatusPrefix}: ${focusSoundTitle(sound, copy)}`} />
+      </View>
+    </ScrollView>
+  );
+}
+
 function SettingsScreen({
   currentUser,
   guestMode,
@@ -2356,6 +2553,7 @@ function BottomNav({ active, onSelect }: { active: MainTab; onSelect: (tab: Main
     { key: 'home', label: copy.bottomHome, icon: Home },
     { key: 'room', label: copy.bottomRoom, icon: Building2 },
     { key: 'releases', label: copy.bottomReleases, icon: UsersRound },
+    { key: 'focus', label: copy.bottomFocus, icon: BookOpen },
     { key: 'profile', label: copy.bottomProfile, icon: UserRound },
     { key: 'settings', label: copy.settings, icon: Settings },
   ];
@@ -2937,6 +3135,27 @@ function createStyles(theme: StitchTheme) {
     color: colors.muted,
     fontSize: 14,
     lineHeight: 20,
+  },
+  timerPanel: {
+    alignItems: 'center',
+    backgroundColor: softPrimaryBg,
+    borderColor: activeAccentBorder,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 5,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+  },
+  timerValue: {
+    color: colors.primary,
+    fontSize: 48,
+    fontWeight: '900',
+    letterSpacing: 0,
+  },
+  timerStatus: {
+    color: activeAccentText,
+    fontSize: 15,
+    fontWeight: '900',
   },
   segment: {
     backgroundColor: colors.surfaceHigh,
