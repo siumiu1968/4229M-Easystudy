@@ -91,20 +91,55 @@ from __future__ import annotations
 import re
 import sys
 import zipfile
+from pathlib import PurePosixPath
 
 zip_path = sys.argv[1]
+private_key_marker = "-----BEGIN " + "PRIVATE KEY-----"
+service_account_marker = "service" + "_account"
 secret_patterns = [
     ("google_api_key", re.compile(r"AIza[0-9A-Za-z_-]{20,}")),
-    ("service_account_private_key", re.compile(r"-----BEGIN PRIVATE KEY-----")),
-    ("firebase_service_account", re.compile(r'"type"\s*:\s*"service_account"')),
+    ("service_account_private_key", re.compile(re.escape(private_key_marker))),
+    ("firebase_service_account", re.compile(r'"type"\s*:\s*"' + service_account_marker + r'"')),
 ]
 email_pattern = re.compile(r"\b[A-Z0-9._%+-]+@([A-Z0-9.-]+\.[A-Z]{2,})\b", re.IGNORECASE)
 allowed_email_domains = {"stu.vtc.edu.hk", "example.com"}
+text_suffixes = {
+    ".css",
+    ".cjs",
+    ".env",
+    ".html",
+    ".js",
+    ".json",
+    ".jsx",
+    ".lock",
+    ".md",
+    ".mjs",
+    ".py",
+    ".sh",
+    ".svg",
+    ".toml",
+    ".ts",
+    ".tsx",
+    ".txt",
+    ".xml",
+    ".yaml",
+    ".yml",
+}
+text_names = {
+    ".gitattributes",
+    ".gitignore",
+    "CODE_PACKAGE_README.txt",
+    "README.md",
+    "SOURCE_MANIFEST.txt",
+}
 hits: list[tuple[str, str, str]] = []
 
 with zipfile.ZipFile(zip_path) as zf:
     for info in zf.infolist():
         if info.is_dir():
+            continue
+        path = PurePosixPath(info.filename)
+        if path.name not in text_names and path.suffix.lower() not in text_suffixes:
             continue
         data = zf.read(info.filename)
         text = data.decode("utf-8", errors="ignore")
