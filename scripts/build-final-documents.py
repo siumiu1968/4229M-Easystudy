@@ -1,0 +1,634 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from docx import Document
+from docx.enum.section import WD_SECTION_START
+from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Inches, Pt, RGBColor
+
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "deliverables"
+ASSETS = OUT / "assets"
+SCREENSHOTS = ROOT / "docs" / "screenshots"
+VP = ROOT / "docs" / "visual-paradigm" / "exports"
+DIAGRAMS = ROOT / "docs" / "diagrams"
+
+FINAL_REPORT = OUT / "EasyStudy_Final_Report.docx"
+FINAL_REPORT_MD = OUT / "EasyStudy_Final_Report.md"
+USER_GUIDE = OUT / "EasyStudy_User_Guide.docx"
+USER_GUIDE_MD = OUT / "EasyStudy_User_Guide.md"
+INSTALL_GUIDE = OUT / "EasyStudy_Installation_Guide.docx"
+INSTALL_GUIDE_MD = OUT / "EasyStudy_Installation_Guide.md"
+SCRIPT_DOCX = OUT / "EasyStudy_Final_Presentation_Script.docx"
+SCRIPT_MD = OUT / "EasyStudy_Final_Presentation_Script.md"
+
+BLUE = "2E74B5"
+DARK_BLUE = "1F4D78"
+INK = "1F2937"
+MUTED = "667085"
+FILL = "F2F4F7"
+TEAL = "087A8D"
+GOLD = "FFF4D6"
+
+
+GROUP = [
+    ("AU Chun Ngai", "歐駿毅", "Firebase/auth coordination, backend review, demo verification support"),
+    ("OU Qixi", "歐啟熙", "Integration lead, Expo workflow, UI/logo polish, documentation, GitHub packaging"),
+    ("CHAN Chun Hei", "陳俊熹", "API/data-flow testing, handover workflow checks, report evidence support"),
+    ("LAU Wai Shing", "劉煒承", "UI/UX review, usability evidence, presentation and peer-review preparation"),
+]
+
+GROUP_CONTACTS = [
+    ("Leader", "250345400", "AU Chun Ngai", "歐駿毅", "51789601", "250345400@stu.vtc.edu.hk"),
+    ("Member", "250047027", "OU Qixi", "歐啟熙", "56423298", "250047027@stu.vtc.edu.hk"),
+    ("Member", "250103331", "CHAN Chun Hei", "陳俊熹", "91096812", "250103331@stu.vtc.edu.hk"),
+    ("Member", "250235930", "LAU Wai Shing", "劉煒承", "55899269", "250235930@stu.vtc.edu.hk"),
+]
+
+FEATURES = [
+    ("Local / Expo Go demo login", "Completed", "Classroom demo path uses local login and demo seed without blocking on native Google Sign-In."),
+    ("Study-room search and favourites", "Completed", "Search, district/region filters, occupancy status, and favourite study-room state."),
+    ("Student verification", "Completed", "Student-card upload verifies a prototype trust state and can waive repeated seat-photo checks."),
+    ("Seat registration", "Completed", "Student selects a current seat and records active session evidence."),
+    ("Release queue and handover", "Completed", "Owner releases a seat; queue student accepts; completed handover updates profile records."),
+    ("Availability report", "Completed", "Users can submit low/medium/high occupancy reports that update room cards."),
+    ("Notifications and profile", "Completed", "Release, queue, promotion, expiry, and completed handover messages are modeled and shown."),
+    ("Settings and language", "Completed", "Language switch moved into Settings and supports English / Traditional Chinese."),
+    ("Focus tools", "Completed", "25/5 Pomodoro timer and low-risk study sound selector are local-only and do not affect backend state."),
+    ("Firebase Google Sign-In", "Boundary proof", "Native Android app reaches Google Play Services account setup; full token exchange is not yet proven."),
+    ("Android local AI verifier", "Boundary proof", "Native module is callable; emulator returns AICore unsupported and app falls back safely."),
+]
+
+REFERENCES = [
+    "Hong Kong Public Libraries. Notes on Application for Students' Study Room Admission Card. https://www.hkpl.gov.hk/",
+    "Firebase Documentation. Authenticate with Google on Android. https://firebase.google.com/docs/auth/android/google-signin",
+    "Expo Documentation. Development builds. https://docs.expo.dev/develop/development-builds/introduction/",
+    "FastAPI Documentation. https://fastapi.tiangolo.com/",
+    "Android Developers Blog. Gemma 4 and local agentic intelligence on Android. https://developer.android.com/blog/posts/gemma-4-the-new-standard-for-local-agentic-intelligence-on-android",
+    "Visual Paradigm Online. Data Flow Diagram and ERD drawing tool. https://online.visual-paradigm.com/",
+    "React Native Documentation. https://reactnative.dev/",
+]
+
+
+def rgb(value: str) -> RGBColor:
+    return RGBColor.from_string(value.replace("#", ""))
+
+
+def set_run(run, size: float = 11, bold: bool = False, color: str = INK, italic: bool = False) -> None:
+    run.font.name = "Calibri"
+    run._element.rPr.rFonts.set(qn("w:ascii"), "Calibri")
+    run._element.rPr.rFonts.set(qn("w:hAnsi"), "Calibri")
+    run.font.size = Pt(size)
+    run.font.bold = bold
+    run.font.italic = italic
+    run.font.color.rgb = rgb(color)
+
+
+def cell_shade(cell, color: str) -> None:
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:fill"), color.replace("#", ""))
+    cell._tc.get_or_add_tcPr().append(shd)
+
+
+def set_cell_width(cell, width_in: float) -> None:
+    tc_pr = cell._tc.get_or_add_tcPr()
+    tc_w = tc_pr.first_child_found_in("w:tcW")
+    if tc_w is None:
+        tc_w = OxmlElement("w:tcW")
+        tc_pr.append(tc_w)
+    tc_w.set(qn("w:w"), str(int(width_in * 1440)))
+    tc_w.set(qn("w:type"), "dxa")
+    cell.width = Inches(width_in)
+
+
+def add_page_field(run) -> None:
+    begin = OxmlElement("w:fldChar")
+    begin.set(qn("w:fldCharType"), "begin")
+    instr = OxmlElement("w:instrText")
+    instr.set(qn("xml:space"), "preserve")
+    instr.text = "PAGE"
+    sep = OxmlElement("w:fldChar")
+    sep.set(qn("w:fldCharType"), "separate")
+    end = OxmlElement("w:fldChar")
+    end.set(qn("w:fldCharType"), "end")
+    run._r.extend([begin, instr, sep, end])
+
+
+def style_document(doc: Document, title: str) -> None:
+    section = doc.sections[0]
+    section.page_width = Inches(8.5)
+    section.page_height = Inches(11)
+    section.top_margin = Inches(1)
+    section.bottom_margin = Inches(1)
+    section.left_margin = Inches(1)
+    section.right_margin = Inches(1)
+    section.header_distance = Inches(0.492)
+    section.footer_distance = Inches(0.492)
+    styles = doc.styles
+    normal = styles["Normal"]
+    normal.font.name = "Calibri"
+    normal.font.size = Pt(11)
+    normal.font.color.rgb = rgb(INK)
+    normal.paragraph_format.space_after = Pt(6)
+    normal.paragraph_format.line_spacing = 1.10
+    for name, size, color, before, after in [
+        ("Heading 1", 16, BLUE, 16, 8),
+        ("Heading 2", 13, BLUE, 12, 6),
+        ("Heading 3", 12, DARK_BLUE, 8, 4),
+    ]:
+        style = styles[name]
+        style.font.name = "Calibri"
+        style.font.size = Pt(size)
+        style.font.bold = True
+        style.font.color.rgb = rgb(color)
+        style.paragraph_format.space_before = Pt(before)
+        style.paragraph_format.space_after = Pt(after)
+        style.paragraph_format.keep_with_next = True
+    for name in ["List Bullet", "List Number"]:
+        styles[name].font.name = "Calibri"
+        styles[name].font.size = Pt(11)
+        styles[name].paragraph_format.space_after = Pt(4)
+    footer = section.footer.paragraphs[0]
+    footer.paragraph_format.tab_stops.add_tab_stop(Inches(6.5), WD_TAB_ALIGNMENT.RIGHT)
+    set_run(footer.add_run(title), size=9.5, color=MUTED)
+    set_run(footer.add_run("\tPage "), size=9.5, color=MUTED)
+    add_page_field(footer.add_run())
+
+
+def add_page_break(doc: Document) -> None:
+    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+
+
+def p(doc: Document, text: str, *, bold_prefix: str | None = None) -> None:
+    para = doc.add_paragraph()
+    para.paragraph_format.space_after = Pt(6)
+    if bold_prefix and text.startswith(bold_prefix):
+        set_run(para.add_run(bold_prefix), bold=True)
+        set_run(para.add_run(text[len(bold_prefix):]))
+    else:
+        set_run(para.add_run(text))
+
+
+def bullets(doc: Document, items: list[str]) -> None:
+    for item in items:
+        para = doc.add_paragraph(style="List Bullet")
+        set_run(para.add_run(item))
+
+
+def numbered(doc: Document, items: list[str]) -> None:
+    for item in items:
+        para = doc.add_paragraph(style="List Number")
+        set_run(para.add_run(item))
+
+
+def table(doc: Document, headers: list[str], rows: list[tuple[str, ...]], widths: list[float]) -> None:
+    tbl = doc.add_table(rows=1, cols=len(headers))
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tbl.style = "Table Grid"
+    tbl.autofit = False
+    for idx, header in enumerate(headers):
+        cell = tbl.rows[0].cells[idx]
+        set_cell_width(cell, widths[idx])
+        cell_shade(cell, FILL)
+        cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+        para = cell.paragraphs[0]
+        para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        set_run(para.add_run(header), size=10, bold=True, color=DARK_BLUE)
+    for row in rows:
+        cells = tbl.add_row().cells
+        for idx, value in enumerate(row):
+            cell = cells[idx]
+            set_cell_width(cell, widths[idx])
+            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+            para = cell.paragraphs[0]
+            para.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            set_run(para.add_run(value), size=9.4)
+    doc.add_paragraph()
+
+
+def figure(doc: Document, image_path: Path, caption: str, width: float = 6.2) -> None:
+    if not image_path.exists():
+        para = doc.add_paragraph()
+        set_run(para.add_run(f"[Missing figure: {image_path.relative_to(ROOT)}]"), color="9B1C1C", italic=True)
+        return
+    para = doc.add_paragraph()
+    para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    para.paragraph_format.keep_with_next = True
+    para.add_run().add_picture(str(image_path), width=Inches(width))
+    cap = doc.add_paragraph()
+    cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    cap.paragraph_format.space_after = Pt(10)
+    set_run(cap.add_run(caption), size=9.3, color=MUTED, italic=True)
+
+
+def screenshot_row(doc: Document, figures: list[tuple[Path, str]], width: float = 2.0) -> None:
+    tbl = doc.add_table(rows=2, cols=len(figures))
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tbl.autofit = False
+    for col, (path, caption) in enumerate(figures):
+        img_cell = tbl.rows[0].cells[col]
+        cap_cell = tbl.rows[1].cells[col]
+        set_cell_width(img_cell, width + 0.08)
+        set_cell_width(cap_cell, width + 0.08)
+        img_cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+        cap_cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+        para = img_cell.paragraphs[0]
+        para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        if path.exists():
+            para.add_run().add_picture(str(path), width=Inches(width))
+        else:
+            set_run(para.add_run("Missing image"), size=9, color="9B1C1C")
+        cap = cap_cell.paragraphs[0]
+        cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        set_run(cap.add_run(caption), size=8.3, color=MUTED, italic=True)
+    doc.add_paragraph()
+
+
+def cover(doc: Document, report_title: str, subtitle: str) -> None:
+    logo = ASSETS / "hkiit-logo.png"
+    if logo.exists():
+        para = doc.add_paragraph()
+        para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        para.paragraph_format.space_after = Pt(16)
+        para.add_run().add_picture(str(logo), width=Inches(2.0))
+    for text, size, bold, after in [
+        ("Hong Kong Institute of Information Technology", 18, True, 2),
+        ("at Hong Kong Institute of Vocational Education (Sha Tin)", 13, False, 16),
+        ("IT114118 AI and Mobile Applications Development", 12, False, 2),
+        ("ITP4229M / ITP4231 / ITP4213 Integrated Group Project", 12, False, 18),
+        ("Project Title: EasyStudy", 14, True, 8),
+        (report_title, 26, True, 18),
+        (subtitle, 12, False, 14),
+    ]:
+        para = doc.add_paragraph()
+        para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        para.paragraph_format.space_after = Pt(after)
+        set_run(para.add_run(text), size=size, bold=bold, color="0B4F82" if bold else INK)
+    table(doc, ["Role", "Student ID", "Name", "Chinese Name", "Phone", "Email"], GROUP_CONTACTS, [0.75, 0.95, 1.25, 0.9, 0.8, 1.85])
+    para = doc.add_paragraph()
+    para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    set_run(para.add_run("Submission period: Final Presentation and Final Report"), size=11, bold=True)
+    add_page_break(doc)
+
+
+def toc(doc: Document) -> None:
+    items = [
+        "Abstract",
+        "Introduction",
+        "Functional Requirements",
+        "Problem Analysis",
+        "Detailed Design",
+        "Test Plan and Test Results",
+        "Critical Evaluation",
+        "Initial Project Plan vs Final Project Plan",
+        "References",
+        "Appendices",
+    ]
+    para = doc.add_paragraph()
+    para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    para.paragraph_format.space_after = Pt(14)
+    set_run(para.add_run("Table of Contents"), size=18, bold=True, color="0B4F82")
+    for idx, item in enumerate(items, start=1):
+        para = doc.add_paragraph()
+        para.paragraph_format.left_indent = Inches(0.15)
+        para.paragraph_format.tab_stops.add_tab_stop(Inches(6.35), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
+        set_run(para.add_run(f"{idx}. {item}"))
+        set_run(para.add_run("\t"))
+    add_page_break(doc)
+
+
+def build_final_report() -> None:
+    doc = Document()
+    style_document(doc, "EasyStudy Final Report")
+    cover(doc, "Final Report", "Updated from the interim prototype to final coursework evidence")
+    toc(doc)
+    doc.add_heading("1. Abstract", level=1)
+    p(doc, "EasyStudy is a mobile prototype for students who use public-library study rooms. It helps users search study rooms, estimate occupancy, register a current seat, release a seat before leaving, join a queue, complete a handover, and record the result in a profile.")
+    p(doc, "This final report updates the interim report after the app gained Focus tools, a clearer settings-based language switch, current English demo screenshots, native Firebase boundary evidence, and Android local verifier boundary evidence. The report keeps the implementation claims conservative: Expo Go demonstrates the core product workflow, while full Firebase token exchange and supported-device AICore/Gemma verification remain future work unless proven on a real native build/device.")
+    doc.add_heading("2. Introduction", level=1)
+    p(doc, "During exam seasons, students often waste time travelling to a study room without knowing whether a usable seat is available. When an existing user plans to leave, there is no fair app-based handover channel, so other students depend on luck or informal communication.")
+    p(doc, "EasyStudy addresses this by combining study-room discovery, active seat registration, release/queue/handover workflow, profile records, and notifications. The final prototype also includes a local Focus page with a Pomodoro timer and study-sound selector to support the actual study session after a student finds a seat.")
+    p(doc, "This document follows the final report requirements: functional requirements, problem analysis, detailed design, test plan/results, critical evaluation, plan comparison, references, and appendices. User Guide and Installation Guide are separate deliverables.")
+    doc.add_heading("3. Functional Requirements", level=1)
+    doc.add_heading("3.1 Functional Scope", level=2)
+    table(doc, ["Function", "Final Status", "Evidence / Boundary"], FEATURES, [2.05, 1.2, 3.15])
+    doc.add_heading("3.2 Non-Functional Requirements", level=2)
+    table(
+        doc,
+        ["Requirement", "Final Target", "Current Evidence"],
+        [
+            ("Demo reliability", "Core Expo Go demo should run without native Google dependency.", "Local login and demo seed keep the presentation path repeatable."),
+            ("Rollback safety", "Native Firebase/AI work must not break the app if unsupported.", "Firebase and local verifier are separated by environment/build boundaries."),
+            ("Security", "No local env, Firebase config, service account, or personal email in code ZIP.", "Code-only package script validates forbidden files and generic secret patterns."),
+            ("Performance", "Study-room search and handover actions should respond within a few seconds in local demo.", "Backend tests and emulator demo use local FastAPI / JSON state."),
+            ("Accessibility / usability", "English and Traditional Chinese UI, readable light mode, clear Settings entry.", "Final screenshots show English UI; settings controls language and appearance."),
+            ("Capacity", "Prototype should support classroom-scale demo users, not production public load.", "Local JSON and FastAPI are suitable for demo/UAT; Firestore is future deployment path."),
+        ],
+        [1.6, 2.25, 2.6],
+    )
+    doc.add_heading("4. Problem Analysis", level=1)
+    p(doc, "The problem model separates student users, public study rooms, seat sessions, releases, queue entries, handovers, verification results, notifications, and availability reports. DFDs were redrawn in Visual Paradigm style to match coursework expectations.")
+    figure(doc, VP / "easystudy-erd-final.png", "Figure 1. Entity Relationship Diagram for the final EasyStudy data model.", 6.35)
+    figure(doc, VP / "easystudy-dfd-context-vp-final.png", "Figure 2. DFD Context Diagram exported from Visual Paradigm Online.", 6.35)
+    figure(doc, VP / "easystudy-dfd-level0-vp-final.png", "Figure 3. DFD Level 0 Diagram exported from Visual Paradigm Online.", 6.35)
+    add_page_break(doc)
+    for idx, (name, caption) in enumerate(
+        [
+            ("easystudy-dfd-level1-authentication-vp-final.png", "Figure 4. Level 1 DFD: Authentication workflow."),
+            ("easystudy-dfd-level1-search-rooms-vp-final.png", "Figure 5. Level 1 DFD: Study-room search workflow."),
+            ("easystudy-dfd-level1-seat-registration-vp-final.png", "Figure 6. Level 1 DFD: Seat registration workflow."),
+            ("easystudy-dfd-level1-release-queue-vp-final.png", "Figure 7. Level 1 DFD: Release and queue workflow."),
+            ("easystudy-dfd-level1-handover-vp-final.png", "Figure 8. Level 1 DFD: Handover confirmation workflow."),
+            ("easystudy-dfd-level1-availability-report-vp-final.png", "Figure 9. Level 1 DFD: Availability report workflow."),
+        ],
+        start=1,
+    ):
+        figure(doc, VP / name, caption, 6.45)
+        if idx in {2, 4}:
+            add_page_break(doc)
+    doc.add_heading("4.1 Use Case Summary", level=2)
+    table(
+        doc,
+        ["Actor", "Use Cases"],
+        [
+            ("Student user", "Login/demo entry, search study rooms, favourite a study room, register current seat, release seat, join queue, confirm handover, submit availability report, use Focus tools."),
+            ("Seat owner", "Register active seat, release seat, confirm leaving, receive completion notice."),
+            ("Queue student", "Find open release, join/accept queue, confirm arrival, receive handover result."),
+            ("Firebase Auth / Google", "Validate native Google credential when a native build and real Google account proof are available."),
+        ],
+        [1.35, 5.1],
+    )
+    doc.add_heading("4.2 Data Dictionary", level=2)
+    table(
+        doc,
+        ["Entity", "Key Fields", "Purpose"],
+        [
+            ("USER", "user_id, name, email, role, trust_score, student verification state", "Stores user profile and trust state."),
+            ("AUTH_IDENTITY", "auth_id, user_id, provider, provider_uid, last_login_at", "Links local/Firebase identities to app users."),
+            ("ROOM", "room_id, name, location, capacity, opening_hours", "Represents public study-room metadata."),
+            ("SEAT", "seat_id, room_id, seat_label, zone, status", "Represents a seat candidate inside a study room."),
+            ("SEAT_SESSION", "session_id, user_id, seat_id, start_time, end_time, status", "Tracks current private seat ownership."),
+            ("RELEASE", "release_id, session_id, owner_user_id, status, released_at, expires_at", "Creates a public release offer from an active session."),
+            ("QUEUE_ENTRY", "queue_id, release_id, user_id, position, status, joined_at", "Controls fair queue order and active claims."),
+            ("HANDOVER", "handover_id, release_id, queue_id, owner_user_id, receiver_user_id, confirmed_at, result", "Records successful or failed transfer."),
+            ("VERIFICATION_RESULT", "verification_id, session_id, handover_id, engine, status, confidence, reason", "Stores student-card/seat/local-verifier result."),
+            ("NOTIFICATION", "notification_id, user_id, type, message, read_status, created_at", "Stores alerts and state changes."),
+            ("AVAILABILITY_REPORT", "report_id, user_id, room_id, occupancy_level, reported_at, note", "Stores crowd-sourced room occupancy reports."),
+        ],
+        [1.45, 2.6, 2.4],
+    )
+    doc.add_heading("5. Detailed Design", level=1)
+    doc.add_heading("5.1 Data Design", level=2)
+    p(doc, "The demo backend currently stores state in local JSON for repeatable classroom testing. The model is intentionally close to a future Firestore structure so the project can migrate without changing the mobile workflow.")
+    bullets(doc, [
+        "SeatSession is private until the user releases it.",
+        "ReleaseOffer exposes only the handover opportunity and queue status.",
+        "QueueEntry grants one active claim at a time.",
+        "Handover records owner and receiver confirmation as evidence.",
+        "VerificationResult can be verified, needs_retake, unsupported, waived, or pending.",
+    ])
+    doc.add_heading("5.2 Software / Hardware Architecture", level=2)
+    table(
+        doc,
+        ["Layer", "Technology", "Role"],
+        [
+            ("Mobile", "React Native, Expo, TypeScript", "Main user workflow, settings, Focus tools, screenshots, and demo flow."),
+            ("Backend", "FastAPI on local Mac", "Room catalogue, queue rules, demo seed, handover completion, health check, Firebase token boundary."),
+            ("Storage", "Local JSON now, Firestore later", "Repeatable classroom state with clear cloud migration path."),
+            ("Auth", "Firebase Auth / Google Sign-In", "Native proof reached Google Play Services account setup; full backend token exchange remains unproven."),
+            ("Local AI", "Android native module / AICore boundary", "Callable native verifier returns unsupported on emulator and falls back safely."),
+            ("Test hardware", "Android Studio emulator", "Main evidence environment for Expo Go and native boundary screenshots."),
+        ],
+        [1.2, 2.05, 3.2],
+    )
+    doc.add_heading("5.3 UI Design", level=2)
+    p(doc, "The final UI uses a cleaner light-mode palette, Settings-based language switching, recognizable tab navigation, and an EasyStudy brand mark. The product avoids treating language selection as a login action.")
+    screenshot_row(doc, [(SCREENSHOTS / "01-home-current.png", "Figure 10. Home/Search"), (SCREENSHOTS / "02-student-verification.png", "Figure 11. Student verification"), (SCREENSHOTS / "08-settings-language.png", "Figure 12. Settings")])
+    screenshot_row(doc, [(SCREENSHOTS / "05-release-queue.png", "Figure 13. Release queue"), (SCREENSHOTS / "07-profile-result.png", "Figure 14. Profile result"), (SCREENSHOTS / "09-focus-tools.png", "Figure 15. Focus tools")])
+    doc.add_heading("6. Test Plan and Test Results", level=1)
+    table(
+        doc,
+        ["Test Area", "Method", "Expected / Result"],
+        [
+            ("Backend flow", "./scripts/verify-demo.sh", "4 backend flow tests passed."),
+            ("Mobile TypeScript", "npx tsc --noEmit", "No TypeScript errors."),
+            ("Design token", "JSON parse check in verify script", "design tokens JSON ok."),
+            ("Backend health", "GET /api/health", "status ok, service EasyStudy API."),
+            ("Manual app demo", "Emulator/Expo Go smoke test", "Login/demo seed, search, queue, handover, profile, settings, Focus tools."),
+            ("Native Google", "Android native build screenshot", "Google Play Services account setup reachable; no full token exchange claim."),
+            ("Android local verifier", "Feature-flagged native build log", "AICore unsupported on emulator; fallback did not block workflow."),
+        ],
+        [1.45, 2.25, 2.75],
+    )
+    figure(doc, SCREENSHOTS / "01-verify-script.png", "Figure 16. Fresh automated verification evidence.", 6.3)
+    figure(doc, SCREENSHOTS / "02-backend-health.png", "Figure 17. Backend health evidence.", 6.3)
+    figure(doc, SCREENSHOTS / "10-native-google-login-release-emulator.png", "Figure 18. Native Google Sign-In button evidence.", 2.3)
+    figure(doc, SCREENSHOTS / "11-google-play-services-account-setup.png", "Figure 19. Google Play Services account setup boundary evidence.", 2.3)
+    figure(doc, SCREENSHOTS / "android-local-verifier-aicore-unsupported-fallback.png", "Figure 20. Android local verifier unsupported fallback evidence.", 2.3)
+    doc.add_heading("7. Critical Evaluation", level=1)
+    doc.add_heading("7.1 Problems and Difficulties Encountered", level=2)
+    bullets(doc, [
+        "Expo Go cannot prove native Google Sign-In, so the project keeps a local demo path for presentation reliability.",
+        "AICore/Gemma-style verification depends on a supported Android runtime; the emulator returned a documented unsupported result.",
+        "DFD/ERD images had to be redrawn/exported through Visual Paradigm-style diagrams so the report matches coursework expectations.",
+        "The project originally focused on availability only; the final scope expanded to queue/handover, verification, settings, and Focus tools.",
+        "The public-library data source is catalogue/demo based; no official live seat sensor or booking API is integrated.",
+    ])
+    doc.add_heading("7.2 Limitations", level=2)
+    bullets(doc, [
+        "EasyStudy cannot physically enforce that a public-library seat is transferred to the queue student.",
+        "Student verification is a prototype trust signal, not an official school identity check.",
+        "Real Firebase login is not marked complete until a real Google account completes token exchange through the backend.",
+        "Local AI verification is not marked complete until a supported Android device returns verified or needs_retake from the native engine.",
+    ])
+    doc.add_heading("8. Initial Project Plan vs Final Project Plan", level=1)
+    table(
+        doc,
+        ["Area", "Initial Plan", "Final Outcome / Change"],
+        [
+            ("Availability concept", "Show study-room availability.", "Expanded to search, favourite, user reports, seat registration, release queue, and handover record."),
+            ("Authentication", "Use Google/Firebase login.", "Code and Firebase boundary exist; presentation uses reliable local demo login unless native proof is completed."),
+            ("AI verification", "Explore local mobile AI.", "Android verifier contract exists; emulator proves unsupported fallback, not completed Gemma."),
+            ("UI/UX", "Basic app prototype.", "Improved light-mode design, modern logo, Settings language switch, English final screenshots."),
+            ("Study support", "Seat workflow only.", "Added Focus tab with 25/5 Pomodoro and study-sound selector."),
+            ("Submission evidence", "Midterm report/PPT.", "Final report, user guide, installation guide, PPT, script, QA screenshots, and code-only package."),
+        ],
+        [1.25, 2.25, 3.0],
+    )
+    doc.add_heading("9. References", level=1)
+    for ref in REFERENCES:
+        para = doc.add_paragraph(style="List Number")
+        set_run(para.add_run(ref), size=10.4)
+    doc.add_heading("10. Appendices", level=1)
+    doc.add_heading("Appendix A: Group Contribution Summary", level=2)
+    for name, zh, role in GROUP:
+        p(doc, f"{name} / {zh}: {role}")
+    doc.add_heading("Appendix B: Submission Notes", level=2)
+    bullets(doc, [
+        "No Log Book is included because the teacher said it is not required.",
+        "No formal questionnaire result is included because no final questionnaire dataset was supplied.",
+        "The code-only ZIP is generated separately and excludes documents, screenshots, local environment files, Firebase config, dependencies, and build caches.",
+    ])
+    doc.save(FINAL_REPORT)
+
+
+def guide_doc(title: str, md_lines: list[str], output: Path) -> None:
+    doc = Document()
+    style_document(doc, title)
+    para = doc.add_paragraph()
+    set_run(para.add_run(title), size=22, bold=True, color=BLUE)
+    for line in md_lines:
+        if not line.strip():
+            continue
+        if line.startswith("# "):
+            doc.add_heading(line[2:], level=1)
+        elif line.startswith("## "):
+            doc.add_heading(line[3:], level=2)
+        elif line.startswith("### "):
+            doc.add_heading(line[4:], level=3)
+        elif line.startswith("- "):
+            bullets(doc, [line[2:]])
+        elif line[0:3].replace(".", "").isdigit() and ". " in line[:5]:
+            p(doc, line)
+        else:
+            p(doc, line)
+    doc.save(output)
+
+
+def build_guides() -> None:
+    user_lines = [
+        "# EasyStudy User Guide",
+        "This guide explains how a student uses the final EasyStudy prototype.",
+        "## 1. Start and Login",
+        "Step 1. Open the EasyStudy app in Expo Go or the Android build.",
+        "Step 2. For classroom demo, tap Bypass Google sign-in.",
+        "Step 3. Tap Create / load handover demo if a prepared owner/queue scenario is needed.",
+        "## 2. Search and Favourite a Study Room",
+        "Step 1. Open the Home/Search tab.",
+        "Step 2. Enter a study-room name, district, or region.",
+        "Step 3. Use filters and sorting to compare occupancy.",
+        "Step 4. Tap the favourite control to save a study room.",
+        "## 3. Verify Student Status",
+        "Step 1. Open Profile or the verification entry.",
+        "Step 2. Upload a student-card image.",
+        "Step 3. Check that the profile shows verified, rejected, pending, or unsupported fallback result.",
+        "## 4. Register, Release, Queue, and Handover",
+        "Step 1. Select a room and register the current seat.",
+        "Step 2. When leaving, create a release offer.",
+        "Step 3. The queue student opens the release and accepts the active claim.",
+        "Step 4. Owner and queue student confirm the handover.",
+        "Step 5. Open Profile to check the completed handover record.",
+        "## 5. Availability Report",
+        "Step 1. Open the selected room.",
+        "Step 2. Submit low, medium, or high occupancy.",
+        "Step 3. Return to the room list and check the updated occupancy signal.",
+        "## 6. Settings and Focus Tools",
+        "Step 1. Open Settings to switch English / Traditional Chinese and appearance.",
+        "Step 2. Open Focus to use the 25/5 Pomodoro timer.",
+        "Step 3. Choose Silent, Library ambience, or Rain focus. The current version is a low-risk study-sound selector; it should not be described as production audio playback unless audio is added later.",
+    ]
+    install_lines = [
+        "# EasyStudy Installation Guide",
+        "This guide is for setting up the local demo environment used for Final submission evidence.",
+        "## 1. Prerequisites",
+        "- macOS with Git, Node.js/npm, Python 3, Android Studio, and an Android emulator.",
+        "- Expo Go for the main classroom demo path.",
+        "- Optional native path: Android SDK, Java, Firebase project, SHA-1/SHA-256 configured, and google-services.json for com.easystudy.app.",
+        "## 2. Backend Setup",
+        "Step 1. Open the repository root.",
+        "Step 2. Create or reuse backend/.venv.",
+        "Step 3. Install backend requirements from backend/requirements.txt.",
+        "Step 4. Run the API with uvicorn backend.main:app --host 127.0.0.1 --port 8016.",
+        "Step 5. Confirm GET /api/health returns status ok and service EasyStudy API.",
+        "## 3. Mobile Setup",
+        "Step 1. Run npm install in mobile/ if dependencies are missing.",
+        "Step 2. For Expo Go classroom demo, run npm run android.",
+        "Step 3. The Android emulator reaches the Mac backend through http://10.0.2.2:8016/api.",
+        "## 4. Native Firebase Setup Boundary",
+        "Step 1. Register Android package com.easystudy.app in Firebase.",
+        "Step 2. Add the current debug/release SHA-1 and SHA-256 fingerprints.",
+        "Step 3. Download a matching google-services.json locally.",
+        "Step 4. Run npm run android:native for a development/native build.",
+        "Step 5. Only mark Firebase login completed after a real Google account returns a token and backend POST /api/auth/google succeeds.",
+        "## 5. Android Local Verifier Boundary",
+        "Step 1. Set EXPO_PUBLIC_LOCAL_VERIFIER=1 for the native Android build.",
+        "Step 2. Test on a supported Android runtime.",
+        "Step 3. If AICore is unavailable, record unsupported fallback and do not claim completed Gemma verification.",
+        "## 6. Verification and Packaging",
+        "Step 1. Run ./scripts/verify-demo.sh.",
+        "Step 2. Run python3 scripts/capture-final-evidence.py to refresh evidence images.",
+        "Step 3. Run ./scripts/package-code-only.sh only after the working tree is clean.",
+    ]
+    USER_GUIDE_MD.write_text("\n".join(user_lines) + "\n", encoding="utf-8")
+    INSTALL_GUIDE_MD.write_text("\n".join(install_lines) + "\n", encoding="utf-8")
+    guide_doc("EasyStudy User Guide", user_lines, USER_GUIDE)
+    guide_doc("EasyStudy Installation Guide", install_lines, INSTALL_GUIDE)
+
+
+SCRIPT_PARTS = [
+    ("OU Qixi / 歐啟熙", "Slide 1-4", "大家好，我哋係第一組。今日介紹 Final 版 EasyStudy。EasyStudy 係一個俾學生搵公共圖書館自修室、登記自己而家坐緊嘅位、釋放座位、排隊同完成交接嘅 mobile prototype。今次匯報重點唔係重講初期 report，而係講由初期到 Final 我哋加咗咩、證明到咩、同埋邊啲 native 功能仍然係 boundary。"),
+    ("OU Qixi / 歐啟熙", "Slide 5-8", "Final 版嘅核心功能包括 study room search、favourite、student verification、seat registration、release queue、handover record、notifications、settings language switch，同新加入嘅 Focus tools。Focus tools 入面有 25/5 Pomodoro timer，同 Silent、Library ambience、Rain focus 三個 study-sound mode。呢部分係本機狀態，唔影響 backend，所以 demo 風險低。"),
+    ("LAU Wai Shing / 劉煒承", "Slide 9-10 + Demo", "而家我哋會做 live demo。Demo 會用 Expo Go 跑核心流程：先進入 app，載入 demo seed，睇 study-room search，然後展示 release queue，接受座位，再完成 handover，最後到 profile 睇 completed handover record。如果時間夠，會再展示 Settings 語言切換同 Focus tools。Demo 目標係證明主流程可以完成，而唔係現場做 Google account setup。"),
+    ("CHAN Chun Hei / 陳俊熹", "Slide 11-14", "系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 local JSON，未來可以換成 Firestore。ERD 將 User、Room、Seat、Seat Session、Release、Queue Entry、Handover、Notification、Availability Report 同 Verification Result 分開。DFD 就由 context、Level 0 到 Level 1 展示 authentication、search、seat registration、release queue、handover 同 availability report。"),
+    ("AU Chun Ngai / 歐駿毅", "Slide 15-16", "Firebase 同 local AI 要講清楚 boundary。Firebase Google Sign-In 目前 native Android app 可以開到 Google Play Services account setup，但未完成真 Google account token exchange，所以唔寫 completed。Android local verifier 方面，native module 係 callable，但 emulator 回傳 AICore unsupported，所以只能寫 rollback-safe fallback，唔可以寫 Gemma 已完成接入。Qwen 同 Hugging Face 只列 future model evaluation。"),
+    ("AU Chun Ngai / 歐駿毅", "Slide 17-18", "測試方面，我哋用 verify-demo.sh 跑 backend flow tests、mobile TypeScript check、design token check；另外補咗 /api/health evidence。Critical evaluation 主要係 native dependency、official data source、physical seat enforcement 同 identity proof limitation。總結嚟講，EasyStudy Final 版已經可以展示完整 Expo Go product workflow，但 native Firebase 同 supported-device AI proof 會誠實寫成下一步。多謝大家，歡迎提問。"),
+]
+
+
+def build_script() -> None:
+    lines = ["# EasyStudy Final Presentation Script", "", "語言：中文；每位組員都有 present 部分。", ""]
+    doc = Document()
+    style_document(doc, "EasyStudy Final Presentation Script")
+    doc.add_heading("EasyStudy Final Presentation Script", level=1)
+    p(doc, "語言：中文；每位組員都有 present 部分。Demo 預留約 5-6 分鐘，整體 presentation 目標為 20-22 分鐘，之後留 3-5 分鐘 QA。")
+    for speaker, slides, text in SCRIPT_PARTS:
+        lines.extend([f"## {speaker} ({slides})", text, ""])
+        doc.add_heading(f"{speaker} ({slides})", level=2)
+        p(doc, text)
+    SCRIPT_MD.write_text("\n".join(lines), encoding="utf-8")
+    doc.save(SCRIPT_DOCX)
+
+
+def build_markdown_summary() -> None:
+    lines = [
+        "# EasyStudy Final Report",
+        "",
+        "Canonical DOCX: `deliverables/EasyStudy_Final_Report.docx`",
+        "",
+        "Required sections included:",
+        "",
+        "1. Abstract",
+        "2. Introduction",
+        "3. Functional Requirements",
+        "4. Problem Analysis",
+        "5. Detailed Design",
+        "6. Test Plan and Test Results",
+        "7. Critical Evaluation",
+        "8. Initial Project Plan vs Final Project Plan",
+        "9. References",
+        "10. Appendices",
+        "",
+        "Boundary wording: Expo Go demo flow is completed; Firebase Google Sign-In is native account-flow boundary only; Android local AI verifier is callable but AICore unsupported on emulator.",
+    ]
+    FINAL_REPORT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    build_final_report()
+    build_markdown_summary()
+    build_guides()
+    build_script()
+    for output in [FINAL_REPORT, USER_GUIDE, INSTALL_GUIDE, SCRIPT_DOCX]:
+        print(output.relative_to(ROOT))
+
+
+if __name__ == "__main__":
+    main()

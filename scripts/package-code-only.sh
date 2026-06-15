@@ -88,35 +88,38 @@ fi
 python3 - "$OUT_DIR/$PACKAGE_NAME.zip" <<'PY'
 from __future__ import annotations
 
+import re
 import sys
 import zipfile
 
 zip_path = sys.argv[1]
-patterns = [
-    "AIza",
-    "j9iV",
-    "auvps-670b7",
-    "801580337664",
-    "563584335869",
-    "miku2339@foxmail.com",
-    "a963995849@gmail.com",
+secret_patterns = [
+    ("google_api_key", re.compile(r"AIza[0-9A-Za-z_-]{20,}")),
+    ("service_account_private_key", re.compile(r"-----BEGIN PRIVATE KEY-----")),
+    ("firebase_service_account", re.compile(r'"type"\s*:\s*"service_account"')),
 ]
-hits: list[tuple[str, str]] = []
+email_pattern = re.compile(r"\b[A-Z0-9._%+-]+@([A-Z0-9.-]+\.[A-Z]{2,})\b", re.IGNORECASE)
+allowed_email_domains = {"stu.vtc.edu.hk", "example.com"}
+hits: list[tuple[str, str, str]] = []
 
 with zipfile.ZipFile(zip_path) as zf:
     for info in zf.infolist():
-        if info.is_dir() or info.filename.endswith("/scripts/package-code-only.sh"):
+        if info.is_dir():
             continue
         data = zf.read(info.filename)
         text = data.decode("utf-8", errors="ignore")
-        for pattern in patterns:
-            if pattern in text:
-                hits.append((info.filename, pattern))
+        for label, pattern in secret_patterns:
+            if pattern.search(text):
+                hits.append((info.filename, label, pattern.pattern))
+        for match in email_pattern.finditer(text):
+            domain = match.group(1).lower()
+            if domain not in allowed_email_domains:
+                hits.append((info.filename, "non_school_email", match.group(0)))
 
 if hits:
-    print("Code package contains a known Firebase value or personal email:", file=sys.stderr)
-    for filename, pattern in hits:
-        print(f"- {filename}: {pattern}", file=sys.stderr)
+    print("Code package contains a possible secret or non-school email:", file=sys.stderr)
+    for filename, label, value in hits:
+        print(f"- {filename}: {label}: {value}", file=sys.stderr)
     raise SystemExit(1)
 PY
 

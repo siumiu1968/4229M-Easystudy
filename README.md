@@ -25,9 +25,9 @@ not a separate group member identity.
 - `mobile/` - Expo React Native app for the student mobile demo.
 - `backend/` - FastAPI demo API with in-memory Firebase-style data.
 - `docs/easystudy-mobile-concept.png` - generated visual concept used as the UI reference.
-- `docs/screenshots/` - emulator evidence screenshots for the midterm report and PPT.
+- `docs/screenshots/` - emulator and command evidence screenshots for the final report and PPT.
 - `design/` - Figma import board, PNG preview, brand tokens, and design brief.
-- `deliverables/` - midterm report, presentation deck, speaking script, and peer-review drafts.
+- `deliverables/` - final report, user guide, installation guide, final presentation deck, speaking script, and earlier trace files.
 
 ## Run The Demo In Expo Go
 
@@ -164,5 +164,5 @@ For the final coursework package, follow
 `docs/submission-evidence-checklist.md`, then run:
 
 ```bash
-./scripts/package-submission.sh
+./scripts/package-code-only.sh
 ```

@@ -1,6 +1,6 @@
 # EasyStudy Final Development Status
 
-Updated: 2026-06-12
+Updated: 2026-06-15
 
 ## Implemented For Final Demo
 
@@ -47,6 +47,10 @@ Current state:
 
 - Firebase project `auvps-670b7` contains Android package
   `com.easystudy.app`.
+- The local `google-services.json` includes a matching `com.easystudy.app`
+  Android client. It also still contains an older Android client entry for the
+  previous package name, so Final documentation treats the native login as
+  boundary evidence rather than completed authentication.
 - The local debug/release keystore SHA-1 and SHA-256 fingerprints were added to
   that Android app entry in Firebase on 2026-06-12.
 - The native APK can enter the Google Play Services account flow.

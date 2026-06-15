@@ -36,8 +36,8 @@ Report and presentation screenshots unless the assessor asks for Chinese UI.
 | `02-backend-health.png` | Browser or terminal showing `/api/health` returns `EasyStudy API`. |
 | `03-expo-login.png` | Login screen showing `Bypass Google sign-in` and `Create / load handover demo` for local demo evidence. |
 | `04-demo-seed-loaded.png` | App message after tapping `Create / load handover demo`. |
-| `05-release-queue.png` | Release screen showing the queue student can accept the seat, with translated status labels. |
 | `02-student-verification.png` | Profile section showing student verification status and upload/verify entry. |
+| `05-release-queue.png` | Release screen showing the queue student can accept the seat, with translated status labels. |
 | `06-handover-completed.png` | Profile after the demo helper completes the owner and queue-student confirmations. |
 | `07-profile-result.png` | Profile lower section showing active seat status and completed handover record. |
 | `08-settings-language.png` | Settings screen showing language and appearance controls. |
@@ -64,14 +64,16 @@ Do not label Expo Go local login as real Firebase login.
 
 ## 3. Submission Package Rules
 
-Use the package script after the checks pass and the working tree is clean:
+Use the code-only package script after the checks pass and the working tree is
+clean:
 
 ```bash
-./scripts/package-submission.sh
+./scripts/package-code-only.sh
 ```
 
-The script creates a zip under `.submission/` from tracked Git files only.
-This intentionally excludes local/generated or secret-prone files such as:
+The script creates a zip under `submission-packages/` from tracked Git files
+only. This intentionally excludes report/PPT/Word/PDF deliverables,
+local/generated, dependency, build, or secret-prone files such as:
 
 - `.git/`
 - `node_modules/`

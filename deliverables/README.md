@@ -2,30 +2,38 @@
 
 This folder contains the editable submission materials for Group 1.
 
-## Main files
+## Final files
 
-- `EasyStudy_Interim_Report.docx`: canonical editable interim/midterm report for this submission, built as a new file using the required interim-report section list and current app evidence.
-- `EasyStudy_Interim_Report.md`: short companion note for GitHub readers; the DOCX is the submission source of truth.
-- `EasyStudy_Midterm_Report.docx`: previous generated report kept for traceability; use `EasyStudy_Interim_Report.docx` for the current submission.
-- `EasyStudy_Group1_Midterm_Presentation.pptx`: current editable 22-slide interim/midterm presentation deck aligned to `EasyStudy_Interim_Report.docx`, with a live demo slot reserved.
-- `EasyStudy_Group1_Midterm_Presentation_Contact_Sheet.png`: slide overview for quick visual review.
-- `EasyStudy_Presentation_Script.docx` / `.md`: Chinese presenter speaking script aligned to the current midterm deck.
-- `EasyStudy_Presentation_Script_Updated.pdf`: rendered shareable copy of the updated Chinese speaking script.
+- `EasyStudy_Final_Report.docx` / `.md`: editable Final Report following the teacher's required structure.
+- `EasyStudy_User_Guide.docx` / `.md`: short step-by-step end-user guide.
+- `EasyStudy_Installation_Guide.docx` / `.md`: short local setup and verification guide.
+- `EasyStudy_Group1_Final_Presentation.pptx`: editable final presentation deck, kept within the 20-slide limit.
+- `EasyStudy_Group1_Final_Presentation_Contact_Sheet.png`: slide overview for visual review.
+- `EasyStudy_Final_Presentation_Script.docx` / `.md`: Chinese speaking script with all four members assigned.
+
+## Midterm / trace files
+
+- `EasyStudy_Interim_Report.docx` / `.md`: previous editable interim report.
+- `EasyStudy_Midterm_Report.docx` / `.md`: older generated report kept for traceability.
+- `EasyStudy_Group1_Midterm_Presentation.pptx`: previous 22-slide midterm deck; do not submit it as the final deck.
+- `EasyStudy_Presentation_Script.docx` / `.md`: previous midterm script.
 - `peer-reviews/`: one peer-review draft per group member.
 - `assets/`: school/report assets used by the generated DOCX files.
-- `archive/`: old shorter presentation files kept only for traceability; do not submit these instead of the midterm deck.
-- `../docs/screenshots/`: current emulator screenshots used as software evidence.
+- `archive/`: old shorter presentation files kept only for traceability.
+- `../docs/screenshots/`: emulator screenshots and native-boundary proof used as software evidence.
 
-## Notes before submission
+## Final notes
 
-- Peer reviews are drafted from the current project contribution split. Each member should confirm their own score and comments before uploading.
-- The current interim report keeps relevant background from the initial report but is reorganised into the required sections: Abstract, Introduction, Requirements, Problem Analysis, Detailed Design, Critical Evaluation, Detailed Project Plan, References, and Appendices.
-- The report and slides intentionally separate Expo Go demo evidence from native-only Firebase Google Sign-In and Android local AI verification proof.
-- The latest screenshots are English Android emulator captures. They show the Settings-based language switch, release queue, and completed handover profile evidence instead of a pending half-finished state.
-- The Midterm Report generator now requires final DFD PNGs exported from native Visual Paradigm Online `DataFlowDiagram` pages. Use `../scripts/import-vp-exports.py` after manually exporting the VP diagrams.
-- Regenerate these files with:
+- The Final Report separates the proven Expo Go demo workflow from native-build boundaries.
+- Firebase Google Sign-In is documented as native account-flow reachable, not completed token exchange.
+- Android local AI verification is documented as native module callable with AICore unsupported fallback on the emulator, not completed Gemma.
+- Qwen and Hugging Face remain future model evaluation items.
+- Code-only submission ZIPs are generated separately under `../submission-packages/` and intentionally exclude Word, PPT, PDF, screenshots, local env files, Firebase config, dependencies, and build caches.
+
+Regenerate the final files with:
 
 ```bash
-python3 scripts/build-interim-report.py
-node scripts/build-presentation.mjs
+python3 scripts/capture-final-evidence.py
+python3 scripts/build-final-documents.py
+/Users/ouqixi/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node scripts/build-final-presentation.mjs
 ```

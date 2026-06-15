@@ -1,11 +1,15 @@
 # EasyStudy Native Proof Notes
 
-Date: 2026-06-12
+Date: 2026-06-15
 
 ## Firebase project status
 
 - Current project kept for EasyStudy: `auvps-670b7`.
 - Android package configured in Firebase: `com.easystudy.app`.
+- The local Android Firebase config contains a matching `com.easystudy.app`
+  client and an older `com.auchunngai.hermesmobile` client entry. The matching
+  client allows the build to reach the native Google flow, but this file alone
+  does not prove a completed Firebase login.
 - Firebase Authentication providers checked in Firebase Console:
   - Email/password: enabled.
   - Google: enabled.
