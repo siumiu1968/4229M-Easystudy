@@ -4,6 +4,7 @@ const googleServiceInfoPlist = expoGoMode ? undefined : process.env.EXPO_GOOGLE_
 const iosGoogleUrlScheme = expoGoMode ? undefined : process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME;
 
 const plugins = [
+  'expo-audio',
   [
     'expo-build-properties',
     {

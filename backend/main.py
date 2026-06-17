@@ -284,8 +284,12 @@ class LoginRequest(BaseModel):
     password: str
 
 
-class GoogleLoginRequest(BaseModel):
+class FirebaseLoginRequest(BaseModel):
     id_token: str = Field(min_length=20)
+
+
+class GoogleLoginRequest(FirebaseLoginRequest):
+    pass
 
 
 class AuthResponse(BaseModel):
@@ -359,7 +363,7 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(hash_password(password, salt), stored)
 
 
-def firebase_auth_lookup(id_token: str) -> dict[str, Any]:
+def firebase_auth_lookup(id_token: str, required_provider: str | None = None) -> dict[str, Any]:
     if not FIREBASE_WEB_API_KEY:
         raise HTTPException(status_code=503, detail="Firebase Auth API key is not configured")
 
@@ -375,7 +379,7 @@ def firebase_auth_lookup(id_token: str) -> dict[str, Any]:
         with urllib.request.urlopen(request, timeout=30) as response:
             data = json.loads(response.read().decode())
     except urllib.error.HTTPError as err:
-        detail = "Google login token was rejected by Firebase Auth"
+        detail = "Firebase login token was rejected by Firebase Auth"
         try:
             error_body = json.loads(err.read().decode())
             detail = error_body.get("error", {}).get("message") or detail
@@ -395,13 +399,13 @@ def firebase_auth_lookup(id_token: str) -> dict[str, Any]:
         for item in firebase_user.get("providerUserInfo", [])
         if item.get("providerId")
     }
-    if "google.com" not in provider_ids:
-        raise HTTPException(status_code=401, detail="Token is not from Google sign-in")
+    if required_provider and required_provider not in provider_ids:
+        raise HTTPException(status_code=401, detail=f"Token is not from {required_provider} sign-in")
 
     email = (firebase_user.get("email") or "").strip().lower()
     if not email:
-        raise HTTPException(status_code=401, detail="Google account has no email address")
-    if not firebase_user.get("emailVerified", False):
+        raise HTTPException(status_code=401, detail="Firebase account has no email address")
+    if "google.com" in provider_ids and not firebase_user.get("emailVerified", False):
         raise HTTPException(status_code=401, detail="Google account email is not verified")
 
     display_name = (firebase_user.get("displayName") or email.split("@")[0]).strip()
@@ -409,6 +413,7 @@ def firebase_auth_lookup(id_token: str) -> dict[str, Any]:
         "uid": firebase_user.get("localId") or "",
         "email": email,
         "display_name": display_name or email.split("@")[0],
+        "provider_ids": sorted(provider_ids),
     }
 
 
@@ -1142,19 +1147,17 @@ def login(request: LoginRequest) -> AuthResponse:
     return AuthResponse(user=user, token=token, storage_backend=store.backend)
 
 
-@app.post("/api/auth/google")
-def login_with_google(request: GoogleLoginRequest) -> AuthResponse:
-    account = firebase_auth_lookup(request.id_token)
+def auth_response_from_firebase_account(account: dict[str, Any]) -> AuthResponse:
     email = account["email"]
     user = next((item for item in users.values() if item.email.lower() == email), None)
 
     if not user:
         user_id = f"user_{uuid4().hex[:10]}"
-        google_uid = str(account.get("uid") or user_id)
+        firebase_uid = str(account.get("uid") or user_id)
         user = User(
             user_id=user_id,
             display_name=account["display_name"],
-            student_id=f"google-{google_uid[-8:]}",
+            student_id=f"firebase-{firebase_uid[-8:]}",
             email=email,
         )
         users[user_id] = user
@@ -1165,6 +1168,18 @@ def login_with_google(request: GoogleLoginRequest) -> AuthResponse:
     tokens[token] = user.user_id
     save_state()
     return AuthResponse(user=user, token=token, storage_backend=store.backend)
+
+
+@app.post("/api/auth/firebase")
+def login_with_firebase(request: FirebaseLoginRequest) -> AuthResponse:
+    account = firebase_auth_lookup(request.id_token)
+    return auth_response_from_firebase_account(account)
+
+
+@app.post("/api/auth/google")
+def login_with_google(request: GoogleLoginRequest) -> AuthResponse:
+    account = firebase_auth_lookup(request.id_token, required_provider="google.com")
+    return auth_response_from_firebase_account(account)
 
 
 @app.get("/api/rooms")

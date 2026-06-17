@@ -59,8 +59,8 @@ function apiNetworkErrorMessage(path: string, error: unknown, timedOut: boolean)
 }
 
 function apiResponseErrorMessage(path: string, status: number, message: string) {
-  if (path === '/auth/google') {
-    return `Google token 已送到 EasyStudy API，但 Firebase 驗證未通過（HTTP ${status}）：${message}。請確認後端 FIREBASE_WEB_API_KEY、mobile Firebase 設定與 Google OAuth client ID 來自同一 Firebase 專案。`;
+  if (path === '/auth/firebase' || path === '/auth/google') {
+    return `Firebase token 已送到 EasyStudy API，但 Firebase 驗證未通過（HTTP ${status}）：${message}。請確認後端 FIREBASE_WEB_API_KEY、mobile Firebase 設定與 OAuth/Auth provider 來自同一 Firebase 專案。`;
   }
   return message;
 }
@@ -132,6 +132,12 @@ export const api = {
   },
   login(input: { email: string; password: string }): Promise<AuthResponse> {
     return request<AuthResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+  loginWithFirebase(input: { id_token: string }): Promise<AuthResponse> {
+    return request<AuthResponse>('/auth/firebase', {
       method: 'POST',
       body: JSON.stringify(input),
     });

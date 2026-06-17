@@ -3,8 +3,9 @@
 EasyStudy is a React Native + Python demo based on the initial report. The prototype focuses on study-room seat visibility, seat handover queues, availability reporting, and AI-assisted photo verification.
 
 The final demo branch also includes a local `Focus` tab with a 25/5 Pomodoro
-timer and study-sound mode selector. These tools are frontend-only demo
-features and do not write to the backend or change seat handover data.
+timer and short local foreground study-sound playback. These tools are
+frontend-only demo features and do not write to the backend or change seat
+handover data.
 
 ## Project Group
 
@@ -29,7 +30,7 @@ not a separate group member identity.
 - `design/` - Figma import board, PNG preview, brand tokens, and design brief.
 - `deliverables/` - final report, user guide, installation guide, final presentation deck, speaking script, and earlier trace files.
 
-## Run The Demo In Expo Go
+## Run The App In Expo Go
 
 Backend:
 
@@ -49,10 +50,21 @@ npm install
 npm run android
 ```
 
-`npm run android` now launches Expo Go instead of building a custom native APK.
-It uses Metro port `8082` and `10.0.2.2` so the Android emulator can reach the
-Mac backend. Use `npm run android:native` only when testing native Firebase
-Google Sign-In or the Android AICore verifier.
+`npm run android` launches Expo Go instead of building a custom native APK. It
+uses Metro port `8082` and `10.0.2.2` so the Android emulator can reach the Mac
+backend. Expo Go cannot load the native Google Sign-In module, so it is now for
+guest/UI checks or internal demo-seed evidence only; use `npm run
+android:native` when testing Firebase Google Sign-In or the Android AICore
+verifier.
+
+For internal screenshot/UAT evidence only, the demo seed button can be exposed
+with:
+
+```bash
+EXPO_PUBLIC_SHOW_DEMO_SEED=1 npm run android
+```
+
+Do not label this internal demo seed path as Firebase login.
 
 Mobile web preview:
 
@@ -78,22 +90,21 @@ the Android native module contract and rollback steps.
 
 ## Firebase Google Sign-In
 
-Google sign-in is routed through Firebase Auth. The mobile app signs in with
-Google, exchanges that credential for a Firebase ID token, and sends the token
-to `POST /api/auth/google`.
+Sign-in is routed through Firebase Auth. The mobile app supports Firebase
+Email/Password sign-in and Google sign-in. Both flows return a Firebase ID token
+and send it to `POST /api/auth/firebase`.
 
 Native Google sign-in requires an Expo development build or a production build;
-Expo Go cannot load the native Google Sign-In module. In Expo Go, the Google
-button is intentionally labeled `Expo Go 本地登入` and uses the same local
-development user flow as `EXPO_PUBLIC_BYPASS_GOOGLE_SIGN_IN=1`, so the app can
-exercise the main product workflow without blocking on native Firebase sign-in.
+Expo Go cannot load the native Google Sign-In module. The sign-in screen shows
+Firebase email/password fields first, then a Google account option underneath.
+It no longer shows the old Expo Go development fallback action.
 
 The real sign-in chain has four separate checkpoints:
 
 1. Android Google Play Services is available and has a signed-in Google account.
 2. `@react-native-google-signin/google-signin` returns a Google ID token.
 3. Firebase Auth exchanges that Google credential for a Firebase ID token.
-4. The EasyStudy backend accepts that Firebase ID token at `/api/auth/google`.
+4. The EasyStudy backend accepts that Firebase ID token at `/api/auth/firebase`.
 
 The app now times out the native Google Play Services/account step after 90
 seconds by default and shows a diagnostic message. If the emulator is still on
@@ -103,17 +114,6 @@ flow, not an EasyStudy crash. To adjust the local timeout while testing:
 ```bash
 EXPO_PUBLIC_GOOGLE_SIGN_IN_TIMEOUT_MS=120000
 ```
-
-When the Android Emulator gets stuck in the Google Play Services account flow,
-you can bypass only the local development login step:
-
-```bash
-EXPO_PUBLIC_BYPASS_GOOGLE_SIGN_IN=1
-```
-
-With that flag, the mobile Google button creates or logs in a fixed local
-development user through the normal EasyStudy API. Leave it unset for real
-Firebase Google sign-in.
 
 Minimum local setup:
 

@@ -19,7 +19,7 @@ Step 1. Register Android package com.easystudy.app in Firebase.
 Step 2. Add the current debug/release SHA-1 and SHA-256 fingerprints.
 Step 3. Download a matching google-services.json locally.
 Step 4. Run npm run android:native for a development/native build.
-Step 5. Only mark Firebase login completed after a real Google account returns a token and backend POST /api/auth/google succeeds.
+Step 5. Only mark Firebase login completed after Firebase Auth returns a token and backend POST /api/auth/firebase succeeds.
 ## 5. Android Local Verifier Boundary
 Step 1. Set EXPO_PUBLIC_LOCAL_VERIFIER=1 for the native Android build.
 Step 2. Test on a supported Android runtime.

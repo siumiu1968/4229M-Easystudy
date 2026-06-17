@@ -1,14 +1,15 @@
 # EasyStudy Final Development Status
 
-Updated: 2026-06-15
+Updated: 2026-06-17
 
 ## Implemented For Final Demo
 
 - Added a `Focus` tab to the mobile app.
 - Added a local 25/5 Pomodoro timer with focus/break modes, start/pause/reset,
   current state, and completed focus-round count.
-- Added a low-risk study-sound mode selector with `Silent`, `Library ambience`,
-  and `Rain focus`.
+- Added local foreground study-sound playback with `Silent`,
+  `Library ambience`, and `Rain focus`. The non-silent options play short
+  bundled loop audio and stop when leaving the Focus tab.
 - Kept Focus state frontend-only. It does not write to the backend and does not
   change room search, seat release, queue, handover, or profile data.
 - Captured final Focus evidence at `docs/screenshots/09-focus-tools.png`.
@@ -26,14 +27,15 @@ Updated: 2026-06-15
   - started the timer,
   - paused after countdown moved from `25:00`,
   - selected `Rain focus`,
-  - confirmed the selected sound state appeared in the UI.
+  - confirmed the selected sound state showed foreground playback status in
+    the UI.
 - Android native release proof was built and installed on the Android Studio
   emulator:
   - Firebase public env values were loaded from `mobile/.env.local`.
   - Backend Firebase web API key was loaded from `backend/.env`.
   - `com.easystudy.app` opened as a native APK, not Expo Go.
-  - The login screen showed the real `使用 Google 登入` button, not the local
-    Expo Go bypass.
+  - The login screen now shows Firebase account/password fields and the real
+    `使用 Google 登入` option, not the old Expo Go fallback.
   - Tapping Google login opened the Google Play Services account setup flow.
 - Native proof screenshots:
   - `docs/screenshots/10-native-google-login-release-emulator.png`
@@ -61,7 +63,7 @@ Current blocker:
   account has been completed inside Google Play Services.
 - Therefore the project still does not have evidence that Google returned an ID
   token, Firebase exchanged it for a Firebase ID token, and the backend accepted
-  that token at `POST /api/auth/google`.
+  that token at `POST /api/auth/firebase`.
 
 Android local AI verification remains rollback-safe but is not marked completed
 unless it is proven in an Android development build with

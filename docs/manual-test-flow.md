@@ -1,6 +1,6 @@
 # EasyStudy Manual Test Flow
 
-This is the demo narrative for the 4229M + 4231 + 4213 group project. It is written for honest evidence capture: Expo Go and the local demo user prove the product workflow, while real Firebase Google sign-in remains a separate configured-account check.
+This is the demo narrative for the 4229M + 4231 + 4213 group project. It is written for honest evidence capture: Expo Go can prove UI and guest/internal demo paths, while real Firebase Google sign-in requires a native Android development or production build.
 
 ## Project Group
 
@@ -55,7 +55,7 @@ remain separate native-build/device checks.
 For screenshot order, package rules, and the final honest readiness statement,
 use `docs/submission-evidence-checklist.md`.
 
-## Expo Go Happy Path
+## Expo Go UI / Guest Path
 
 1. Check `mobile/.env.local` or the launch environment points at:
 
@@ -70,15 +70,13 @@ use `docs/submission-evidence-checklist.md`.
    npm run android
    ```
 
-   The script starts Metro on port `8082` and launches Expo Go. This is the preferred classroom demo path because it avoids native-build delays.
+   The script starts Metro on port `8082` and launches Expo Go. This is useful for UI checks, guest browsing, Focus tools, and quick smoke tests.
 
-3. On the login screen, tap `Expo Go 本地登入`.
-4. Confirm the app enters the signed-in home screen and loads the self-study room list.
-5. Open a study room, select a seat, upload a demo photo if required, and register the seat.
-6. Set a leaving time, create a release, and show the release/queue screen.
-7. Submit an availability report and confirm the study-room card reflects live report data.
+3. Confirm the login screen shows Firebase account/password fields and a Google account option underneath, with no Expo Go fallback action.
+4. Tap guest mode to verify the public study-room list and occupancy UI.
+5. Check Settings, language switching, and Focus tools if a quick UI smoke test is needed.
 
-Expo Go cannot load the native Google Sign-In module or the custom Android AICore verifier. In this mode, the app uses the local login path and falls back to backend demo verification for photo checks.
+Expo Go cannot load the native Google Sign-In module or the custom Android AICore verifier. Do not use Expo Go as proof of completed Firebase login.
 
 ## Demo Seed Flow
 
@@ -90,7 +88,7 @@ curl -X POST http://127.0.0.1:8016/api/admin/demo-seed
 
 This resets only the local JSON demo state by default. If the backend is using Firestore, the endpoint refuses to run unless `EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET=1` is set explicitly.
 
-The Expo Go login screen also has `建立 / 載入交接 Demo`. Tapping it calls `POST /api/admin/demo-seed`, logs in as the queue student, opens the releases view, and prepares this state:
+The app can expose a `建立 / 載入交接 Demo` button only when launched with `EXPO_PUBLIC_SHOW_DEMO_SEED=1`. Tapping it calls `POST /api/admin/demo-seed`, logs in as the queue student, opens the releases view, and prepares this state:
 
 - Seat owner: `demo.owner@stu.vtc.edu.hk` / `DemoOwner123!`
 - Queue student: `demo.queue@stu.vtc.edu.hk` / `DemoQueue123!`
@@ -105,11 +103,11 @@ For one-emulator screenshot capture, the release and profile screens show a `Dem
 ## Manual Two-User Handover Flow
 
 1. Reset backend state with `POST /api/admin/reset`.
-2. Open the app and use `Expo Go 本地登入` for User A, or register a normal email/password account.
+2. Open the native Android build and complete Firebase Google Sign-In for User A. If only workflow evidence is needed, enable `EXPO_PUBLIC_SHOW_DEMO_SEED=1` and label the result as internal demo seed, not Firebase login.
 3. On Home, confirm study rooms load and the initial reported occupancy is empty or `No data`.
 4. User A opens a study room, selects seat 12, uploads the required demo verification photo if prompted, and registers the seat.
 5. User A sets a release time of at least 10 minutes.
-6. Register or log in as User B on another device/session, or use the API/browser as the second session if only one emulator is available.
+6. Sign in as User B on another device/session, or use the API/browser as the second session if only one emulator is available.
 7. User B opens the same study room/release and joins the queue.
 8. User B accepts the active claim.
 9. User A and User B both confirm handover.
@@ -117,7 +115,7 @@ For one-emulator screenshot capture, the release and profile screens show a `Dem
 
 ## Google And Firebase Boundary
 
-Expo Go and local bypass are demo conveniences. They do not prove Google OAuth, Firebase Auth, Play Services, Android package registration, or SHA fingerprint setup.
+Expo Go, guest mode, and internal demo seed are not Firebase login proof. They do not prove Google OAuth, Firebase Auth, Play Services, Android package registration, or SHA fingerprint setup.
 
 For real Firebase Google sign-in:
 
@@ -128,8 +126,8 @@ For real Firebase Google sign-in:
 5. Download the matching `google-services.json` and set `EXPO_GOOGLE_SERVICES_JSON`.
 6. Start the backend with `FIREBASE_WEB_API_KEY` from the same Firebase project.
 7. Run the native path with `npm run android:native`.
-8. Tap `使用 Google 登入` and complete the Google Play Services account flow with a real Google account.
-9. Confirm the backend accepts the Firebase ID token at `POST /api/auth/google` and returns a normal EasyStudy `AuthResponse`.
+8. Sign in with Firebase email/password, or tap `使用 Google 登入` and complete the Google Play Services account flow with a real Google account.
+9. Confirm the backend accepts the Firebase ID token at `POST /api/auth/firebase` and returns a normal EasyStudy `AuthResponse`.
 
 If the emulator stops at Google account setup, treat it as a Google Play Services/account configuration blocker, not proof that EasyStudy login is broken.
 
@@ -147,12 +145,12 @@ If the emulator stops at Google account setup, treat it as a Google Play Service
 
 - Mobile cloud/backend API: the app talks to FastAPI over `http://10.0.2.2:8016/api` from Android and `http://127.0.0.1:8016/api` from the Mac.
 - API functionality: auth, study-room endpoints, seat sessions, releases, queues, handovers, reports, notifications, and reset are observable through the demo.
-- Firebase login boundary: local bypass proves app/backend workflow only; real Firebase Google login needs the configured Firebase project, package, matching SHA fingerprints, Web OAuth client ID, and a real Google account. The current native emulator proof reaches Google Play Services account setup, but token exchange is still unproven until a real account is completed.
+- Firebase login boundary: the app now routes sign-in through Firebase Auth using email/password or Google. Real Firebase Google login still needs the configured Firebase project, package, matching SHA fingerprints, Web OAuth client ID, and a real Google account. The current native emulator proof reaches Google Play Services account setup, but token exchange is still unproven until a real account is completed.
 - Storage boundary: local JSON is valid for local testing; Firebase storage requires credentials and should be identified separately in evidence.
 
 4213 evidence:
 
 - UX/UI flow: the demo shows login, study-room discovery, seat registration, release/queue, confirmation, profile, and reporting journeys.
 - Persona/use case: students need to find available study spaces, release seats responsibly, and reduce wasted search time.
-- Accessibility/usability: capture evidence of readable labels, clear button states, feedback messages, error handling, and the guest/local-login path that keeps the demo usable when Google auth is blocked.
+- Accessibility/usability: capture evidence of readable labels, clear button states, feedback messages, error handling, and the guest path that keeps public browsing usable when Google auth is blocked.
 - Usability honesty: document where the user is in a demo-only path versus a real authenticated Firebase path.

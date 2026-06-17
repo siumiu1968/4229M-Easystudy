@@ -15,4 +15,4 @@ Required sections included:
 9. References
 10. Appendices
 
-Boundary wording: Expo Go demo flow is completed; Firebase Google Sign-In is native account-flow boundary only; Android local AI verifier is callable but AICore unsupported on emulator.
+Boundary wording: Firebase Auth email/password and Google are the formal sign-in routes, but Google remains native account-flow boundary until token exchange is completed; internal demo seed is evidence-only; Android local AI verifier is callable but AICore unsupported on emulator.

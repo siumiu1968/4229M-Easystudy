@@ -65,6 +65,28 @@ def _verify_student(client: TestClient, user_id: str, student_id: str) -> dict[s
     return verified["user"]
 
 
+def test_firebase_email_password_token_creates_backend_user(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_lookup(id_token: str, required_provider: str | None = None) -> dict[str, Any]:
+        assert id_token == "firebase-email-password-token"
+        assert required_provider is None
+        return {
+            "uid": "firebase-email-uid-12345678",
+            "email": "firebase.user@stu.vtc.edu.hk",
+            "display_name": "firebase.user",
+            "provider_ids": ["password"],
+        }
+
+    monkeypatch.setattr(main, "firebase_auth_lookup", fake_lookup)
+
+    first = _json(client.post("/api/auth/firebase", json={"id_token": "firebase-email-password-token"}))
+    second = _json(client.post("/api/auth/firebase", json={"id_token": "firebase-email-password-token"}))
+
+    assert first["user"]["email"] == "firebase.user@stu.vtc.edu.hk"
+    assert first["user"]["student_id"].startswith("firebase-")
+    assert second["user"]["user_id"] == first["user"]["user_id"]
+    assert first["storage_backend"] == "local_json"
+
+
 def test_manual_full_seat_handover_flow(client: TestClient) -> None:
     occupant = _verify_student(
         client,

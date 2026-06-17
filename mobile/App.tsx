@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
@@ -6,6 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import {
   ActivityIndicator,
   Image,
+  DimensionValue,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,7 +24,9 @@ import {
   Building2,
   ChevronDown,
   CheckCircle2,
+  CloudRain,
   Clock3,
+  Headphones,
   Home,
   LogIn,
   LogOut,
@@ -38,12 +42,12 @@ import {
   Sun,
   UserRound,
   UsersRound,
+  VolumeX,
 } from 'lucide-react-native';
 
 import { api } from './src/api/client';
 import { verifyImageLocally } from './src/ai/localVerifier';
-import { signInWithGoogle } from './src/firebase/googleAuth';
-import { isExpoGoRuntime } from './src/runtime/expoGo';
+import { signInWithFirebaseEmail, signInWithGoogle } from './src/firebase/googleAuth';
 import {
   AppUser,
   DemoSeedResponse,
@@ -63,13 +67,15 @@ declare const process: {
 
 const logo = require('./assets/easystudy-logo.png');
 const roomImage = require('./assets/study-room.png');
+const libraryAmbienceSound = require('./assets/audio/library-ambience.wav');
+const rainFocusSound = require('./assets/audio/rain-focus.wav');
 const AUTH_STORAGE_KEY = 'easystudy.auth.v2';
 const THEME_STORAGE_KEY = 'easystudy.theme.v1';
 const LANGUAGE_STORAGE_KEY = 'easystudy.language.v1';
 type GradientStops = readonly [string, string, ...string[]];
-const LIGHT_SCREEN_GRADIENT = ['#F8FAFD', '#F2F7FB', '#FFFFFF'] as const;
-const NIGHT_SCREEN_GRADIENT = ['#07111F', '#0D1A27', '#0A1B1E'] as const;
-const LIGHT_SURFACE_GRADIENT = ['rgba(255, 255, 255, 0.99)', 'rgba(250, 252, 255, 0.98)', 'rgba(248, 251, 252, 0.97)'] as const;
+const LIGHT_SCREEN_GRADIENT = ['#F3F8FF', '#EFFAF8', '#FFFFFF'] as const;
+const NIGHT_SCREEN_GRADIENT = ['#07111F', '#0B1E2E', '#071E22'] as const;
+const LIGHT_SURFACE_GRADIENT = ['rgba(255, 255, 255, 0.99)', 'rgba(250, 253, 255, 0.98)', 'rgba(247, 252, 250, 0.97)'] as const;
 const NIGHT_SURFACE_GRADIENT = ['rgba(16, 28, 43, 0.98)', 'rgba(13, 28, 38, 0.97)', 'rgba(17, 31, 37, 0.96)'] as const;
 const LIGHT_BRAND_GRADIENT = ['#064E8C', '#087A8D'] as const;
 const NIGHT_BRAND_GRADIENT = ['#2F80ED', '#0891A6'] as const;
@@ -77,13 +83,7 @@ const LIGHT_HERO_OVERLAY_GRADIENT = ['rgba(5, 45, 80, 0.82)', 'rgba(7, 82, 113, 
 const NIGHT_HERO_OVERLAY_GRADIENT = ['rgba(4, 9, 18, 0.90)', 'rgba(7, 24, 36, 0.78)', 'rgba(4, 43, 48, 0.58)'] as const;
 const LIGHT_NAV_GRADIENT = ['rgba(255, 255, 255, 0.99)', 'rgba(249, 252, 255, 0.99)', 'rgba(247, 251, 253, 0.98)'] as const;
 const NIGHT_NAV_GRADIENT = ['rgba(9, 17, 31, 0.98)', 'rgba(11, 24, 34, 0.98)', 'rgba(8, 28, 31, 0.98)'] as const;
-const DEV_GOOGLE_BYPASS_VALUES = new Set(['1', 'true', 'yes', 'on']);
-const DEV_GOOGLE_USER = {
-  display_name: 'Google Dev User',
-  student_id: 'google-dev',
-  email: 'google-dev@example.com',
-  password: 'google-dev-password',
-};
+const DEV_DEMO_SEED_VALUES = new Set(['1', 'true', 'yes', 'on']);
 
 type AppLanguage = 'zh-Hant' | 'en';
 type MainTab = 'home' | 'room' | 'releases' | 'focus' | 'profile' | 'settings';
@@ -120,20 +120,16 @@ const APP_COPY = {
     toggleDark: '切換深色模式',
     logout: '登出',
     authSubtitle: '香港公共圖書館自修室座位交接',
-    login: '登入',
-    register: '註冊',
-    displayName: '顯示名稱',
-    displayNamePlaceholder: '例如 Alex',
-    studentId: '學生編號',
-    studentIdPlaceholder: '之後可上傳學生證驗證',
-    email: '電郵',
-    password: '密碼',
-    confirmPassword: '確認密碼',
     processing: '處理中...',
-    createAccount: '建立帳號',
-    expoGoLogin: 'Expo Go 本地登入',
-    bypassGoogle: '繞過 Google 登入',
+    email: '電郵',
+    emailPlaceholder: 'student@stu.vtc.edu.hk',
+    password: '密碼',
+    accountPasswordLogin: '登入',
+    createFirebaseAccount: '建立 Firebase 帳戶',
+    emailPasswordRequired: '請輸入電郵和密碼。',
+    orUseGoogle: '或',
     googleLogin: '使用 Google 登入',
+    firebaseOnlyNote: '正式登入使用 Firebase Auth。你可以用電郵/密碼登入，或用 Google 帳號登入。',
     demoPreparing: '準備 Demo...',
     demoLoad: '建立 / 載入交接 Demo',
     guestOnly: '訪客模式，只查看各自修室佔用情況',
@@ -238,14 +234,17 @@ const APP_COPY = {
     pauseFocus: '暫停',
     resetFocus: '重置',
     studySoundTitle: '學習聲音',
-    studySoundBody: 'Final demo 先提供低風險模式選擇，不接外部串流或新音訊套件，避免破壞 Expo Go。',
+    studySoundBody: '使用本機短循環音訊播放，不接外部串流；離開專注頁會自動停止。',
     soundSilentTitle: '靜音',
     soundSilentSubtitle: '無背景聲',
     soundLibraryTitle: '圖書館氛圍',
-    soundLibrarySubtitle: '安靜模式',
+    soundLibrarySubtitle: '本機循環播放',
     soundRainTitle: '雨聲專注',
-    soundRainSubtitle: 'Focus mock',
+    soundRainSubtitle: '本機循環播放',
     soundStatusPrefix: '目前聲音',
+    soundPlaying: '播放中',
+    soundPaused: '已停止',
+    soundError: '音訊暫時未能播放，請重試。',
     settingsTitle: '設定',
     settingsSubtitle: '調整語言、外觀同帳號操作。',
     languageTitle: '語言',
@@ -305,20 +304,16 @@ const APP_COPY = {
     toggleDark: 'Switch to dark mode',
     logout: 'Sign out',
     authSubtitle: 'Study room seat handover for Hong Kong public libraries',
-    login: 'Sign in',
-    register: 'Register',
-    displayName: 'Display name',
-    displayNamePlaceholder: 'e.g. Alex',
-    studentId: 'Student ID',
-    studentIdPlaceholder: 'You can verify with a student card later',
-    email: 'Email',
-    password: 'Password',
-    confirmPassword: 'Confirm password',
     processing: 'Processing...',
-    createAccount: 'Create account',
-    expoGoLogin: 'Expo Go local sign-in',
-    bypassGoogle: 'Bypass Google sign-in',
+    email: 'Email',
+    emailPlaceholder: 'student@stu.vtc.edu.hk',
+    password: 'Password',
+    accountPasswordLogin: 'Sign in',
+    createFirebaseAccount: 'Create Firebase account',
+    emailPasswordRequired: 'Enter email and password.',
+    orUseGoogle: 'or',
     googleLogin: 'Sign in with Google',
+    firebaseOnlyNote: 'Production sign-in uses Firebase Auth. Sign in with email/password, or continue with a Google account.',
     demoPreparing: 'Preparing demo...',
     demoLoad: 'Create / load handover demo',
     guestOnly: 'Guest mode, view study room occupancy only',
@@ -423,14 +418,17 @@ const APP_COPY = {
     pauseFocus: 'Pause',
     resetFocus: 'Reset',
     studySoundTitle: 'Study sound',
-    studySoundBody: 'For the final demo this is a low-risk mode selector, without external streaming or a new audio package.',
+    studySoundBody: 'Plays short local looping audio without external streaming; playback stops when leaving Focus.',
     soundSilentTitle: 'Silent',
     soundSilentSubtitle: 'No background sound',
     soundLibraryTitle: 'Library ambience',
-    soundLibrarySubtitle: 'Quiet mode',
+    soundLibrarySubtitle: 'Local loop playback',
     soundRainTitle: 'Rain focus',
-    soundRainSubtitle: 'Focus mock',
+    soundRainSubtitle: 'Local loop playback',
     soundStatusPrefix: 'Current sound',
+    soundPlaying: 'Playing',
+    soundPaused: 'Stopped',
+    soundError: 'Audio is temporarily unavailable. Please try again.',
     settingsTitle: 'Settings',
     settingsSubtitle: 'Adjust language, appearance, and account actions.',
     languageTitle: 'Language',
@@ -485,8 +483,8 @@ const APP_COPY = {
 
 type AppCopy = (typeof APP_COPY)[AppLanguage];
 
-function isGoogleBypassEnabled() {
-  return DEV_GOOGLE_BYPASS_VALUES.has((process.env?.EXPO_PUBLIC_BYPASS_GOOGLE_SIGN_IN ?? '').toLowerCase());
+function isDemoSeedEnabled() {
+  return DEV_DEMO_SEED_VALUES.has((process.env?.EXPO_PUBLIC_SHOW_DEMO_SEED ?? '').toLowerCase());
 }
 
 type OccupancyMeta = Record<OccupancyLevel, { zh: string; color: string; bg: string }>;
@@ -570,6 +568,12 @@ function focusSoundTitle(sound: FocusSound, copy: AppCopy) {
   if (sound === 'library') return copy.soundLibraryTitle;
   if (sound === 'rain') return copy.soundRainTitle;
   return copy.soundSilentTitle;
+}
+
+function focusSoundSource(sound: FocusSound): number | null {
+  if (sound === 'library') return libraryAmbienceSound;
+  if (sound === 'rain') return rainFocusSound;
+  return null;
 }
 
 function formatNotificationBody(body: string, language: AppLanguage = 'zh-Hant') {
@@ -767,6 +771,10 @@ export default function App() {
   const [focusRunning, setFocusRunning] = useState(false);
   const [completedFocusSessions, setCompletedFocusSessions] = useState(0);
   const [focusSound, setFocusSound] = useState<FocusSound>('silent');
+  const [focusSoundError, setFocusSoundError] = useState<string | null>(null);
+  const focusAudioSource = useMemo(() => focusSoundSource(focusSound), [focusSound]);
+  const focusAudioPlayer = useAudioPlayer(focusAudioSource, { updateInterval: 500 });
+  const focusAudioStatus = useAudioPlayerStatus(focusAudioPlayer);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -786,6 +794,55 @@ export default function App() {
     }
     restorePreferences().catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    setAudioModeAsync({
+      playsInSilentMode: true,
+      shouldPlayInBackground: false,
+      interruptionMode: 'mixWithOthers',
+    }).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (tab !== 'focus' && focusSound !== 'silent') {
+      setFocusSound('silent');
+    }
+  }, [focusSound, tab]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function applyFocusSound() {
+      setFocusSoundError(null);
+      try {
+        focusAudioPlayer.loop = focusSound !== 'silent';
+        focusAudioPlayer.volume = focusSound === 'rain' ? 0.38 : 0.30;
+
+        if (focusSound === 'silent') {
+          focusAudioPlayer.pause();
+          await focusAudioPlayer.seekTo(0).catch(() => undefined);
+          return;
+        }
+
+        focusAudioPlayer.play();
+      } catch {
+        if (!cancelled) {
+          setFocusSoundError(copy.soundError);
+        }
+      }
+    }
+
+    applyFocusSound();
+
+    return () => {
+      cancelled = true;
+      try {
+        focusAudioPlayer.pause();
+      } catch {
+        // Player may already be released during hot reload or tab changes.
+      }
+    };
+  }, [copy.soundError, focusAudioPlayer, focusSound]);
 
   useEffect(() => {
     if (!focusRunning) return undefined;
@@ -1308,6 +1365,8 @@ export default function App() {
         running={focusRunning}
         completedSessions={completedFocusSessions}
         sound={focusSound}
+        soundPlaying={focusSound !== 'silent' && focusAudioStatus.playing}
+        soundError={focusSoundError}
         onMode={selectFocusMode}
         onToggleRunning={toggleFocusRunning}
         onReset={resetFocusTimer}
@@ -1392,38 +1451,28 @@ function AuthScreen({
   const { colors, screenGradient, styles } = useDesign();
   const { copy } = useI18n();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [registering, setRegistering] = useState(false);
-  const [displayName, setDisplayName] = useState('');
-  const [studentId, setStudentId] = useState('');
-  const [email, setEmail] = useState('student@stu.vtc.edu.hk');
-  const [password, setPassword] = useState('password123');
-  const [confirmPassword, setConfirmPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const authBusy = Boolean(busy) || submitting;
+  const showDemoSeed = isDemoSeedEnabled();
   const demoSeedBusy = busy === 'demoSeed';
-  const expoGoRuntime = isExpoGoRuntime();
-  const bypassGoogle = isGoogleBypassEnabled() || expoGoRuntime;
-  const googleButtonLabel = expoGoRuntime ? copy.expoGoLogin : bypassGoogle ? copy.bypassGoogle : copy.googleLogin;
 
-  async function submit() {
+  async function submitEmailPassword(creatingAccount = false) {
     setLocalError(null);
+    if (!email.trim() || !password) {
+      setLocalError(copy.emailPasswordRequired);
+      return;
+    }
+
     setSubmitting(true);
     try {
-      if (registering && password !== confirmPassword) {
-        throw new Error('兩次密碼不一致。');
-      }
-      const result = registering
-        ? await api.register({
-            display_name: displayName || email.split('@')[0],
-            student_id: studentId || email.split('@')[0],
-            email,
-            password,
-          })
-        : await api.login({ email, password });
-      await onAuth(result.user);
+      const result = await signInWithFirebaseEmail(email, password, creatingAccount);
+      const authResult = await api.loginWithFirebase({ id_token: result.idToken });
+      await onAuth(authResult.user);
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : '登入失敗');
+      setLocalError(err instanceof Error ? err.message : 'Firebase 登入失敗');
     } finally {
       setSubmitting(false);
     }
@@ -1433,22 +1482,8 @@ function AuthScreen({
     setLocalError(null);
     setSubmitting(true);
     try {
-      if (bypassGoogle) {
-        let authResult;
-        try {
-          authResult = await api.register(DEV_GOOGLE_USER);
-        } catch (err) {
-          if (!(err instanceof Error) || !err.message.toLowerCase().includes('already registered')) {
-            throw err;
-          }
-          authResult = await api.login({ email: DEV_GOOGLE_USER.email, password: DEV_GOOGLE_USER.password });
-        }
-        await onAuth(authResult.user);
-        return;
-      }
-
       const result = await signInWithGoogle();
-      const authResult = await api.loginWithGoogle({ id_token: result.idToken });
+      const authResult = await api.loginWithFirebase({ id_token: result.idToken });
       await onAuth(authResult.user);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : 'Google 登入失敗');
@@ -1471,7 +1506,12 @@ function AuthScreen({
 
   return (
     <LinearGradient colors={screenGradient} style={styles.authShell}>
-      <View style={styles.authPage}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        style={styles.authScrollView}
+        contentContainerStyle={styles.authScroll}
+      >
+        <View style={styles.authPage}>
         <View style={styles.authTopActions}>
           <IconAction icon={Settings} label={copy.openSettings} onPress={() => setSettingsOpen((value) => !value)} />
         </View>
@@ -1523,40 +1563,46 @@ function AuthScreen({
         <Text style={styles.authTitle}>EasyStudy</Text>
         <Text style={styles.authSubtitle}>{copy.authSubtitle}</Text>
 
-        <View style={styles.segment}>
-          <SegmentButton active={!registering} label={copy.login} onPress={() => setRegistering(false)} />
-          <SegmentButton active={registering} label={copy.register} onPress={() => setRegistering(true)} />
-        </View>
-
-        {registering ? (
-          <>
-            <Input label={copy.displayName} value={displayName} onChangeText={setDisplayName} placeholder={copy.displayNamePlaceholder} />
-            <Input label={copy.studentId} value={studentId} onChangeText={setStudentId} placeholder={copy.studentIdPlaceholder} />
-          </>
-        ) : null}
-        <Input label={copy.email} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+        <InfoStrip text={copy.firebaseOnlyNote} />
+        <Input
+          label={copy.email}
+          value={email}
+          onChangeText={setEmail}
+          placeholder={copy.emailPlaceholder}
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
         <Input label={copy.password} value={password} onChangeText={setPassword} secureTextEntry />
-        {registering ? <Input label={copy.confirmPassword} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry /> : null}
 
         {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
         <PrimaryAction
           icon={LogIn}
-          label={authBusy ? copy.processing : registering ? copy.createAccount : copy.login}
+          label={authBusy ? copy.processing : copy.accountPasswordLogin}
           disabled={authBusy}
-          onPress={submit}
+          onPress={() => submitEmailPassword(false)}
         />
+        <SmallAction
+          label={copy.createFirebaseAccount}
+          tone="ghost"
+          disabled={authBusy}
+          onPress={() => submitEmailPassword(true)}
+        />
+        <Text style={styles.authDividerText}>{copy.orUseGoogle}</Text>
         <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitGoogle}>
           <ShieldCheck color={colors.primary} size={19} />
-          <Text style={styles.googleButtonText}>{googleButtonLabel}</Text>
+          <Text style={styles.googleButtonText}>{authBusy ? copy.processing : copy.googleLogin}</Text>
         </Pressable>
-        <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitDemoSeed}>
-          <UsersRound color={colors.primary} size={19} />
-          <Text style={styles.googleButtonText}>{demoSeedBusy ? copy.demoPreparing : copy.demoLoad}</Text>
-        </Pressable>
+        {showDemoSeed ? (
+          <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitDemoSeed}>
+            <UsersRound color={colors.primary} size={19} />
+            <Text style={styles.googleButtonText}>{demoSeedBusy ? copy.demoPreparing : copy.demoLoad}</Text>
+          </Pressable>
+        ) : null}
         <Pressable style={styles.ghostButton} onPress={onGuest}>
           <Text style={styles.ghostText}>{copy.guestOnly}</Text>
         </Pressable>
-      </View>
+        </View>
+      </ScrollView>
     </LinearGradient>
   );
 }
@@ -1846,7 +1892,7 @@ function ReleasesScreen({
   onCancel: (release: ReleaseOffer) => void;
   onConfirm: (release: ReleaseOffer) => void;
 }) {
-  const { styles } = useDesign();
+  const { colors, styles } = useDesign();
   const { copy } = useI18n();
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
@@ -2028,6 +2074,8 @@ function FocusToolsScreen({
   running,
   completedSessions,
   sound,
+  soundPlaying,
+  soundError,
   onMode,
   onToggleRunning,
   onReset,
@@ -2038,23 +2086,28 @@ function FocusToolsScreen({
   running: boolean;
   completedSessions: number;
   sound: FocusSound;
+  soundPlaying: boolean;
+  soundError: string | null;
   onMode: (mode: FocusMode) => void;
   onToggleRunning: () => void;
   onReset: () => void;
   onSound: (sound: FocusSound) => void;
 }) {
-  const { styles } = useDesign();
+  const { colors, styles } = useDesign();
   const { copy } = useI18n();
   const readySeconds = mode === 'focus' ? FOCUS_SECONDS : BREAK_SECONDS;
+  const progress = Math.min(1, Math.max(0, (readySeconds - remainingSeconds) / readySeconds));
+  const progressWidth = `${Math.max(running || progress > 0 ? 8 : 0, progress * 100)}%` as DimensionValue;
   const status = running
     ? copy.focusRunning
     : remainingSeconds === readySeconds
       ? copy.focusReady
       : copy.focusPaused;
-  const soundOptions: Array<{ key: FocusSound; title: string; subtitle: string }> = [
-    { key: 'silent', title: copy.soundSilentTitle, subtitle: copy.soundSilentSubtitle },
-    { key: 'library', title: copy.soundLibraryTitle, subtitle: copy.soundLibrarySubtitle },
-    { key: 'rain', title: copy.soundRainTitle, subtitle: copy.soundRainSubtitle },
+  const soundStatus = sound === 'silent' ? copy.soundPaused : soundPlaying ? copy.soundPlaying : copy.soundPaused;
+  const soundOptions: Array<{ key: FocusSound; title: string; subtitle: string; icon: typeof Home }> = [
+    { key: 'silent', title: copy.soundSilentTitle, subtitle: copy.soundSilentSubtitle, icon: VolumeX },
+    { key: 'library', title: copy.soundLibraryTitle, subtitle: copy.soundLibrarySubtitle, icon: Headphones },
+    { key: 'rain', title: copy.soundRainTitle, subtitle: copy.soundRainSubtitle, icon: CloudRain },
   ];
 
   return (
@@ -2069,11 +2122,20 @@ function FocusToolsScreen({
           <SegmentButton active={mode === 'focus'} label={copy.focusModeTitle} onPress={() => onMode('focus')} />
           <SegmentButton active={mode === 'break'} label={copy.breakModeTitle} onPress={() => onMode('break')} />
         </View>
-        <View style={styles.timerPanel}>
+        <LinearGradient colors={['rgba(6, 78, 140, 0.16)', 'rgba(8, 122, 141, 0.13)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.timerPanel}>
+          <View style={styles.timerMetaRow}>
+            <View style={[styles.timerStatePill, running && styles.timerStatePillActive]}>
+              <Clock3 size={14} color={running ? '#FFFFFF' : colors.primary} />
+              <Text style={[styles.timerStateText, running && styles.timerStateTextActive]}>{status}</Text>
+            </View>
+            <Text style={styles.timerModeLabel}>{mode === 'focus' ? copy.focusModeTitle : copy.breakModeTitle}</Text>
+          </View>
           <Text style={styles.timerValue}>{formatTimer(remainingSeconds)}</Text>
-          <Text style={styles.timerStatus}>{status}</Text>
+          <View style={styles.timerProgressTrack}>
+            <View style={[styles.timerProgressFill, { width: progressWidth }]} />
+          </View>
           <Text style={styles.mutedText}>{copy.focusSessionCount}: {completedSessions}</Text>
-        </View>
+        </LinearGradient>
         <PrimaryAction
           icon={Clock3}
           label={running ? copy.pauseFocus : copy.startFocus}
@@ -2091,12 +2153,15 @@ function FocusToolsScreen({
               key={item.key}
               title={item.title}
               subtitle={item.subtitle}
+              icon={item.icon}
               active={sound === item.key}
+              badge={sound === item.key && item.key !== 'silent' ? soundStatus : undefined}
               onPress={() => onSound(item.key)}
             />
           ))}
         </View>
-        <InfoStrip text={`${copy.soundStatusPrefix}: ${focusSoundTitle(sound, copy)}`} />
+        <InfoStrip text={`${copy.soundStatusPrefix}: ${focusSoundTitle(sound, copy)} · ${soundStatus}`} />
+        {soundError ? <InfoStrip tone="warning" text={soundError} /> : null}
       </View>
     </ScrollView>
   );
@@ -2186,17 +2251,35 @@ function SettingsScreen({
 function SettingsOption({
   title,
   subtitle,
+  icon: Icon,
+  badge,
   active,
   onPress,
 }: {
   title: string;
   subtitle: string;
+  icon?: typeof Home;
+  badge?: string;
   active: boolean;
   onPress: () => void | Promise<void>;
 }) {
-  const { styles } = useDesign();
+  const { colors, styles } = useDesign();
   return (
     <Pressable style={[styles.settingsOption, active && styles.settingsOptionActive]} onPress={onPress}>
+      {Icon || badge ? (
+        <View style={styles.settingsOptionHeader}>
+          {Icon ? (
+            <View style={[styles.settingsOptionIcon, active && styles.settingsOptionIconActive]}>
+              <Icon color={active ? colors.primary : colors.muted} size={17} strokeWidth={2.35} />
+            </View>
+          ) : null}
+          {badge ? (
+            <View style={styles.settingsOptionBadge}>
+              <Text style={styles.settingsOptionBadgeText}>{badge}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
       <Text style={[styles.settingsOptionTitle, active && styles.settingsOptionTitleActive]}>{title}</Text>
       <Text style={[styles.settingsOptionSubtitle, active && styles.settingsOptionTitleActive]}>{subtitle}</Text>
     </Pressable>
@@ -2631,15 +2714,17 @@ function UploadBox({
 function SmallAction({
   label,
   tone = 'primary',
+  disabled = false,
   onPress,
 }: {
   label: string;
   tone?: 'primary' | 'ghost';
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const { styles } = useDesign();
   return (
-    <Pressable style={[styles.smallAction, tone === 'ghost' && styles.smallGhost]} onPress={onPress}>
+    <Pressable style={[styles.smallAction, tone === 'ghost' && styles.smallGhost, disabled && styles.disabledButton]} disabled={disabled} onPress={onPress}>
       <Text style={[styles.smallActionText, tone === 'ghost' && styles.smallGhostText]}>{label}</Text>
     </Pressable>
   );
@@ -2677,12 +2762,12 @@ function Input(props: {
   );
 }
 
-function InfoStrip({ text }: { text: string }) {
+function InfoStrip({ tone = 'info', text }: { tone?: 'info' | 'warning'; text: string }) {
   const { colors, styles } = useDesign();
   return (
-    <View style={styles.infoStrip}>
-      <BookOpen color={colors.primary} size={16} />
-      <Text style={styles.infoText}>{text}</Text>
+    <View style={[styles.infoStrip, tone === 'warning' && styles.warningStrip]}>
+      <BookOpen color={tone === 'warning' ? colors.warning : colors.primary} size={16} />
+      <Text style={[styles.infoText, tone === 'warning' && styles.warningText]}>{text}</Text>
     </View>
   );
 }
@@ -2753,6 +2838,14 @@ function createStyles(theme: StitchTheme) {
     flex: 1,
     justifyContent: 'center',
   },
+  authScrollView: {
+    flex: 1,
+    width: '100%',
+  },
+  authScroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
   authPage: {
     alignSelf: 'center',
     gap: 14,
@@ -2792,6 +2885,13 @@ function createStyles(theme: StitchTheme) {
     color: colors.muted,
     fontSize: 15,
     textAlign: 'center',
+  },
+  authDividerText: {
+    color: colors.muted,
+    fontSize: 13,
+    fontWeight: '800',
+    textAlign: 'center',
+    textTransform: 'uppercase',
   },
   header: {
     alignItems: 'center',
@@ -3138,19 +3238,68 @@ function createStyles(theme: StitchTheme) {
   },
   timerPanel: {
     alignItems: 'center',
-    backgroundColor: softPrimaryBg,
     borderColor: activeAccentBorder,
     borderRadius: 10,
     borderWidth: 1,
-    gap: 5,
+    gap: 10,
     paddingHorizontal: 16,
     paddingVertical: 18,
+  },
+  timerMetaRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  timerStatePill: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: activeAccentBorder,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
+    minHeight: 30,
+    paddingHorizontal: 10,
+  },
+  timerStatePillActive: {
+    backgroundColor: colors.primaryContainer,
+    borderColor: colors.primaryContainer,
+  },
+  timerStateText: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  timerStateTextActive: {
+    color: '#FFFFFF',
+  },
+  timerModeLabel: {
+    color: activeAccentText,
+    flexShrink: 1,
+    fontSize: 12,
+    fontWeight: '900',
+    textAlign: 'right',
+    textTransform: 'uppercase',
   },
   timerValue: {
     color: colors.primary,
     fontSize: 48,
     fontWeight: '900',
     letterSpacing: 0,
+  },
+  timerProgressTrack: {
+    backgroundColor: theme.dark ? 'rgba(143, 215, 255, 0.16)' : 'rgba(6, 78, 140, 0.12)',
+    borderRadius: 999,
+    height: 8,
+    overflow: 'hidden',
+    width: '100%',
+  },
+  timerProgressFill: {
+    backgroundColor: colors.secondary,
+    borderRadius: 999,
+    height: '100%',
   },
   timerStatus: {
     color: activeAccentText,
@@ -3194,6 +3343,39 @@ function createStyles(theme: StitchTheme) {
     minWidth: '30%',
     paddingHorizontal: 12,
     paddingVertical: 11,
+  },
+  settingsOptionHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  settingsOptionIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 30,
+    justifyContent: 'center',
+    width: 30,
+  },
+  settingsOptionIconActive: {
+    backgroundColor: theme.dark ? 'rgba(111, 229, 208, 0.16)' : '#FFFFFF',
+    borderColor: activeAccentBorder,
+  },
+  settingsOptionBadge: {
+    backgroundColor: colors.primaryContainer,
+    borderRadius: 999,
+    flexShrink: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  settingsOptionBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '900',
   },
   settingsOptionActive: {
     backgroundColor: activeAccentBg,
@@ -3281,11 +3463,17 @@ function createStyles(theme: StitchTheme) {
     gap: 8,
     padding: 10,
   },
+  warningStrip: {
+    backgroundColor: colors.warningContainer,
+  },
   infoText: {
     color: colors.primary,
     flex: 1,
     fontSize: 13,
     lineHeight: 18,
+  },
+  warningText: {
+    color: colors.warning,
   },
   levelRow: {
     flexDirection: 'row',
