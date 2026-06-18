@@ -1558,7 +1558,7 @@ export default function App() {
             {message ? <Banner tone="success" text={message} onDismiss={() => setMessage(null)} /> : null}
             {error ? <Banner tone="error" text={error} onDismiss={() => setError(null)} /> : null}
             <View style={styles.content}>{appContent}</View>
-            {guestMode ? null : <BottomNav active={tab} onSelect={setTab} />}
+            <BottomNav active={tab} onSelect={setTab} />
           </View>
         </I18nContext.Provider>
       </LinearGradient>
@@ -2797,11 +2797,9 @@ function BottomNav({ active, onSelect }: { active: MainTab; onSelect: (tab: Main
   const { copy } = useI18n();
   const items: Array<{ key: MainTab; label: string; icon: typeof Home }> = [
     { key: 'home', label: copy.bottomHome, icon: Home },
-    { key: 'room', label: copy.bottomRoom, icon: Building2 },
     { key: 'releases', label: copy.bottomReleases, icon: UsersRound },
     { key: 'focus', label: copy.bottomFocus, icon: BookOpen },
     { key: 'profile', label: copy.bottomProfile, icon: UserRound },
-    { key: 'settings', label: copy.settings, icon: Settings },
   ];
   return (
     <LinearGradient colors={navGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bottomNav}>
