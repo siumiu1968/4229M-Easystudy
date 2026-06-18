@@ -25,8 +25,8 @@ not a separate group member identity.
 
 - `mobile/` - Expo React Native app for the student mobile demo.
 - `backend/` - FastAPI demo API with in-memory Firebase-style data.
-- `docs/easystudy-mobile-concept.png` - generated visual concept used as the UI reference.
 - `docs/screenshots/` - emulator and command evidence screenshots for the final report and PPT.
+- `docs/visual-paradigm/exports/` - final VP-style ERD and DFD images used in the report.
 - `design/` - Figma import board, PNG preview, brand tokens, and design brief.
 - `deliverables/` - final report, user guide, installation guide, final presentation deck, and speaking script.
 
