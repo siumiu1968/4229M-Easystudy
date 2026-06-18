@@ -6,6 +6,12 @@ const iosGoogleUrlScheme = expoGoMode ? undefined : process.env.EXPO_PUBLIC_GOOG
 const plugins = [
   'expo-audio',
   [
+    'expo-location',
+    {
+      locationWhenInUsePermission: 'Allow EasyStudy to use your location to sort nearby study rooms.',
+    },
+  ],
+  [
     'expo-build-properties',
     {
       android: {
@@ -40,10 +46,14 @@ module.exports = {
     ios: {
       bundleIdentifier: process.env.EXPO_IOS_BUNDLE_IDENTIFIER || 'com.easystudy.app',
       supportsTablet: true,
+      infoPlist: {
+        NSLocationWhenInUseUsageDescription: 'EasyStudy uses your location only to sort nearby study rooms.',
+      },
       ...(googleServiceInfoPlist ? { googleServicesFile: googleServiceInfoPlist } : {}),
     },
     android: {
       package: process.env.EXPO_ANDROID_PACKAGE || 'com.easystudy.app',
+      permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
       ...(googleServicesFile ? { googleServicesFile } : {}),
       adaptiveIcon: {
         backgroundColor: '#E6F4FE',

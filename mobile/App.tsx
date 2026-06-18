@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
@@ -90,10 +91,14 @@ type MainTab = 'home' | 'room' | 'releases' | 'focus' | 'profile' | 'settings';
 type RoomMode = 'register' | 'find';
 type Level = Exclude<OccupancyLevel, 'no_data'>;
 type AreaFilter = 'all' | `region:${string}` | `district:${string}`;
-type SortMode = 'default' | 'least' | 'most';
+type SortMode = 'default' | 'least' | 'most' | 'nearest';
 type ThemePreference = 'system' | 'light' | 'dark';
 type FocusMode = 'focus' | 'break';
 type FocusSound = 'silent' | 'library' | 'rain';
+type Coordinates = {
+  latitude: number;
+  longitude: number;
+};
 type AreaGroup = {
   region: string;
   regionLabel: string;
@@ -108,6 +113,44 @@ const REGION_LABELS: Record<string, string> = {
   'Hong Kong Island': '港島',
   Kowloon: '九龍',
   'New Territories': '新界',
+};
+const ROOM_COORDINATES: Record<string, Coordinates> = {
+  'shek-tong-tsui-public-library-study-room': { latitude: 22.2866, longitude: 114.1351 },
+  'lockhart-road-public-library-study-room': { latitude: 22.2785, longitude: 114.1764 },
+  'chai-wan-public-library-study-room': { latitude: 22.2649, longitude: 114.2367 },
+  'quarry-bay-public-library-study-room': { latitude: 22.2848, longitude: 114.2139 },
+  'aberdeen-public-library-study-room': { latitude: 22.2496, longitude: 114.1562 },
+  'pok-fu-lam-public-library-study-room': { latitude: 22.2524, longitude: 114.1365 },
+  'lai-chi-kok-public-library-study-room': { latitude: 22.3371, longitude: 114.1394 },
+  'po-on-road-public-library-study-room': { latitude: 22.3369, longitude: 114.1575 },
+  'sham-shui-po-public-library-study-room': { latitude: 22.3315, longitude: 114.1481 },
+  'fa-yuen-street-public-library-study-room': { latitude: 22.3224, longitude: 114.1713 },
+  'yau-ma-tei-public-library-study-room': { latitude: 22.3115, longitude: 114.1706 },
+  'kowloon-public-library-study-room': { latitude: 22.3194, longitude: 114.1767 },
+  'to-kwa-wan-public-library-study-room': { latitude: 22.3165, longitude: 114.1894 },
+  'ngau-chi-wan-public-library-study-room': { latitude: 22.3347, longitude: 114.2084 },
+  'san-po-kong-public-library-study-room': { latitude: 22.3352, longitude: 114.1966 },
+  'lam-tin-public-library-study-room': { latitude: 22.3076, longitude: 114.2357 },
+  'ngau-tau-kok-public-library-study-room': { latitude: 22.3169, longitude: 114.2196 },
+  'shui-wo-street-public-library-study-room': { latitude: 22.3126, longitude: 114.2252 },
+  'north-kwai-chung-public-library-study-room': { latitude: 22.3701, longitude: 114.1375 },
+  'south-kwai-chung-public-library-study-room': { latitude: 22.3581, longitude: 114.1281 },
+  'tsing-yi-public-library-study-room': { latitude: 22.3545, longitude: 114.1052 },
+  'tsuen-wan-public-library-study-room': { latitude: 22.3707, longitude: 114.1161 },
+  'tuen-mun-public-library-study-room': { latitude: 22.3914, longitude: 113.9736 },
+  'ping-shan-tin-shui-wai-public-library-study-room': { latitude: 22.4436, longitude: 114.0031 },
+  'yuen-long-public-library-study-room': { latitude: 22.4452, longitude: 114.0226 },
+  'fanling-public-library-study-room': { latitude: 22.4932, longitude: 114.1392 },
+  'sheung-shui-public-library-study-room': { latitude: 22.5011, longitude: 114.1284 },
+  'tai-po-public-library-study-room': { latitude: 22.4491, longitude: 114.1662 },
+  'ma-on-shan-public-library-study-room': { latitude: 22.4239, longitude: 114.2317 },
+  'sha-tin-public-library-study-room': { latitude: 22.3818, longitude: 114.1891 },
+  'yuen-chau-kok-public-library-study-room': { latitude: 22.3821, longitude: 114.2042 },
+  'sai-kung-public-library-study-room': { latitude: 22.3829, longitude: 114.2722 },
+  'tiu-keng-leng-public-library-study-room': { latitude: 22.3052, longitude: 114.2536 },
+  'tseung-kwan-o-public-library-study-room': { latitude: 22.3185, longitude: 114.2642 },
+  'cheung-chau-public-library-study-room': { latitude: 22.2084, longitude: 114.0297 },
+  'tung-chung-public-library-study-room': { latitude: 22.2894, longitude: 113.9438 },
 };
 
 const APP_COPY = {
@@ -147,6 +190,11 @@ const APP_COPY = {
     sortDefault: '預設排序',
     sortLeast: '少人先',
     sortMost: '多人先',
+    sortNearest: '最近優先',
+    locationSorting: '按定位由近到遠',
+    locationRequesting: '定位中...',
+    locationDenied: '未能使用定位，請在系統設定允許 EasyStudy 取用位置。',
+    locationUnavailable: '暫時未能取得定位，會先保留原本排序。',
     bottomHome: '首頁',
     bottomRoom: '自修室',
     bottomReleases: '釋出',
@@ -331,6 +379,11 @@ const APP_COPY = {
     sortDefault: 'Default',
     sortLeast: 'Least busy',
     sortMost: 'Most busy',
+    sortNearest: 'Nearest',
+    locationSorting: 'Sort by current location',
+    locationRequesting: 'Locating...',
+    locationDenied: 'Location is not available. Allow EasyStudy location access in system settings.',
+    locationUnavailable: 'Current location is unavailable, so the current order is kept.',
     bottomHome: 'Home',
     bottomRoom: 'Study room',
     bottomReleases: 'Release',
@@ -708,9 +761,47 @@ function areaLabel(filter: AreaFilter, groups: AreaGroup[], language: AppLanguag
   return item ? (language === 'en' ? item.value : item.label) : copy.allAreas;
 }
 
-function sortRooms(rooms: Room[], mode: SortMode) {
+function distanceKm(from: Coordinates, to: Coordinates) {
+  const earthRadiusKm = 6371;
+  const toRadians = (value: number) => (value * Math.PI) / 180;
+  const latDelta = toRadians(to.latitude - from.latitude);
+  const lonDelta = toRadians(to.longitude - from.longitude);
+  const fromLat = toRadians(from.latitude);
+  const toLat = toRadians(to.latitude);
+  const haversine =
+    Math.sin(latDelta / 2) ** 2 +
+    Math.cos(fromLat) * Math.cos(toLat) * Math.sin(lonDelta / 2) ** 2;
+  return earthRadiusKm * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+}
+
+function distanceForRoom(room: Room, userLocation: Coordinates | null) {
+  const roomLocation = ROOM_COORDINATES[room.room_id];
+  if (!roomLocation || !userLocation) return null;
+  return distanceKm(userLocation, roomLocation);
+}
+
+function formatDistance(value: number | null, language: AppLanguage) {
+  if (value === null) return null;
+  if (value < 1) return language === 'en' ? `${Math.round(value * 1000)} m away` : `距離 ${Math.round(value * 1000)} m`;
+  const rounded = value < 10 ? value.toFixed(1) : Math.round(value).toString();
+  return language === 'en' ? `${rounded} km away` : `距離 ${rounded} km`;
+}
+
+function sortRooms(rooms: Room[], mode: SortMode, userLocation: Coordinates | null) {
   const sorted = [...rooms];
   if (mode === 'default') return sorted;
+  if (mode === 'nearest') {
+    if (!userLocation) return sorted;
+    sorted.sort((a, b) => {
+      const aDistance = distanceForRoom(a, userLocation);
+      const bDistance = distanceForRoom(b, userLocation);
+      if (aDistance === null && bDistance === null) return a.name_zh.localeCompare(b.name_zh, 'zh-Hant');
+      if (aDistance === null) return 1;
+      if (bDistance === null) return -1;
+      return aDistance - bDistance || a.name_zh.localeCompare(b.name_zh, 'zh-Hant');
+    });
+    return sorted;
+  }
   sorted.sort((a, b) => {
     const aCount = a.summary.app_occupied_count;
     const bCount = b.summary.app_occupied_count;
@@ -755,6 +846,9 @@ export default function App() {
   const [areaFilter, setAreaFilter] = useState<AreaFilter>('all');
   const [areaDropdownOpen, setAreaDropdownOpen] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>('default');
+  const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [seatMap, setSeatMap] = useState<SeatChoice[]>([]);
   const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
   const [seatPhotoUri, setSeatPhotoUri] = useState<string | null>(null);
@@ -870,8 +964,8 @@ export default function App() {
 
   const areaGroups = useMemo(() => buildAreaGroups(rooms), [rooms]);
   const filteredRooms = useMemo(
-    () => sortRooms(rooms.filter((room) => matchesRoom(room, search) && matchesArea(room, areaFilter)), sortMode),
-    [areaFilter, rooms, search, sortMode],
+    () => sortRooms(rooms.filter((room) => matchesRoom(room, search) && matchesArea(room, areaFilter)), sortMode, userLocation),
+    [areaFilter, rooms, search, sortMode, userLocation],
   );
 
   const setUserAndPersist = useCallback(async (user: AppUser | null) => {
@@ -927,6 +1021,48 @@ export default function App() {
       });
     },
     [currentUser],
+  );
+
+  const selectSortMode = useCallback(
+    async (mode: SortMode) => {
+      if (mode !== 'nearest') {
+        setLocationError(null);
+        setSortMode(mode);
+        return;
+      }
+
+      setSortMode('nearest');
+      if (userLocation) return;
+
+      setLocationBusy(true);
+      setLocationError(null);
+      try {
+        const servicesEnabled = await Location.hasServicesEnabledAsync();
+        if (!servicesEnabled) {
+          setLocationError(copy.locationUnavailable);
+          return;
+        }
+
+        const permission = await Location.requestForegroundPermissionsAsync();
+        if (permission.status !== 'granted') {
+          setLocationError(copy.locationDenied);
+          return;
+        }
+
+        const position = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        setUserLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+      } catch {
+        setLocationError(copy.locationUnavailable);
+      } finally {
+        setLocationBusy(false);
+      }
+    },
+    [copy.locationDenied, copy.locationUnavailable, userLocation],
   );
 
   useEffect(() => {
@@ -1309,6 +1445,9 @@ export default function App() {
         areaGroups={areaGroups}
         areaDropdownOpen={areaDropdownOpen}
         sortMode={sortMode}
+        userLocation={userLocation}
+        locationBusy={locationBusy}
+        locationError={locationError}
         guestMode={guestMode}
         unreadCount={unreadCount}
         notifications={notifications}
@@ -1319,7 +1458,7 @@ export default function App() {
           setAreaFilter(value);
           setAreaDropdownOpen(false);
         }}
-        onSortMode={setSortMode}
+        onSortMode={selectSortMode}
         onRoomPress={selectRoom}
         onToggleFavorite={toggleFavorite}
         onOpenNotifications={openNotifications}
@@ -1649,6 +1788,9 @@ function HomeScreen({
   areaGroups,
   areaDropdownOpen,
   sortMode,
+  userLocation,
+  locationBusy,
+  locationError,
   guestMode,
   unreadCount,
   notifications,
@@ -1669,6 +1811,9 @@ function HomeScreen({
   areaGroups: AreaGroup[];
   areaDropdownOpen: boolean;
   sortMode: SortMode;
+  userLocation: Coordinates | null;
+  locationBusy: boolean;
+  locationError: string | null;
   guestMode: boolean;
   unreadCount: number;
   notifications: NotificationItem[];
@@ -1682,7 +1827,7 @@ function HomeScreen({
   onOpenNotifications: () => void;
 }) {
   const { colors, heroOverlayGradient, styles } = useDesign();
-  const { copy } = useI18n();
+  const { copy, language } = useI18n();
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
       <View style={styles.homeHero}>
@@ -1725,7 +1870,7 @@ function HomeScreen({
         onSelect={onAreaFilter}
       />
 
-      <SortControls value={sortMode} onChange={onSortMode} />
+      <SortControls value={sortMode} locationBusy={locationBusy} locationError={locationError} onChange={onSortMode} />
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{copy.rooms}</Text>
@@ -1736,6 +1881,7 @@ function HomeScreen({
         <RoomCard
           key={room.room_id}
           room={room}
+          distanceText={formatDistance(distanceForRoom(room, userLocation), language)}
           guestMode={guestMode}
           onPress={() => onRoomPress(room)}
           onToggleFavorite={() => onToggleFavorite(room)}
@@ -2288,11 +2434,13 @@ function SettingsOption({
 
 function RoomCard({
   room,
+  distanceText,
   guestMode,
   onPress,
   onToggleFavorite,
 }: {
   room: Room;
+  distanceText: string | null;
   guestMode: boolean;
   onPress: () => void;
   onToggleFavorite: () => void;
@@ -2318,7 +2466,7 @@ function RoomCard({
         </View>
         <View style={styles.metaLine}>
           <MapPin color={colors.muted} size={16} />
-          <Text style={styles.metaText}>{room.district_zh} · {room.address}</Text>
+          <Text style={styles.metaText}>{room.district_zh} · {room.address}{distanceText ? ` · ${distanceText}` : ''}</Text>
         </View>
         <View style={styles.chipRow}>
           <OccupancyChip label={copy.appUserOccupancy} level={room.summary.app_occupancy_level} />
@@ -2418,24 +2566,39 @@ function AreaOption({
 
 function SortControls({
   value,
+  locationBusy,
+  locationError,
   onChange,
 }: {
   value: SortMode;
+  locationBusy: boolean;
+  locationError: string | null;
   onChange: (value: SortMode) => void;
 }) {
   const { styles } = useDesign();
   const { copy } = useI18n();
-  const activeLabel = value === 'least' ? copy.sortLeast : value === 'most' ? copy.sortMost : copy.sortDefault;
+  const activeLabel =
+    value === 'least'
+      ? copy.sortLeast
+      : value === 'most'
+        ? copy.sortMost
+        : value === 'nearest'
+          ? locationBusy
+            ? copy.locationRequesting
+            : copy.sortNearest
+          : copy.sortDefault;
   return (
     <View style={styles.sortPanel}>
-      <View>
-        <Text style={styles.smallLabel}>{copy.sortByPeople}</Text>
+      <View style={styles.sortTextBlock}>
+        <Text style={styles.smallLabel}>{value === 'nearest' ? copy.locationSorting : copy.sortByPeople}</Text>
         <Text style={styles.sortValue}>{activeLabel}</Text>
+        {value === 'nearest' && locationError ? <Text style={styles.sortHint}>{locationError}</Text> : null}
       </View>
       <View style={styles.sortButtonRow}>
         <SortIconButton icon={Rows3} active={value === 'default'} label={copy.sortDefault} onPress={() => onChange('default')} />
         <SortIconButton icon={ArrowUpNarrowWide} active={value === 'least'} label={copy.sortLeast} onPress={() => onChange('least')} />
         <SortIconButton icon={ArrowDownWideNarrow} active={value === 'most'} label={copy.sortMost} onPress={() => onChange('most')} />
+        <SortIconButton icon={MapPin} active={value === 'nearest'} label={copy.sortNearest} onPress={() => onChange('nearest')} />
       </View>
     </View>
   );
@@ -3089,15 +3252,26 @@ function createStyles(theme: StitchTheme) {
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
+  sortTextBlock: {
+    flex: 1,
+    paddingRight: 10,
+  },
   sortValue: {
     color: colors.primary,
     fontSize: 15,
     fontWeight: '900',
     marginTop: 2,
   },
+  sortHint: {
+    color: colors.warning,
+    fontSize: 11,
+    fontWeight: '700',
+    lineHeight: 15,
+    marginTop: 3,
+  },
   sortButtonRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
   },
   sortIconButton: {
     alignItems: 'center',
