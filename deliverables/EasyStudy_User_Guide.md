@@ -7,8 +7,10 @@ Step 3. If only internal evidence is needed, launch with EXPO_PUBLIC_SHOW_DEMO_S
 ## 2. Search and Favourite a Study Room
 Step 1. Open the Home/Search tab.
 Step 2. Enter a study-room name, district, or region.
-Step 3. Use filters and sorting to compare occupancy.
-Step 4. Tap the favourite control to save a study room.
+Step 3. Use district/region filters and people-count sorting to compare occupancy.
+Step 4. Tap Nearest if you want EasyStudy to ask for location permission and sort study rooms from near to far.
+Step 5. Tap a study-room card to open its room detail and seat workflow.
+Step 6. Tap the favourite control to save a study room.
 ## 3. Verify Student Status
 Step 1. Open Profile or the verification entry.
 Step 2. Upload a student-card image.
@@ -24,6 +26,7 @@ Step 1. Open the selected room.
 Step 2. Submit low, medium, or high occupancy.
 Step 3. Return to the room list and check the updated occupancy signal.
 ## 6. Settings and Focus Tools
-Step 1. Open Settings to switch English / Traditional Chinese and appearance.
-Step 2. Open Focus to use the 25/5 Pomodoro timer.
-Step 3. Choose Silent, Library ambience, or Rain focus. Library ambience and Rain focus play short local loop audio in the foreground; leaving the Focus page stops playback.
+Step 1. Use the bottom navigation for Home, Release, Focus, and Me.
+Step 2. Open Settings from the header gear icon to switch English / Traditional Chinese and appearance.
+Step 3. Open Focus to use the 25/5 Pomodoro timer.
+Step 4. Choose Silent, Library ambience, or Rain focus. Library ambience and Rain focus play short local loop audio in the foreground; leaving the Focus page stops playback.

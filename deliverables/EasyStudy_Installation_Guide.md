@@ -14,6 +14,7 @@ Step 5. Confirm GET /api/health returns status ok and service EasyStudy API.
 Step 1. Run npm install in mobile/ if dependencies are missing.
 Step 2. For Expo Go classroom demo, run npm run android.
 Step 3. The Android emulator reaches the Mac backend through http://10.0.2.2:8016/api.
+Step 4. For a native Android launcher icon or Firebase build check, run npm run android:native or rebuild from mobile/android after prebuild.
 ## 4. Native Firebase Setup Boundary
 Step 1. Register Android package com.easystudy.app in Firebase.
 Step 2. Add the current debug/release SHA-1 and SHA-256 fingerprints.

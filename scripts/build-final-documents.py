@@ -54,7 +54,7 @@ GROUP_CONTACTS = [
 
 FEATURES = [
     ("Firebase Auth sign-in", "Native boundary", "The app sign-in screen shows Firebase email/password fields and a Google account option; the Expo Go fallback is not shown."),
-    ("Study-room search and favourites", "Completed", "Search, district/region filters, occupancy status, and favourite study-room state."),
+    ("Study-room search, favourites, and sorting", "Completed", "Search, district/region filters, occupancy status, favourite study-room state, people-count sorting, and nearest-first location sorting."),
     ("Student verification", "Completed", "Student-card upload verifies a prototype trust state and can waive repeated seat-photo checks."),
     ("Seat registration", "Completed", "Student selects a current seat and records active session evidence."),
     ("Release queue and handover", "Completed", "Owner releases a seat; queue student accepts; completed handover updates profile records."),
@@ -62,6 +62,7 @@ FEATURES = [
     ("Notifications and profile", "Completed", "Release, queue, promotion, expiry, and completed handover messages are modeled and shown."),
     ("Settings and language", "Completed", "Language switch moved into Settings and supports English / Traditional Chinese."),
     ("Focus tools", "Completed", "25/5 Pomodoro timer and local foreground study-sound playback are local-only and do not affect backend state."),
+    ("Simplified mobile navigation", "Completed", "Bottom navigation was reduced to four primary tabs: Home, Release, Focus, and Me. Study-room details are reached from Home cards; Settings remains in the header."),
     ("Firebase Google Sign-In", "Boundary proof", "Native Android app reaches Google Play Services account setup; full token exchange is not yet proven."),
     ("Android local AI verifier", "Boundary proof", "Native module is callable; emulator returns AICore unsupported and app falls back safely."),
 ]
@@ -312,7 +313,7 @@ def build_final_report() -> None:
     toc(doc)
     doc.add_heading("1. Abstract", level=1)
     p(doc, "EasyStudy is a mobile prototype for students who use public-library study rooms. It helps users search study rooms, estimate occupancy, register a current seat, release a seat before leaving, join a queue, complete a handover, and record the result in a profile.")
-    p(doc, "This final report updates the interim report after the app gained Focus tools, a clearer settings-based language switch, current English demo screenshots, native Firebase boundary evidence, and Android local verifier boundary evidence. The report keeps the implementation claims conservative: the app UI now routes sign-in to Firebase Google Sign-In, while full Firebase token exchange and supported-device AICore/Gemma verification remain future work unless proven on a real native build/device.")
+    p(doc, "This final report updates the interim report after the app gained Focus tools, nearest-first location sorting, a simplified four-tab bottom navigation, a clearer settings-based language switch, current English demo screenshots, native Firebase boundary evidence, and Android local verifier boundary evidence. The report keeps the implementation claims conservative: the app UI now routes sign-in to Firebase Google Sign-In, while full Firebase token exchange and supported-device AICore/Gemma verification remain future work unless proven on a real native build/device.")
     doc.add_heading("2. Introduction", level=1)
     p(doc, "During exam seasons, students often waste time travelling to a study room without knowing whether a usable seat is available. When an existing user plans to leave, there is no fair app-based handover channel, so other students depend on luck or informal communication.")
     p(doc, "EasyStudy addresses this by combining study-room discovery, active seat registration, release/queue/handover workflow, profile records, and notifications. The final prototype also includes a local Focus page with a Pomodoro timer and foreground study-sound playback to support the actual study session after a student finds a seat.")
@@ -327,10 +328,11 @@ def build_final_report() -> None:
         [
             ("Demo reliability", "Core UI checks should run without native Google dependency, while real sign-in uses Firebase.", "Guest mode and optional internal demo seed support evidence capture; they are not labeled as Firebase login."),
             ("Rollback safety", "Native Firebase/AI work must not break the app if unsupported.", "Firebase and local verifier are separated by environment/build boundaries."),
-            ("Security", "No local env, Firebase config, service account, or personal email in code ZIP.", "Code-only package script validates forbidden files and generic secret patterns."),
-            ("Performance", "Study-room search and handover actions should respond within a few seconds in local demo.", "Backend tests and emulator demo use local FastAPI / JSON state."),
+            ("Security", "No local env, Firebase config, service account, or personal email in code ZIP.", "Code-only package script validates forbidden files, Firebase config, non-school email addresses, and generic secret patterns."),
+            ("Privacy", "Location is used only for nearest-first sorting and is not saved to backend state.", "Foreground location permission is requested only when the user taps the nearest sort option."),
+            ("Performance / latency", "Study-room search, queue, and handover actions should respond within a few seconds in local demo.", "Backend tests and emulator demo use local FastAPI / JSON state; no remote database latency is required for the final demo path."),
             ("Accessibility / usability", "English and Traditional Chinese UI, readable light mode, clear Settings entry.", "Final screenshots show English UI; settings controls language and appearance."),
-            ("Capacity", "Prototype should support classroom-scale demo users, not production public load.", "Local JSON and FastAPI are suitable for demo/UAT; Firestore is future deployment path."),
+            ("Capacity", "Prototype should support classroom-scale demo users, not production public load.", "Local JSON and FastAPI are suitable for 20-40 person demo/UAT; Firestore is the future deployment path for larger use."),
         ],
         [1.6, 2.25, 2.6],
     )
@@ -359,7 +361,7 @@ def build_final_report() -> None:
         doc,
         ["Actor", "Use Cases"],
         [
-            ("Student user", "Login/demo entry, search study rooms, favourite a study room, register current seat, release seat, join queue, confirm handover, submit availability report, use Focus tools."),
+            ("Student user", "Login/demo entry, search study rooms, filter by district, sort by people count or nearest location, favourite a study room, register current seat, release seat, join queue, confirm handover, submit availability report, use Focus tools."),
             ("Seat owner", "Register active seat, release seat, confirm leaving, receive completion notice."),
             ("Queue student", "Find open release, join/accept queue, confirm arrival, receive handover result."),
             ("Firebase Auth / Google", "Validate native Google credential when a native build and real Google account proof are available."),
@@ -373,7 +375,7 @@ def build_final_report() -> None:
         [
             ("USER", "user_id, name, email, role, trust_score, student verification state", "Stores user profile and trust state."),
             ("AUTH_IDENTITY", "auth_id, user_id, provider, provider_uid, last_login_at", "Links local/Firebase identities to app users."),
-            ("ROOM", "room_id, name, location, capacity, opening_hours", "Represents public study-room metadata."),
+            ("ROOM", "room_id, name, location, capacity, opening_hours, optional coordinates", "Represents public study-room metadata and supports nearest-first sorting."),
             ("SEAT", "seat_id, room_id, seat_label, zone, status", "Represents a seat candidate inside a study room."),
             ("SEAT_SESSION", "session_id, user_id, seat_id, start_time, end_time, status", "Tracks current private seat ownership."),
             ("RELEASE", "release_id, session_id, owner_user_id, status, released_at, expires_at", "Creates a public release offer from an active session."),
@@ -390,6 +392,8 @@ def build_final_report() -> None:
     p(doc, "The demo backend currently stores state in local JSON for repeatable classroom testing. The model is intentionally close to a future Firestore structure so the project can migrate without changing the mobile workflow.")
     bullets(doc, [
         "SeatSession is private until the user releases it.",
+        "Room coordinates are static public metadata used only to calculate display distance from the current device location.",
+        "Current device location is kept in frontend memory for sorting and is not posted to the backend.",
         "ReleaseOffer exposes only the handover opportunity and queue status.",
         "QueueEntry grants one active claim at a time.",
         "Handover records owner and receiver confirmation as evidence.",
@@ -400,7 +404,7 @@ def build_final_report() -> None:
         doc,
         ["Layer", "Technology", "Role"],
         [
-            ("Mobile", "React Native, Expo, TypeScript", "Main user workflow, settings, Focus tools, screenshots, and demo flow."),
+            ("Mobile", "React Native, Expo, TypeScript", "Main user workflow, location sorting, settings, Focus tools, screenshots, and demo flow."),
             ("Backend", "FastAPI on local Mac", "Room catalogue, queue rules, demo seed, handover completion, health check, Firebase token boundary."),
             ("Storage", "Local JSON now, Firestore later", "Repeatable classroom state with clear cloud migration path."),
             ("Auth", "Firebase Auth / Google Sign-In", "Native proof reached Google Play Services account setup; full backend token exchange remains unproven."),
@@ -410,7 +414,7 @@ def build_final_report() -> None:
         [1.2, 2.05, 3.2],
     )
     doc.add_heading("5.3 UI Design", level=2)
-    p(doc, "The final UI uses a cleaner light-mode palette, Settings-based language switching, recognizable tab navigation, and an EasyStudy brand mark. The product avoids treating language selection as a login action.")
+    p(doc, "The final UI uses a cleaner light-mode palette, Settings-based language switching, recognizable tab navigation, and an EasyStudy brand mark. The bottom navigation was simplified from six items to four primary tabs because the earlier version looked crowded on mobile. Study-room detail is now reached from Home cards, and Settings remains as a header icon.")
     screenshot_row(doc, [(SCREENSHOTS / "01-home-current.png", "Figure 10. Home/Search"), (SCREENSHOTS / "02-student-verification.png", "Figure 11. Student verification"), (SCREENSHOTS / "08-settings-language.png", "Figure 12. Settings")])
     screenshot_row(doc, [(SCREENSHOTS / "05-release-queue.png", "Figure 13. Release queue"), (SCREENSHOTS / "07-profile-result.png", "Figure 14. Profile result"), (SCREENSHOTS / "09-focus-tools.png", "Figure 15. Focus tools")])
     doc.add_heading("6. Test Plan and Test Results", level=1)
@@ -422,7 +426,8 @@ def build_final_report() -> None:
             ("Mobile TypeScript", "npx tsc --noEmit", "No TypeScript errors."),
             ("Design token", "JSON parse check in verify script", "design tokens JSON ok."),
             ("Backend health", "GET /api/health", "status ok, service EasyStudy API."),
-            ("Manual app demo", "Emulator/Expo Go smoke test", "Login/demo seed, search, queue, handover, profile, settings, Focus tools."),
+            ("Manual app demo", "Emulator/Expo Go smoke test", "Login/demo seed, search, location sorting permission flow, queue, handover, profile, settings, Focus tools."),
+            ("Navigation design", "Emulator visual check", "Bottom bar shows four primary tabs: Home, Release, Focus, and Me."),
             ("Native Google", "Android native build screenshot", "Google Play Services account setup reachable; no full token exchange claim."),
             ("Android local verifier", "Feature-flagged native build log", "AICore unsupported on emulator; fallback did not block workflow."),
         ],
@@ -439,7 +444,8 @@ def build_final_report() -> None:
         "Expo Go cannot prove native Google Sign-In, so the project keeps a local demo path for presentation reliability.",
         "AICore/Gemma-style verification depends on a supported Android runtime; the emulator returned a documented unsupported result.",
         "DFD/ERD images had to be redrawn/exported through Visual Paradigm-style diagrams so the report matches coursework expectations.",
-        "The project originally focused on availability only; the final scope expanded to queue/handover, verification, settings, and Focus tools.",
+        "The project originally focused on availability only; the final scope expanded to queue/handover, verification, settings, Focus tools, and nearest-first sorting.",
+        "The first bottom navigation design had too many items and looked crowded, so it was reduced to four primary tabs for mobile readability.",
         "The public-library data source is catalogue/demo based; no official live seat sensor or booking API is integrated.",
     ])
     doc.add_heading("7.2 Limitations", level=2)
@@ -457,7 +463,8 @@ def build_final_report() -> None:
             ("Availability concept", "Show study-room availability.", "Expanded to search, favourite, user reports, seat registration, release queue, and handover record."),
             ("Authentication", "Use Google/Firebase login.", "Code and Firebase boundary exist; presentation uses reliable local demo login unless native proof is completed."),
             ("AI verification", "Explore local mobile AI.", "Android verifier contract exists; emulator proves unsupported fallback, not completed Gemma."),
-            ("UI/UX", "Basic app prototype.", "Improved light-mode design, modern logo, Settings language switch, English final screenshots."),
+            ("UI/UX", "Basic app prototype.", "Improved light-mode design, modern logo, simplified four-tab navigation, Settings language switch, English final screenshots."),
+            ("Location assistance", "Not included.", "Added foreground-only nearest-first study-room sorting with a permission fallback."),
             ("Study support", "Seat workflow only.", "Added Focus tab with 25/5 Pomodoro and local foreground study-sound playback."),
             ("Submission evidence", "Midterm report/PPT.", "Final report, user guide, installation guide, PPT, script, QA screenshots, and code-only package."),
         ],
@@ -514,8 +521,10 @@ def build_guides() -> None:
         "## 2. Search and Favourite a Study Room",
         "Step 1. Open the Home/Search tab.",
         "Step 2. Enter a study-room name, district, or region.",
-        "Step 3. Use filters and sorting to compare occupancy.",
-        "Step 4. Tap the favourite control to save a study room.",
+        "Step 3. Use district/region filters and people-count sorting to compare occupancy.",
+        "Step 4. Tap Nearest if you want EasyStudy to ask for location permission and sort study rooms from near to far.",
+        "Step 5. Tap a study-room card to open its room detail and seat workflow.",
+        "Step 6. Tap the favourite control to save a study room.",
         "## 3. Verify Student Status",
         "Step 1. Open Profile or the verification entry.",
         "Step 2. Upload a student-card image.",
@@ -531,9 +540,10 @@ def build_guides() -> None:
         "Step 2. Submit low, medium, or high occupancy.",
         "Step 3. Return to the room list and check the updated occupancy signal.",
         "## 6. Settings and Focus Tools",
-        "Step 1. Open Settings to switch English / Traditional Chinese and appearance.",
-        "Step 2. Open Focus to use the 25/5 Pomodoro timer.",
-        "Step 3. Choose Silent, Library ambience, or Rain focus. Library ambience and Rain focus play short local loop audio in the foreground; leaving the Focus page stops playback.",
+        "Step 1. Use the bottom navigation for Home, Release, Focus, and Me.",
+        "Step 2. Open Settings from the header gear icon to switch English / Traditional Chinese and appearance.",
+        "Step 3. Open Focus to use the 25/5 Pomodoro timer.",
+        "Step 4. Choose Silent, Library ambience, or Rain focus. Library ambience and Rain focus play short local loop audio in the foreground; leaving the Focus page stops playback.",
     ]
     install_lines = [
         "# EasyStudy Installation Guide",
@@ -552,6 +562,7 @@ def build_guides() -> None:
         "Step 1. Run npm install in mobile/ if dependencies are missing.",
         "Step 2. For Expo Go classroom demo, run npm run android.",
         "Step 3. The Android emulator reaches the Mac backend through http://10.0.2.2:8016/api.",
+        "Step 4. For a native Android launcher icon or Firebase build check, run npm run android:native or rebuild from mobile/android after prebuild.",
         "## 4. Native Firebase Setup Boundary",
         "Step 1. Register Android package com.easystudy.app in Firebase.",
         "Step 2. Add the current debug/release SHA-1 and SHA-256 fingerprints.",
@@ -575,9 +586,9 @@ def build_guides() -> None:
 
 SCRIPT_PARTS = [
     ("OU Qixi / 歐啟熙", "Slide 1-4", "大家好，我哋係第一組。今日介紹 Final 版 EasyStudy。EasyStudy 係一個俾學生搵公共圖書館自修室、登記自己而家坐緊嘅位、釋放座位、排隊同完成交接嘅 mobile prototype。今次匯報重點唔係重講初期 report，而係講由初期到 Final 我哋加咗咩、證明到咩、同埋邊啲 native 功能仍然係 boundary。"),
-    ("OU Qixi / 歐啟熙", "Slide 5-8", "Final 版嘅核心功能包括 study room search、favourite、student verification、seat registration、release queue、handover record、notifications、settings language switch，同新加入嘅 Focus tools。Focus tools 入面有 25/5 Pomodoro timer，同 Silent、Library ambience、Rain focus 三個 study-sound option；Library ambience 同 Rain focus 會播放本機短循環音訊。呢部分係本機狀態，唔影響 backend，所以 demo 風險低。"),
-    ("LAU Wai Shing / 劉煒承", "Slide 9-10 + Demo", "而家我哋會做 live demo。正式登入入口已經改返用 Firebase Google Sign-In；如果現場 native Google account setup 卡住，我哋會清楚標明改用 internal demo seed 只係證明 product workflow。Demo 會展示 study-room search、release queue、accept handover、profile record、Settings 語言切換同 Focus tools。"),
-    ("CHAN Chun Hei / 陳俊熹", "Slide 11-14", "系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 local JSON，未來可以換成 Firestore。ERD 將 User、Room、Seat、Seat Session、Release、Queue Entry、Handover、Notification、Availability Report 同 Verification Result 分開。DFD 就由 context、Level 0 到 Level 1 展示 authentication、search、seat registration、release queue、handover 同 availability report。"),
+    ("OU Qixi / 歐啟熙", "Slide 5-8", "Final 版嘅核心功能包括 study room search、favourite、最近排序、student verification、seat registration、release queue、handover record、notifications、settings language switch，同新加入嘅 Focus tools。Focus tools 入面有 25/5 Pomodoro timer，同 Silent、Library ambience、Rain focus 三個 study-sound option；Library ambience 同 Rain focus 會播放本機短循環音訊。呢部分係本機狀態，唔影響 backend，所以 demo 風險低。"),
+    ("LAU Wai Shing / 劉煒承", "Slide 9-10 + Demo", "而家我哋會做 live demo。正式登入入口已經改返用 Firebase Google Sign-In；如果現場 native Google account setup 卡住，我哋會清楚標明改用 internal demo seed 只係證明 product workflow。Demo 會展示 study-room search、定位排序、release queue、accept handover、profile record、Settings 語言切換同 Focus tools。"),
+    ("CHAN Chun Hei / 陳俊熹", "Slide 11-14", "系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 local JSON，未來可以換成 Firestore。ERD 將 User、Room、Seat、Seat Session、Release、Queue Entry、Handover、Notification、Availability Report 同 Verification Result 分開。DFD 就由 context、Level 0 到 Level 1 展示 authentication、search、seat registration、release queue、handover 同 availability report。UI 設計方面，底部導航由六個入口簡化到四個主要入口，Settings 放返喺 header，減少手機畫面混亂。"),
     ("AU Chun Ngai / 歐駿毅", "Slide 15-16", "Firebase 同 local AI 要講清楚 boundary。Firebase Google Sign-In 目前 native Android app 可以開到 Google Play Services account setup，但未完成真 Google account token exchange，所以唔寫 completed。Android local verifier 方面，native module 係 callable，但 emulator 回傳 AICore unsupported，所以只能寫 rollback-safe fallback，唔可以寫 Gemma 已完成接入。Qwen 同 Hugging Face 只列 future model evaluation。"),
     ("AU Chun Ngai / 歐駿毅", "Slide 17-18", "測試方面，我哋用 verify-demo.sh 跑 backend flow tests、mobile TypeScript check、design token check；另外補咗 /api/health evidence。Critical evaluation 主要係 native dependency、official data source、physical seat enforcement 同 identity proof limitation。總結嚟講，EasyStudy Final 版已經可以展示完整 Expo Go product workflow，但 native Firebase 同 supported-device AI proof 會誠實寫成下一步。多謝大家，歡迎提問。"),
 ]

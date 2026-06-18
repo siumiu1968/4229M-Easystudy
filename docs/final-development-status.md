@@ -1,6 +1,6 @@
 # EasyStudy Final Development Status
 
-Updated: 2026-06-17
+Updated: 2026-06-18
 
 ## Implemented For Final Demo
 
@@ -13,6 +13,17 @@ Updated: 2026-06-17
 - Kept Focus state frontend-only. It does not write to the backend and does not
   change room search, seat release, queue, handover, or profile data.
 - Captured final Focus evidence at `docs/screenshots/09-focus-tools.png`.
+- Added nearest-first study-room sorting. It requests foreground location only
+  when the user taps the nearest sort control, keeps the current location in
+  frontend memory, and does not write user location to the backend.
+- Simplified the bottom navigation to four primary entries: Home, Release,
+  Focus, and Me. Study-room detail is reached from Home cards; Settings stays
+  in the header gear icon.
+- Refreshed the Android native launcher icon by regenerating the ignored native
+  Android resources and reinstalling the native build on the emulator.
+- Refreshed `docs/screenshots/01-home-current.png` so the report/PPT home
+  evidence shows the current English UI, nearest sort control, and four-tab
+  bottom navigation.
 
 ## Verified
 
@@ -20,6 +31,8 @@ Updated: 2026-06-17
   - 4 backend flow tests.
   - mobile TypeScript check.
   - design-token JSON check.
+- `./scripts/package-code-only.sh` was rerun from commit `5e006eb` and created
+  `submission-packages/EasyStudy_Group1_CodeOnly_20260618_162036_5e006eb.zip`.
 - Expo/web smoke test passed with API requests forwarded from the Android
   emulator URL `10.0.2.2` to the local backend `127.0.0.1` for screenshot
   capture.
@@ -40,6 +53,23 @@ Updated: 2026-06-17
 - Native proof screenshots:
   - `docs/screenshots/10-native-google-login-release-emulator.png`
   - `docs/screenshots/11-google-play-services-account-setup.png`
+
+## Final Report / Submission Checklist Mapping
+
+- Functional Requirements: include completed functions, security/privacy,
+  latency target, support capacity, and native-boundary claims.
+- Problem Analysis: include ERD, DFD Context / Level 0 / Level 1, Use Case
+  Summary, and Data Dictionary.
+- Detailed Design: include data design, software/hardware architecture, and UI
+  design including the four-tab navigation change.
+- Test Plan / Results: include verify-demo, health endpoint, manual smoke test,
+  native Firebase boundary, Android local verifier boundary, and a note explaining
+  why UI design changed.
+- Other sections: References with links, Initial vs Final Project Plan, and
+  Appendices. No Log Book is included. No questionnaire result is claimed unless
+  a real questionnaire dataset is supplied.
+- Separate deliverables: Final Report, User Guide, Installation Guide,
+  PowerPoint, Source Code ZIP, and Firebase/database boundary note.
 
 ## Native Proof Boundary
 

@@ -25,6 +25,7 @@ This folder contains the editable submission materials for Group 1.
 ## Final notes
 
 - The Final Report separates the proven Expo Go demo workflow from native-build boundaries.
+- The Final Report and PPT include the latest UI changes: nearest-first study-room sorting, simplified four-tab bottom navigation, and the refreshed EasyStudy launcher/icon evidence.
 - Firebase Google Sign-In is documented as native account-flow reachable, not completed token exchange.
 - Android local AI verification is documented as native module callable with AICore unsupported fallback on the emulator, not completed Gemma.
 - Qwen and Hugging Face remain future model evaluation items.

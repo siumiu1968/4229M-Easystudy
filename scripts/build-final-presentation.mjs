@@ -99,7 +99,7 @@ const slides = [
     title: "Core app functions are ready for a classroom demo.",
     kind: "featureGrid",
     cards: [
-      ["Search", "Study-room list, filters, occupancy, favourites"],
+      ["Search", "Filters, occupancy, favourites, nearest sorting"],
       ["Verify", "Student-card verification and waiver state"],
       ["Register", "Current seat session and verification fallback"],
       ["Release", "Seat owner creates a release offer"],
@@ -108,7 +108,7 @@ const slides = [
       ["Settings", "English / Traditional Chinese and appearance"],
       ["Focus", "25/5 Pomodoro and local study-sound playback"],
     ],
-    notes: "OU Qixi：Final 版新增或完善咗好多功能，尤其係 Focus tools、language settings、student verification，同完整 release queue 到 handover record。",
+    notes: "OU Qixi：Final 版新增或完善咗好多功能，尤其係 Focus tools、language settings、student verification、定位最近排序，同完整 release queue 到 handover record。",
   },
   {
     kicker: "APP EVIDENCE",
@@ -128,8 +128,8 @@ const slides = [
     kicker: "DEMO ROUTE",
     title: "The live demo proves the product flow, not native account setup.",
     kind: "demoRoute",
-    steps: ["Open app", "Sign in with Firebase account or Google", "Search room", "Show release queue", "Accept / confirm handover", "Open profile record", "Show settings / Focus if time remains"],
-    notes: "LAU Wai Shing：而家準備 live demo。正式入口係 Firebase account/password 或 Google Sign-In；如果 Google account setup 卡住，internal demo seed 只用嚟證明 app workflow，不當 Firebase login。流程會由搜尋到 release queue，再到 profile completed handover。",
+    steps: ["Open app", "Sign in with Firebase account or Google", "Search and sort room", "Show release queue", "Accept / confirm handover", "Open profile record", "Show settings / Focus if time remains"],
+    notes: "LAU Wai Shing：而家準備 live demo。正式入口係 Firebase account/password 或 Google Sign-In；如果 Google account setup 卡住，internal demo seed 只用嚟證明 app workflow，不當 Firebase login。流程會由搜尋同定位排序，到 release queue，再到 profile completed handover。",
   },
   {
     kicker: "LIVE DEMO",
@@ -185,8 +185,8 @@ const slides = [
     title: "UI changes focus on readability, normal settings placement, and study support.",
     kind: "uiDesign",
     images: [[A.settings, "Settings"], [A.focus, "Focus"]],
-    bullets: ["Language switch moved to Settings", "Light mode uses library blue and teal accents", "Focus tab adds a real Pomodoro timer", "Study sound plays short local foreground loops"],
-    notes: "CHAN Chun Hei：UI 方面，語言切換唔再放 login page，而係放 Settings。Focus tab 新增 Pomodoro，同 Library ambience / Rain focus 本機短循環音訊，離開 Focus 頁會停止播放。",
+    bullets: ["Bottom navigation reduced to four main tabs", "Settings stays in the header", "Nearest sorting uses foreground location permission", "Focus tab adds Pomodoro and local sounds"],
+    notes: "CHAN Chun Hei：UI 方面，語言切換唔再放 login page，而係放 Settings。底部導航由六個入口減到四個主要入口，令手機畫面冇咁逼。Search 頁亦加入最近排序。Focus tab 新增 Pomodoro，同 Library ambience / Rain focus 本機短循環音訊，離開 Focus 頁會停止播放。",
   },
   {
     kicker: "SOFTWARE AND TOOLS",
@@ -208,7 +208,7 @@ const slides = [
     title: "Verification evidence is captured before packaging.",
     kind: "testing",
     images: [[A.verifyScript, "verify-demo.sh"], [A.health, "/api/health"]],
-    bullets: ["4 backend flow tests passed", "Mobile TypeScript check passed", "Design tokens JSON ok", "Health endpoint returns EasyStudy API", "Manual smoke test covers search, queue, handover, profile, settings, Focus"],
+    bullets: ["4 backend flow tests passed", "Mobile TypeScript check passed", "Design tokens JSON ok", "Health endpoint returns EasyStudy API", "Manual smoke test covers search, nearest sorting UI, queue, handover, profile, settings, Focus"],
     notes: "AU Chun Ngai：測試包括 verify-demo.sh、TypeScript、design token、backend health，同 manual smoke test。Package 之前要重新跑，避免交舊 code ZIP。",
   },
   {
