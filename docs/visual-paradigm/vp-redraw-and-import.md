@@ -1,6 +1,6 @@
 # Visual Paradigm Redraw and Import Checklist
 
-Use the images in `reference/` only as redraw references. Do not paste those PNG files into the Midterm Report.
+Use the images in `reference/` only as redraw references. Do not paste those PNG files into the Final Report.
 
 ## Redraw in VP Online
 
@@ -32,4 +32,4 @@ python3 scripts/import-vp-exports.py \
   --regenerate-report
 ```
 
-The script copies PNGs to the required `exports/*-vp-dataflow.png` names, saves VP project/source files under `project-files/`, regenerates the Midterm Report, and runs `scripts/verify-vp-report-assets.py`.
+The script copies PNGs to the required `exports/*-vp-dataflow.png` names, saves VP project/source files under `project-files/`, regenerates the Final Report, and runs `scripts/verify-vp-report-assets.py`.

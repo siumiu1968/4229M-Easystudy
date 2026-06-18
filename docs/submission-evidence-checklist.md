@@ -34,11 +34,9 @@ Report and presentation screenshots unless the assessor asks for Chinese UI.
 | --- | --- |
 | `01-verify-script.png` | Terminal showing `./scripts/verify-demo.sh` passed. |
 | `02-backend-health.png` | Browser or terminal showing `/api/health` returns `EasyStudy API`. |
-| `03-firebase-login.png` | Login screen showing Firebase account/password fields, the Google account option, and guest mode; no Expo Go fallback action. |
-| `04-demo-seed-loaded.png` | Optional internal evidence only, captured with `EXPO_PUBLIC_SHOW_DEMO_SEED=1`; do not label it Firebase login. |
 | `02-student-verification.png` | Profile section showing student verification status and upload/verify entry. |
 | `05-release-queue.png` | Release screen showing the queue student can accept the seat, with translated status labels. |
-| `06-handover-completed.png` | Profile after the demo helper completes the owner and queue-student confirmations. |
+| `06-handover-completed.png` | Profile after a completed owner and queue-student confirmation flow. |
 | `07-profile-result.png` | Profile lower section showing active seat status and completed handover record. |
 | `08-settings-language.png` | Settings screen showing language and appearance controls. |
 | `09-focus-tools.png` | Focus tools screen showing the 25/5 Pomodoro timer and local study sound playback status. |
@@ -60,7 +58,7 @@ screenshots/log captures:
 | `12-local-verifier-unsupported.png` | Development build showing the rollback-safe unsupported fallback on an unsupported Android runtime. |
 | `13-local-verifier-result.png` | Development build showing a real `verified` or `needs_retake` local verifier result. |
 
-Do not label Expo Go, guest mode, or internal demo seed as real Firebase login.
+Do not label Expo Go, guest browsing, or controlled seeded test data as real Firebase login.
 
 ## 3. Submission Package Rules
 
@@ -90,9 +88,9 @@ local/generated, dependency, build, or secret-prone files such as:
 
 When presenting completion, split the status honestly:
 
-- Ready for Expo Go UI/demo checks: guest mode, optional internal demo seed,
-  rooms, release queue, handover, profile, backend tests, mobile typecheck,
-  design handoff.
+- Ready for UI/workflow checks: room search, release queue, handover, profile,
+  backend tests, mobile typecheck, design handoff, and controlled seeded test
+  data where clearly labelled.
 - Ready for Figma handoff: local importable SVG, PNG preview, brand tokens,
   design brief, group-member metadata.
 - Not proven by Expo Go: real Firebase Google Sign-In, Google Play Services

@@ -101,8 +101,8 @@ unless it is proven in an Android development build with
 
 Current boundary:
 
-- Expo Go and web return the existing unsupported/fallback path for custom
-  native verification.
+- Expo Go and web are used only for UI smoke checks around custom native
+  verification.
 - The native Android module is present in source and uses the existing
   `local_verification` payload contract.
 - A successful supported-device proof still needs a development build and

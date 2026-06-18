@@ -3,7 +3,7 @@ This guide explains how a student uses the final EasyStudy prototype.
 ## 1. Start and Login
 Step 1. Open the EasyStudy app in an Android development or production build.
 Step 2. Enter Firebase account email and password, or choose Sign in with Google.
-Step 3. If only internal evidence is needed, launch with EXPO_PUBLIC_SHOW_DEMO_SEED=1 and label the result as demo seed, not Firebase login.
+Step 3. If Google account setup is unavailable during testing, record the issue as a native boundary and continue with non-authenticated UI evidence only when clearly labelled by the team.
 ## 2. Search and Favourite a Study Room
 Step 1. Open the Home/Search tab.
 Step 2. Enter a study-room name, district, or region.

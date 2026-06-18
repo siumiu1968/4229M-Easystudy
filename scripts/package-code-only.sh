@@ -170,7 +170,8 @@ Current code-only package:
 The zip was generated from source commit \`$COMMIT\` using \`./scripts/package-code-only.sh\`.
 The package script runs \`./scripts/verify-demo.sh\` before creating the zip and validates that no PowerPoint, Word, PDF, local env, Firebase config, dependency, build, or Expo cache files are included.
 
-Older packages are retained for traceability.
+Only the current package should be tracked for final submission. Regenerate this
+folder after the final source commit changes.
 EOF
 
 echo "Created $OUT_DIR/$PACKAGE_NAME.zip"

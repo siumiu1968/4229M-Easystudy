@@ -186,7 +186,7 @@ def test_manual_full_seat_handover_flow(client: TestClient) -> None:
     assert main.DATA_FILE.parent.exists()
 
 
-def test_admin_demo_seed_contract(client: TestClient) -> None:
+def test_seeded_test_data_contract(client: TestClient) -> None:
     seeded = _json(client.post("/api/admin/demo-seed"))
 
     assert seeded["status"] == "seeded"
@@ -242,7 +242,7 @@ def test_admin_demo_seed_contract(client: TestClient) -> None:
     assert completed_seeker_profile["user"]["successful_claims"] == 1
 
 
-def test_admin_demo_seed_credentials_can_login(client: TestClient) -> None:
+def test_seeded_test_accounts_can_login(client: TestClient) -> None:
     seeded = _json(client.post("/api/admin/demo-seed"))
 
     for key in ("seat_owner", "queue_student"):
@@ -252,7 +252,7 @@ def test_admin_demo_seed_credentials_can_login(client: TestClient) -> None:
         assert logged_in["storage_backend"] == "local_json"
 
 
-def test_admin_demo_complete_creates_screenshot_ready_profile(client: TestClient) -> None:
+def test_seeded_handover_completion_creates_profile(client: TestClient) -> None:
     seeded = _json(client.post("/api/admin/demo-seed"))
     queue_student_id = seeded["seeded_users"]["queue_student"]["user_id"]
 

@@ -11,20 +11,15 @@ This folder contains the editable submission materials for Group 1.
 - `EasyStudy_Group1_Final_Presentation_Contact_Sheet.png`: slide overview for visual review.
 - `EasyStudy_Final_Presentation_Script.docx` / `.md`: Chinese speaking script with all four members assigned.
 
-## Midterm / trace files
+## Supporting files
 
-- `EasyStudy_Interim_Report.docx` / `.md`: previous editable interim report.
-- `EasyStudy_Midterm_Report.docx` / `.md`: older generated report kept for traceability.
-- `EasyStudy_Group1_Midterm_Presentation.pptx`: previous 22-slide midterm deck; do not submit it as the final deck.
-- `EasyStudy_Presentation_Script.docx` / `.md`: previous midterm script.
 - `peer-reviews/`: one peer-review draft per group member.
 - `assets/`: school/report assets used by the generated DOCX files.
-- `archive/`: old shorter presentation files kept only for traceability.
 - `../docs/screenshots/`: emulator screenshots and native-boundary proof used as software evidence.
 
 ## Final notes
 
-- The Final Report separates the proven Expo Go demo workflow from native-build boundaries.
+- The Final Report separates the proven core product workflow from native-build boundaries.
 - The Final Report and PPT include the latest UI changes: nearest-first study-room sorting, simplified four-tab bottom navigation, and the refreshed EasyStudy launcher/icon evidence.
 - Firebase Google Sign-In is documented as native account-flow reachable, not completed token exchange.
 - Android local AI verification is documented as native module callable with AICore unsupported fallback on the emulator, not completed Gemma.

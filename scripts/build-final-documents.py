@@ -28,6 +28,7 @@ INSTALL_GUIDE = OUT / "EasyStudy_Installation_Guide.docx"
 INSTALL_GUIDE_MD = OUT / "EasyStudy_Installation_Guide.md"
 SCRIPT_DOCX = OUT / "EasyStudy_Final_Presentation_Script.docx"
 SCRIPT_MD = OUT / "EasyStudy_Final_Presentation_Script.md"
+PEER_REVIEW_DIR = OUT / "peer-reviews"
 
 BLUE = "2E74B5"
 DARK_BLUE = "1F4D78"
@@ -44,6 +45,13 @@ GROUP = [
     ("CHAN Chun Hei", "陳俊熹", "API/data-flow testing, handover workflow checks, report evidence support"),
     ("LAU Wai Shing", "劉煒承", "UI/UX review, usability evidence, presentation and peer-review preparation"),
 ]
+
+PEER_REVIEW_SLUGS = {
+    "AU Chun Ngai": "au_chun_ngai",
+    "OU Qixi": "ou_qixi",
+    "CHAN Chun Hei": "chan_chun_hei",
+    "LAU Wai Shing": "lau_wai_shing",
+}
 
 GROUP_CONTACTS = [
     ("Leader", "250345400", "AU Chun Ngai", "歐駿毅", "51789601", "250345400@stu.vtc.edu.hk"),
@@ -309,11 +317,11 @@ def toc(doc: Document) -> None:
 def build_final_report() -> None:
     doc = Document()
     style_document(doc, "EasyStudy Final Report")
-    cover(doc, "Final Report", "Updated from the interim prototype to final coursework evidence")
+    cover(doc, "Final Report", "Updated from the earlier prototype to final coursework evidence")
     toc(doc)
     doc.add_heading("1. Abstract", level=1)
     p(doc, "EasyStudy is a mobile prototype for students who use public-library study rooms. It helps users search study rooms, estimate occupancy, register a current seat, release a seat before leaving, join a queue, complete a handover, and record the result in a profile.")
-    p(doc, "This final report updates the interim report after the app gained Focus tools, nearest-first location sorting, a simplified four-tab bottom navigation, a clearer settings-based language switch, current English demo screenshots, native Firebase boundary evidence, and Android local verifier boundary evidence. The report keeps the implementation claims conservative: the app UI now routes sign-in to Firebase Google Sign-In, while full Firebase token exchange and supported-device AICore/Gemma verification remain future work unless proven on a real native build/device.")
+    p(doc, "This final report updates the earlier prototype after the app gained Focus tools, nearest-first location sorting, a simplified four-tab bottom navigation, a clearer settings-based language switch, current English demo screenshots, native Firebase boundary evidence, and Android local verifier boundary evidence. The report keeps the implementation claims conservative: the app UI now routes sign-in to Firebase Google Sign-In, while full Firebase token exchange and supported-device AICore/Gemma verification remain future work unless proven on a real native build/device.")
     doc.add_heading("2. Introduction", level=1)
     p(doc, "During exam seasons, students often waste time travelling to a study room without knowing whether a usable seat is available. When an existing user plans to leave, there is no fair app-based handover channel, so other students depend on luck or informal communication.")
     p(doc, "EasyStudy addresses this by combining study-room discovery, active seat registration, release/queue/handover workflow, profile records, and notifications. The final prototype also includes a local Focus page with a Pomodoro timer and foreground study-sound playback to support the actual study session after a student finds a seat.")
@@ -326,11 +334,11 @@ def build_final_report() -> None:
         doc,
         ["Requirement", "Final Target", "Current Evidence"],
         [
-            ("Demo reliability", "Core UI checks should run without native Google dependency, while real sign-in uses Firebase.", "Guest mode and optional internal demo seed support evidence capture; they are not labeled as Firebase login."),
+            ("Demo reliability", "Core product checks should remain stable while formal sign-in uses Firebase email/password or Google.", "Automated tests use controlled test accounts and seeded backend state; this is not presented as a separate user login route."),
             ("Rollback safety", "Native Firebase/AI work must not break the app if unsupported.", "Firebase and local verifier are separated by environment/build boundaries."),
             ("Security", "No local env, Firebase config, service account, or personal email in code ZIP.", "Code-only package script validates forbidden files, Firebase config, non-school email addresses, and generic secret patterns."),
             ("Privacy", "Location is used only for nearest-first sorting and is not saved to backend state.", "Foreground location permission is requested only when the user taps the nearest sort option."),
-            ("Performance / latency", "Study-room search, queue, and handover actions should respond within a few seconds in local demo.", "Backend tests and emulator demo use local FastAPI / JSON state; no remote database latency is required for the final demo path."),
+            ("Performance / latency", "Study-room search, queue, and handover actions should respond within a few seconds in the classroom test environment.", "Backend tests and emulator runs use local FastAPI / JSON state; Firestore migration is listed as future deployment work."),
             ("Accessibility / usability", "English and Traditional Chinese UI, readable light mode, clear Settings entry.", "Final screenshots show English UI; settings controls language and appearance."),
             ("Capacity", "Prototype should support classroom-scale demo users, not production public load.", "Local JSON and FastAPI are suitable for 20-40 person demo/UAT; Firestore is the future deployment path for larger use."),
         ],
@@ -361,7 +369,7 @@ def build_final_report() -> None:
         doc,
         ["Actor", "Use Cases"],
         [
-            ("Student user", "Login/demo entry, search study rooms, filter by district, sort by people count or nearest location, favourite a study room, register current seat, release seat, join queue, confirm handover, submit availability report, use Focus tools."),
+            ("Student user", "Firebase email/password or Google login, search study rooms, filter by district, sort by people count or nearest location, favourite a study room, register current seat, release seat, join queue, confirm handover, submit availability report, use Focus tools."),
             ("Seat owner", "Register active seat, release seat, confirm leaving, receive completion notice."),
             ("Queue student", "Find open release, join/accept queue, confirm arrival, receive handover result."),
             ("Firebase Auth / Google", "Validate native Google credential when a native build and real Google account proof are available."),
@@ -405,7 +413,7 @@ def build_final_report() -> None:
         ["Layer", "Technology", "Role"],
         [
             ("Mobile", "React Native, Expo, TypeScript", "Main user workflow, location sorting, settings, Focus tools, screenshots, and demo flow."),
-            ("Backend", "FastAPI on local Mac", "Room catalogue, queue rules, demo seed, handover completion, health check, Firebase token boundary."),
+            ("Backend", "FastAPI on local Mac", "Room catalogue, queue rules, controlled test data, handover completion, health check, Firebase token boundary."),
             ("Storage", "Local JSON now, Firestore later", "Repeatable classroom state with clear cloud migration path."),
             ("Auth", "Firebase Auth / Google Sign-In", "Native proof reached Google Play Services account setup; full backend token exchange remains unproven."),
             ("Local AI", "Android native module / AICore boundary", "Callable native verifier returns unsupported on emulator and falls back safely."),
@@ -426,7 +434,7 @@ def build_final_report() -> None:
             ("Mobile TypeScript", "npx tsc --noEmit", "No TypeScript errors."),
             ("Design token", "JSON parse check in verify script", "design tokens JSON ok."),
             ("Backend health", "GET /api/health", "status ok, service EasyStudy API."),
-            ("Manual app demo", "Emulator/Expo Go smoke test", "Login/demo seed, search, location sorting permission flow, queue, handover, profile, settings, Focus tools."),
+            ("Manual app demo", "Emulator smoke test", "Firebase sign-in screen, search, location sorting permission flow, queue, handover, profile, settings, Focus tools."),
             ("Navigation design", "Emulator visual check", "Bottom bar shows four primary tabs: Home, Release, Focus, and Me."),
             ("Native Google", "Android native build screenshot", "Google Play Services account setup reachable; no full token exchange claim."),
             ("Android local verifier", "Feature-flagged native build log", "AICore unsupported on emulator; fallback did not block workflow."),
@@ -441,7 +449,7 @@ def build_final_report() -> None:
     doc.add_heading("7. Critical Evaluation", level=1)
     doc.add_heading("7.1 Problems and Difficulties Encountered", level=2)
     bullets(doc, [
-        "Expo Go cannot prove native Google Sign-In, so the project keeps a local demo path for presentation reliability.",
+        "Expo Go cannot prove native Google Sign-In; the final login screen is Firebase-based, and native proof is separated from general UI workflow testing.",
         "AICore/Gemma-style verification depends on a supported Android runtime; the emulator returned a documented unsupported result.",
         "DFD/ERD images had to be redrawn/exported through Visual Paradigm-style diagrams so the report matches coursework expectations.",
         "The project originally focused on availability only; the final scope expanded to queue/handover, verification, settings, Focus tools, and nearest-first sorting.",
@@ -461,12 +469,12 @@ def build_final_report() -> None:
         ["Area", "Initial Plan", "Final Outcome / Change"],
         [
             ("Availability concept", "Show study-room availability.", "Expanded to search, favourite, user reports, seat registration, release queue, and handover record."),
-            ("Authentication", "Use Google/Firebase login.", "Code and Firebase boundary exist; presentation uses reliable local demo login unless native proof is completed."),
+            ("Authentication", "Use Google/Firebase login.", "Firebase email/password UI and Google option are implemented; full native Google token exchange remains a boundary until proven."),
             ("AI verification", "Explore local mobile AI.", "Android verifier contract exists; emulator proves unsupported fallback, not completed Gemma."),
             ("UI/UX", "Basic app prototype.", "Improved light-mode design, modern logo, simplified four-tab navigation, Settings language switch, English final screenshots."),
             ("Location assistance", "Not included.", "Added foreground-only nearest-first study-room sorting with a permission fallback."),
             ("Study support", "Seat workflow only.", "Added Focus tab with 25/5 Pomodoro and local foreground study-sound playback."),
-            ("Submission evidence", "Midterm report/PPT.", "Final report, user guide, installation guide, PPT, script, QA screenshots, and code-only package."),
+            ("Submission evidence", "Previous report and presentation.", "Final report, user guide, installation guide, PPT, script, QA screenshots, and code-only package."),
         ],
         [1.25, 2.25, 3.0],
     )
@@ -517,7 +525,7 @@ def build_guides() -> None:
         "## 1. Start and Login",
         "Step 1. Open the EasyStudy app in an Android development or production build.",
         "Step 2. Enter Firebase account email and password, or choose Sign in with Google.",
-        "Step 3. If only internal evidence is needed, launch with EXPO_PUBLIC_SHOW_DEMO_SEED=1 and label the result as demo seed, not Firebase login.",
+        "Step 3. If Google account setup is unavailable during testing, record the issue as a native boundary and continue with non-authenticated UI evidence only when clearly labelled by the team.",
         "## 2. Search and Favourite a Study Room",
         "Step 1. Open the Home/Search tab.",
         "Step 2. Enter a study-room name, district, or region.",
@@ -550,7 +558,7 @@ def build_guides() -> None:
         "This guide is for setting up the local demo environment used for Final submission evidence.",
         "## 1. Prerequisites",
         "- macOS with Git, Node.js/npm, Python 3, Android Studio, and an Android emulator.",
-        "- Expo Go for the main classroom demo path.",
+        "- Expo Go may be used for quick UI smoke checks; native Android build is required for formal Firebase Google proof.",
         "- Optional native path: Android SDK, Java, Firebase project, SHA-1/SHA-256 configured, and google-services.json for com.easystudy.app.",
         "## 2. Backend Setup",
         "Step 1. Open the repository root.",
@@ -560,7 +568,7 @@ def build_guides() -> None:
         "Step 5. Confirm GET /api/health returns status ok and service EasyStudy API.",
         "## 3. Mobile Setup",
         "Step 1. Run npm install in mobile/ if dependencies are missing.",
-        "Step 2. For Expo Go classroom demo, run npm run android.",
+        "Step 2. For a quick emulator UI smoke check, run npm run android.",
         "Step 3. The Android emulator reaches the Mac backend through http://10.0.2.2:8016/api.",
         "Step 4. For a native Android launcher icon or Firebase build check, run npm run android:native or rebuild from mobile/android after prebuild.",
         "## 4. Native Firebase Setup Boundary",
@@ -587,10 +595,10 @@ def build_guides() -> None:
 SCRIPT_PARTS = [
     ("OU Qixi / 歐啟熙", "Slide 1-4", "大家好，我哋係第一組。今日介紹 Final 版 EasyStudy。EasyStudy 係一個俾學生搵公共圖書館自修室、登記自己而家坐緊嘅位、釋放座位、排隊同完成交接嘅 mobile prototype。今次匯報重點唔係重講初期 report，而係講由初期到 Final 我哋加咗咩、證明到咩、同埋邊啲 native 功能仍然係 boundary。"),
     ("OU Qixi / 歐啟熙", "Slide 5-8", "Final 版嘅核心功能包括 study room search、favourite、最近排序、student verification、seat registration、release queue、handover record、notifications、settings language switch，同新加入嘅 Focus tools。Focus tools 入面有 25/5 Pomodoro timer，同 Silent、Library ambience、Rain focus 三個 study-sound option；Library ambience 同 Rain focus 會播放本機短循環音訊。呢部分係本機狀態，唔影響 backend，所以 demo 風險低。"),
-    ("LAU Wai Shing / 劉煒承", "Slide 9-10 + Demo", "而家我哋會做 live demo。正式登入入口已經改返用 Firebase Google Sign-In；如果現場 native Google account setup 卡住，我哋會清楚標明改用 internal demo seed 只係證明 product workflow。Demo 會展示 study-room search、定位排序、release queue、accept handover、profile record、Settings 語言切換同 Focus tools。"),
+    ("LAU Wai Shing / 劉煒承", "Slide 9-10 + Demo", "而家我哋會做 live demo。正式登入入口係 Firebase email/password，同下面嘅 Google account option；如果現場 native Google account setup 卡住，我哋會清楚標明 Firebase native proof 未完成，而唔會當成已經登入成功。Demo 會展示 study-room search、定位排序、release queue、accept handover、profile record、Settings 語言切換同 Focus tools。"),
     ("CHAN Chun Hei / 陳俊熹", "Slide 11-14", "系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 local JSON，未來可以換成 Firestore。ERD 將 User、Room、Seat、Seat Session、Release、Queue Entry、Handover、Notification、Availability Report 同 Verification Result 分開。DFD 就由 context、Level 0 到 Level 1 展示 authentication、search、seat registration、release queue、handover 同 availability report。UI 設計方面，底部導航由六個入口簡化到四個主要入口，Settings 放返喺 header，減少手機畫面混亂。"),
     ("AU Chun Ngai / 歐駿毅", "Slide 15-16", "Firebase 同 local AI 要講清楚 boundary。Firebase Google Sign-In 目前 native Android app 可以開到 Google Play Services account setup，但未完成真 Google account token exchange，所以唔寫 completed。Android local verifier 方面，native module 係 callable，但 emulator 回傳 AICore unsupported，所以只能寫 rollback-safe fallback，唔可以寫 Gemma 已完成接入。Qwen 同 Hugging Face 只列 future model evaluation。"),
-    ("AU Chun Ngai / 歐駿毅", "Slide 17-18", "測試方面，我哋用 verify-demo.sh 跑 backend flow tests、mobile TypeScript check、design token check；另外補咗 /api/health evidence。Critical evaluation 主要係 native dependency、official data source、physical seat enforcement 同 identity proof limitation。總結嚟講，EasyStudy Final 版已經可以展示完整 Expo Go product workflow，但 native Firebase 同 supported-device AI proof 會誠實寫成下一步。多謝大家，歡迎提問。"),
+    ("AU Chun Ngai / 歐駿毅", "Slide 17-18", "測試方面，我哋用 verify-demo.sh 跑 backend flow tests、mobile TypeScript check、design token check；另外補咗 /api/health evidence。Critical evaluation 主要係 native dependency、official data source、physical seat enforcement 同 identity proof limitation。總結嚟講，EasyStudy Final 版已經可以展示完整 core product workflow，但 native Firebase 同 supported-device AI proof 會誠實寫成下一步。多謝大家，歡迎提問。"),
 ]
 
 
@@ -606,6 +614,65 @@ def build_script() -> None:
         p(doc, text)
     SCRIPT_MD.write_text("\n".join(lines), encoding="utf-8")
     doc.save(SCRIPT_DOCX)
+
+
+def build_peer_reviews() -> None:
+    PEER_REVIEW_DIR.mkdir(parents=True, exist_ok=True)
+    scores = [
+        ("Attendance and communication", "4/5", "Participated in project coordination and follow-up."),
+        ("Technical / design contribution", "4/5", "Helped complete the assigned area and integrate with the project flow."),
+        ("Documentation and evidence", "4/5", "Supported final report, testing, or evidence preparation."),
+        ("Teamwork and reliability", "4/5", "Contributed to a shared deliverable and responded to project needs."),
+    ]
+    for name, zh, contribution in GROUP:
+        slug = PEER_REVIEW_SLUGS[name]
+        summary = (
+            f"{name} contributed to {contribution}. Their work supported the current core "
+            "product workflow, report evidence, and presentation package."
+        )
+        closing = (
+            f"{name} made a meaningful contribution to the EasyStudy group project. The work helped "
+            "connect the mobile app, backend workflow, UI/UX evidence, and presentation materials. "
+            "The member showed teamwork by supporting the group objective and helping prepare a project "
+            "that can be demonstrated and explained honestly in the final report."
+        )
+        md_lines = [
+            f"# Peer Review Draft - {name} / {zh}",
+            "",
+            "This is a draft peer review for Group 1. Edit the ratings if the real classroom peer-review form uses different scales or if the group wants to adjust contribution wording.",
+            "",
+            "## Reviewer / Reviewee",
+            "",
+            f"- Reviewee: {name} / {zh}",
+            "- Project: EasyStudy",
+            "- Group: 1",
+            "",
+            "## Contribution Summary",
+            "",
+            summary,
+            "",
+            "## Suggested Scores",
+            "",
+            "| Criteria | Suggested score | Notes |",
+            "| --- | --- | --- |",
+        ]
+        md_lines.extend(f"| {criterion} | {score} | {note} |" for criterion, score, note in scores)
+        md_lines.extend(["", "## Closing Summary", "", closing, ""])
+        (PEER_REVIEW_DIR / f"Peer_Review_{slug}.md").write_text("\n".join(md_lines), encoding="utf-8")
+
+        doc = Document()
+        style_document(doc, f"Peer Review Draft - {name}")
+        doc.add_heading(f"Peer Review Draft - {name} / {zh}", level=1)
+        p(doc, "This is a draft peer review for Group 1. Edit the ratings if the real classroom peer-review form uses different scales or if the group wants to adjust contribution wording.")
+        doc.add_heading("Reviewer / Reviewee", level=2)
+        bullets(doc, [f"Reviewee: {name} / {zh}", "Project: EasyStudy", "Group: 1"])
+        doc.add_heading("Contribution Summary", level=2)
+        p(doc, summary)
+        doc.add_heading("Suggested Scores", level=2)
+        table(doc, ["Criteria", "Suggested score", "Notes"], scores, [2.3, 1.15, 3.0])
+        doc.add_heading("Closing Summary", level=2)
+        p(doc, closing)
+        doc.save(PEER_REVIEW_DIR / f"Peer_Review_{slug}.docx")
 
 
 def build_markdown_summary() -> None:
@@ -627,7 +694,7 @@ def build_markdown_summary() -> None:
         "9. References",
         "10. Appendices",
         "",
-        "Boundary wording: Firebase Auth email/password and Google are the formal sign-in routes, but Google remains native account-flow boundary until token exchange is completed; internal demo seed is evidence-only; Android local AI verifier is callable but AICore unsupported on emulator.",
+        "Boundary wording: Firebase Auth email/password and Google are the formal sign-in routes, but Google remains native account-flow boundary until token exchange is completed; Android local AI verifier is callable but AICore unsupported on emulator.",
     ]
     FINAL_REPORT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -638,6 +705,7 @@ def main() -> None:
     build_markdown_summary()
     build_guides()
     build_script()
+    build_peer_reviews()
     for output in [FINAL_REPORT, USER_GUIDE, INSTALL_GUIDE, SCRIPT_DOCX]:
         print(output.relative_to(ROOT))
 

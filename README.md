@@ -28,9 +28,9 @@ not a separate group member identity.
 - `docs/easystudy-mobile-concept.png` - generated visual concept used as the UI reference.
 - `docs/screenshots/` - emulator and command evidence screenshots for the final report and PPT.
 - `design/` - Figma import board, PNG preview, brand tokens, and design brief.
-- `deliverables/` - final report, user guide, installation guide, final presentation deck, speaking script, and earlier trace files.
+- `deliverables/` - final report, user guide, installation guide, final presentation deck, and speaking script.
 
-## Run The App In Expo Go
+## Run The App For UI Smoke Checks
 
 Backend:
 
@@ -42,7 +42,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload --host 127.0.0.1 --port 8016
 ```
 
-Android Studio emulator with Expo Go:
+Android Studio emulator quick check:
 
 ```bash
 cd mobile
@@ -52,19 +52,9 @@ npm run android
 
 `npm run android` launches Expo Go instead of building a custom native APK. It
 uses Metro port `8082` and `10.0.2.2` so the Android emulator can reach the Mac
-backend. Expo Go cannot load the native Google Sign-In module, so it is now for
-guest/UI checks or internal demo-seed evidence only; use `npm run
-android:native` when testing Firebase Google Sign-In or the Android AICore
-verifier.
-
-For internal screenshot/UAT evidence only, the demo seed button can be exposed
-with:
-
-```bash
-EXPO_PUBLIC_SHOW_DEMO_SEED=1 npm run android
-```
-
-Do not label this internal demo seed path as Firebase login.
+backend. Expo Go is suitable for UI smoke checks, but it cannot load the native
+Google Sign-In module. Use `npm run android:native` when testing Firebase Google
+Sign-In or the Android AICore verifier.
 
 Mobile web preview:
 

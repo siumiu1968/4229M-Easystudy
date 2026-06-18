@@ -1,12 +1,12 @@
 == EasyStudy backend flow tests ==
 RUN manual_full_seat_handover_flow
 PASS manual_full_seat_handover_flow
-RUN admin_demo_seed_contract
-PASS admin_demo_seed_contract
-RUN admin_demo_seed_credentials_can_login
-PASS admin_demo_seed_credentials_can_login
-RUN admin_demo_complete_creates_screenshot_ready_profile
-PASS admin_demo_complete_creates_screenshot_ready_profile
+RUN seeded_test_data_contract
+PASS seeded_test_data_contract
+RUN seeded_test_accounts_can_login
+PASS seeded_test_accounts_can_login
+RUN seeded_handover_completion_creates_profile
+PASS seeded_handover_completion_creates_profile
 4 backend flow tests passed.
 
 == EasyStudy mobile typecheck ==

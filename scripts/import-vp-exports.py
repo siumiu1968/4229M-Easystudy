@@ -148,7 +148,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
             "Copy manually exported VP Online PNGs into the required report paths. "
-            "This refuses repo-generated reference images so the Midterm Report cannot accidentally use them."
+            "This refuses repo-generated reference images so the Final Report cannot accidentally use them."
         )
     )
     parser.add_argument(
@@ -215,7 +215,7 @@ def main() -> int:
                 raise RuntimeError(
                     "Cannot regenerate report until all final VP PNG exports exist:\n- " + "\n- ".join(missing)
                 )
-            run_checked(["python3", "scripts/generate-coursework-deliverables.py"])
+            run_checked(["python3", "scripts/build-final-documents.py"])
             run_checked(["python3", "scripts/verify-vp-report-assets.py"])
     except Exception as exc:
         print(f"VP import failed: {exc}", file=sys.stderr)

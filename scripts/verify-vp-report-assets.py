@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify that the interim report generator uses checked Visual Paradigm exports."""
+"""Verify that the final report generator uses checked Visual Paradigm exports."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-REPORT_BUILDER = ROOT / "scripts" / "build-interim-report.py"
+REPORT_BUILDER = ROOT / "scripts" / "build-final-documents.py"
 VP_PROJECT_FILE_DIR = ROOT / "docs" / "visual-paradigm" / "project-files"
 
 REQUIRED_DFD_EXPORTS = {

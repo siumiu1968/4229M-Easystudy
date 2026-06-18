@@ -78,17 +78,17 @@ use `docs/submission-evidence-checklist.md`.
 
 Expo Go cannot load the native Google Sign-In module or the custom Android AICore verifier. Do not use Expo Go as proof of completed Firebase login.
 
-## Demo Seed Flow
+## Controlled Seeded Test Data Flow
 
-For a repeatable classroom run, use the local demo seed endpoint:
+For repeatable QA or screenshot setup, use the local controlled test-data endpoint:
 
 ```bash
 curl -X POST http://127.0.0.1:8016/api/admin/demo-seed
 ```
 
-This resets only the local JSON demo state by default. If the backend is using Firestore, the endpoint refuses to run unless `EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET=1` is set explicitly.
+This resets only the local JSON test state by default. If the backend is using Firestore, the endpoint refuses to run unless `EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET=1` is set explicitly.
 
-The app can expose a `建立 / 載入交接 Demo` button only when launched with `EXPO_PUBLIC_SHOW_DEMO_SEED=1`. Tapping it calls `POST /api/admin/demo-seed`, logs in as the queue student, opens the releases view, and prepares this state:
+The endpoint prepares this controlled state for QA:
 
 - Seat owner: `demo.owner@stu.vtc.edu.hk` / `DemoOwner123!`
 - Queue student: `demo.queue@stu.vtc.edu.hk` / `DemoQueue123!`
@@ -96,14 +96,14 @@ The app can expose a `建立 / 載入交接 Demo` button only when launched with
 - Seat: 42, already marked as releasing.
 - Queue state: queue student is first in queue and can accept the release.
 
-This is useful for repeatable classroom evidence, but it is still demo data. It is not real Google sign-in and does not prove Firebase Auth.
+This is useful for repeatable evidence, but it is still controlled test data. It is not a user-facing login route, is not real Google sign-in, and does not prove Firebase Auth.
 
-For one-emulator screenshot capture, the release and profile screens show a `Demo 截圖助手` card for the seeded demo users. Tapping `完成交接並跳到個人頁` calls `POST /api/admin/demo-complete`, completes both demo participants' confirmations, and opens the queue student's profile. This helper is only for local evidence capture; the formal product workflow still requires both users to confirm separately.
+For one-emulator screenshot capture, `POST /api/admin/demo-complete` can complete both test participants' confirmations and prepare a profile result. This helper is only for evidence capture; the formal product workflow still requires both users to confirm separately.
 
 ## Manual Two-User Handover Flow
 
 1. Reset backend state with `POST /api/admin/reset`.
-2. Open the native Android build and complete Firebase Google Sign-In for User A. If only workflow evidence is needed, enable `EXPO_PUBLIC_SHOW_DEMO_SEED=1` and label the result as internal demo seed, not Firebase login.
+2. Open the native Android build and complete Firebase email/password or Google Sign-In for User A. If native Google account setup fails, record it as a boundary and do not label seeded test data as Firebase login.
 3. On Home, confirm study rooms load and the initial reported occupancy is empty or `No data`.
 4. User A opens a study room, selects seat 12, uploads the required demo verification photo if prompted, and registers the seat.
 5. User A sets a release time of at least 10 minutes.
@@ -115,7 +115,7 @@ For one-emulator screenshot capture, the release and profile screens show a `Dem
 
 ## Google And Firebase Boundary
 
-Expo Go, guest mode, and internal demo seed are not Firebase login proof. They do not prove Google OAuth, Firebase Auth, Play Services, Android package registration, or SHA fingerprint setup.
+Expo Go, guest browsing, and controlled seeded test data are not Firebase login proof. They do not prove Google OAuth, Firebase Auth, Play Services, Android package registration, or SHA fingerprint setup.
 
 For real Firebase Google sign-in:
 
@@ -136,10 +136,10 @@ If the emulator stops at Google account setup, treat it as a Google Play Service
 4229M evidence:
 
 - SDLC and project planning: the demo can be reset, replayed, and described as a planned study-room handover workflow.
-- AI verification: seat and student-card photo checks are represented through local verifier contracts and backend demo fallback; Expo Go fallback should be labeled as demo verification.
+- AI verification: seat and student-card photo checks are represented through local verifier contracts and rollback-safe unsupported states; unsupported fallback should not be described as completed local AI.
 - Git and delivery evidence: use commit history, branch status, README, and this manual flow as implementation traceability.
 - DFD and system boundaries: mobile app, FastAPI backend, local JSON/Firebase storage, Firebase Auth, and Google Play Services are separable components.
-- Android UI: Expo Go demonstrates the Android emulator UI flow; native-only Google/AICore checks require a development or production build.
+- Android UI: emulator smoke tests demonstrate the core mobile UI flow; native-only Google/AICore checks require a development or production build.
 
 4231 evidence:
 

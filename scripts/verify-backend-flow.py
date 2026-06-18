@@ -20,9 +20,9 @@ BackendFlowTest = Callable[[TestClient], None]
 
 TESTS: list[tuple[str, BackendFlowTest]] = [
     ("manual_full_seat_handover_flow", test_demo_flow.test_manual_full_seat_handover_flow),
-    ("admin_demo_seed_contract", test_demo_flow.test_admin_demo_seed_contract),
-    ("admin_demo_seed_credentials_can_login", test_demo_flow.test_admin_demo_seed_credentials_can_login),
-    ("admin_demo_complete_creates_screenshot_ready_profile", test_demo_flow.test_admin_demo_complete_creates_screenshot_ready_profile),
+    ("seeded_test_data_contract", test_demo_flow.test_seeded_test_data_contract),
+    ("seeded_test_accounts_can_login", test_demo_flow.test_seeded_test_accounts_can_login),
+    ("seeded_handover_completion_creates_profile", test_demo_flow.test_seeded_handover_completion_creates_profile),
 ]
 
 

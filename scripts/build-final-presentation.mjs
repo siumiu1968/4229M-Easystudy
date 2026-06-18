@@ -87,12 +87,12 @@ const slides = [
     title: "The final version is demo-ready, with clear boundaries.",
     kind: "statusCards",
     cards: [
-      ["Completed", "Core app flow", "Search, release queue, handover, profile, settings, Focus tools; internal demo seed is evidence-only."],
+      ["Completed", "Core app flow", "Search, release queue, handover, profile, settings, Focus tools."],
       ["Completed", "Final documents", "Final Report, User Guide, Installation Guide, PPT, Chinese script, evidence checklist."],
       ["Boundary", "Firebase Google Sign-In", "Native account flow reached; full ID-token exchange not yet proven."],
       ["Boundary", "Android local AI", "Native verifier callable; emulator returns AICore unsupported fallback."],
     ],
-    notes: "OU Qixi：Final 要講清楚 completed 同 boundary。正式登入入口已改返 Firebase Google Sign-In；如用 internal demo seed，只可以話係 workflow evidence。Firebase 同 Android local AI 就只寫已證明到嘅部分。",
+    notes: "OU Qixi：Final 要講清楚 completed 同 boundary。正式登入入口已改返 Firebase email/password 同 Google Sign-In。Firebase 同 Android local AI 就只寫已證明到嘅部分，唔會將未完成 token exchange 講成 completed。",
   },
   {
     kicker: "FINAL FEATURE OVERVIEW",
@@ -129,7 +129,7 @@ const slides = [
     title: "The live demo proves the product flow, not native account setup.",
     kind: "demoRoute",
     steps: ["Open app", "Sign in with Firebase account or Google", "Search and sort room", "Show release queue", "Accept / confirm handover", "Open profile record", "Show settings / Focus if time remains"],
-    notes: "LAU Wai Shing：而家準備 live demo。正式入口係 Firebase account/password 或 Google Sign-In；如果 Google account setup 卡住，internal demo seed 只用嚟證明 app workflow，不當 Firebase login。流程會由搜尋同定位排序，到 release queue，再到 profile completed handover。",
+    notes: "LAU Wai Shing：而家準備 live demo。正式入口係 Firebase account/password 或 Google Sign-In；如果 Google account setup 卡住，就清楚標明 native Firebase proof 未完成，唔會當成已登入成功。流程會由搜尋同定位排序，到 release queue，再到 profile completed handover。",
   },
   {
     kicker: "LIVE DEMO",
@@ -245,8 +245,8 @@ const slides = [
     title: "EasyStudy is ready for a reliable Final demo with honest native boundaries.",
     kind: "closing",
     image: A.logo,
-    bullets: ["Core Expo Go product flow is completed", "Final documentation and guides are prepared", "Firebase and local AI boundaries are clearly documented", "Next step: real native login and supported-device AI proof"],
-    notes: "AU Chun Ngai：總結，EasyStudy Final 版已經可以展示完整 Expo Go product workflow。Firebase 同 AI 唔會過度聲稱，下一步先做真 native login 同 supported-device proof。多謝大家，歡迎提問。",
+    bullets: ["Core product workflow is completed", "Final documentation and guides are prepared", "Firebase and local AI boundaries are clearly documented", "Next step: real native login and supported-device AI proof"],
+    notes: "AU Chun Ngai：總結，EasyStudy Final 版已經可以展示完整 core product workflow。Firebase 同 AI 唔會過度聲稱，下一步先做真 native login 同 supported-device proof。多謝大家，歡迎提問。",
   },
 ];
 
