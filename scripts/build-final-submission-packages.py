@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+"""Build the three Moodle submission lanes for EasyStudy.
+
+This script is intentionally the source of truth for the generated
+`deliverables/final-submission/` folder. Classmates or agents should update the
+course folder rules here, then rerun the script, instead of manually editing ZIP
+contents. The generated packages intentionally keep source code, UI/UX evidence,
+Docker proof, database notes, and report documents separated by course.
+"""
 from __future__ import annotations
 
 import json

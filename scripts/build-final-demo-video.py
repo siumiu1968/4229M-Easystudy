@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+"""Generate the short EasyStudy final demo backup video.
+
+The output is a screenshot-based MP4 backup for Moodle/presentation evidence.
+It is not meant to replace a live demo. Update the slide list in this script
+when the app's final demo route changes, then rerun the script and rebuild the
+submission packages.
+"""
 from __future__ import annotations
 
 import shutil

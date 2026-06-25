@@ -34,6 +34,20 @@ not a separate group member identity.
 - `design/` - Figma import board, PNG preview, brand tokens, and design brief.
 - `deliverables/` - final report, user guide, installation guide, final presentation deck, and speaking script.
 
+## Collaboration For Group Members And Agents
+
+Before making changes, read `AGENTS.md` and `CONTRIBUTING.md`.
+
+Important conventions:
+
+- Edit source files or generator scripts, then regenerate outputs; do not edit
+  ZIP internals manually.
+- Run `./scripts/verify-demo.sh` before packaging or pushing.
+- Keep Firebase config, `.env` files, service accounts, `node_modules`, `.venv`,
+  build folders, and Expo cache out of Git.
+- Keep proof boundaries honest: Firebase Google Sign-In, Firestore, and Android
+  local AI should only be marked completed after live evidence is captured.
+
 ## Run The App For UI Smoke Checks
 
 Backend:

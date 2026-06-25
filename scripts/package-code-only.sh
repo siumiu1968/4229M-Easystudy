@@ -35,10 +35,13 @@ mkdir -p "$OUT_DIR" "$PACKAGE_DIR"
 
 git archive --format=tar HEAD \
   README.md \
+  AGENTS.md \
+  CONTRIBUTING.md \
   .gitignore \
   .gitattributes \
   backend \
   mobile \
+  docs/agents \
   design/easystudy-brand-tokens.json \
   design/easystudy-figma-import-preview.png \
   scripts/verify-demo.sh \
@@ -56,6 +59,7 @@ git archive --format=tar HEAD \
   echo "Included:"
   echo "- backend FastAPI source and backend tests"
   echo "- mobile Expo / React Native source, assets, native verifier module, and TypeScript config"
+  echo "- agent and contributor notes for classmates using Codex or Hermes"
   echo "- design tokens needed by verify-demo"
   echo "- verification and code-only packaging scripts"
   echo
