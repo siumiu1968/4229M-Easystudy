@@ -8,8 +8,15 @@ Dockerfile status:
 
 Local build status on the Codex Mac:
 
-- Docker CLI is installed.
-- The Docker daemon was not running during the package check, so `docker build -t easystudy-backend:final ./backend` could not connect to the Docker API socket.
-- Start Docker Desktop, then rerun the build command before upload if a screenshot of a successful container build is required.
+- Docker CLI and Docker Desktop were available.
+- `docker build -t easystudy-backend:final ./backend` completed successfully.
+- A container was started from the image and `GET /api/health` returned `status: ok`.
 
-This package therefore claims Dockerfile readiness, not a live deployed container.
+Evidence files:
+
+- `evidence/docker-build.txt`
+- `evidence/docker-run-health.txt`
+- `evidence/docker-health.json`
+- `evidence/docker-build-and-health.png`
+
+This package claims Dockerfile readiness and local container health proof, not cloud deployment.

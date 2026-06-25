@@ -23,6 +23,7 @@ DESIGN = ROOT / "design"
 MOBILE_ASSETS = ROOT / "mobile" / "assets"
 SUBMISSION_PACKAGES = ROOT / "submission-packages"
 BACKEND_DATA = ROOT / "backend" / "data" / "easystudy_state.json"
+FINAL_EVIDENCE = ROOT / "docs" / "final-evidence"
 
 COURSE_4229 = FINAL_SUBMISSION / "ITP4229M"
 COURSE_4231 = FINAL_SUBMISSION / "ITP4231"
@@ -618,6 +619,11 @@ def build_4231(dest: Path) -> None:
     evidence.mkdir(parents=True, exist_ok=True)
     for filename in ["01-verify-script.png", "01-verify-script.txt", "02-backend-health.png", "02-backend-health.txt"]:
         copy_if_exists(SCREENSHOTS / filename, evidence / filename)
+    for filename in ["docker-build.txt", "docker-run-health.txt", "docker-health.json", "docker-build-and-health.png"]:
+        copy_if_exists(FINAL_EVIDENCE / filename, evidence / filename)
+    video = FINAL_EVIDENCE / "EasyStudy_Final_Demo_Backup.mp4"
+    if video.exists():
+        copy_if_exists(video, dest / "demo-video" / video.name)
     build_database_export(dest)
     build_4231_contribution_report(dest / "EasyStudy_ITP4231_Contribution_Report.docx")
     write(dest / "ITP4231_EA_Checklist.md", """
@@ -679,7 +685,9 @@ Security note:
 - `backend/.env`, Firebase configs, local virtual environments, and cache folders are excluded from the Docker build context.
 - The Docker image starts an empty local JSON data folder unless a deployment mounts data separately.
 """)
-    write(dest / "DOCKER_BUILD_STATUS.md", """
+    docker_verified = (FINAL_EVIDENCE / "docker-run-health.txt").exists()
+    if docker_verified:
+        docker_status = """
 # Docker Build Status
 
 Dockerfile status:
@@ -689,13 +697,48 @@ Dockerfile status:
 
 Local build status on the Codex Mac:
 
-- Docker CLI is installed.
-- The Docker daemon was not running during the package check, so `docker build -t easystudy-backend:final ./backend` could not connect to the Docker API socket.
-- Start Docker Desktop, then rerun the build command before upload if a screenshot of a successful container build is required.
+- Docker CLI and Docker Desktop were available.
+- `docker build -t easystudy-backend:final ./backend` completed successfully.
+- A container was started from the image and `GET /api/health` returned `status: ok`.
+
+Evidence files:
+
+- `evidence/docker-build.txt`
+- `evidence/docker-run-health.txt`
+- `evidence/docker-health.json`
+- `evidence/docker-build-and-health.png`
+
+This package claims Dockerfile readiness and local container health proof, not cloud deployment.
+"""
+    else:
+        docker_status = """
+# Docker Build Status
+
+Dockerfile status:
+
+- `backend/Dockerfile` is included for the ITP4231 containerization requirement.
+- `backend/.dockerignore` excludes local env files, virtual environments, pytest cache, and temporary data.
+
+Local build status on the Codex Mac:
+
+- Docker evidence was not found in `docs/final-evidence/` when this package was generated.
+- Start Docker Desktop, then rerun `docker build -t easystudy-backend:final ./backend` before upload if a screenshot of a successful container build is required.
 
 This package therefore claims Dockerfile readiness, not a live deployed container.
-""")
-    write(dest / "DEMO_VIDEO_BACKUP_NOTE.md", """
+"""
+    write(dest / "DOCKER_BUILD_STATUS.md", docker_status)
+    if video.exists():
+        video_note = f"""
+# Demo Video Backup
+
+Included file:
+
+- `demo-video/{video.name}`
+
+The included MP4 is a short visual backup compiled from the current final screenshots and evidence. Live demo is still preferred during presentation.
+"""
+    else:
+        video_note = """
 # Demo Video Backup Note
 
 ITP4231 asks for a demo video up to 5 minutes. This folder prepares the evidence and script, but the final MP4/MOV should be recorded from the current app before Moodle upload.
@@ -708,7 +751,8 @@ Recommended video route:
 4. Register a seat, release it, accept queue, and complete handover.
 5. Show backend `/api/health` and verification command evidence.
 6. Show Focus tools briefly.
-""")
+"""
+    write(dest / "DEMO_VIDEO_BACKUP_NOTE.md", video_note)
 
 
 def build_4213(dest: Path) -> None:
@@ -734,6 +778,9 @@ def build_4213(dest: Path) -> None:
         copy_if_exists(MOBILE_ASSETS / filename, app_icons / filename)
     for filename in ["easystudy-figma-import.svg", "easystudy-brand-tokens.json", "easystudy-design-brief.md", "easystudy-figma-import-preview.png"]:
         copy_if_exists(DESIGN / filename, source / filename)
+    video = FINAL_EVIDENCE / "EasyStudy_Final_Demo_Backup.mp4"
+    if video.exists():
+        copy_if_exists(video, dest / "prototype-video" / video.name)
     write(source / "Figma_Source_README.md", """
 # Figma Source Note
 
@@ -763,7 +810,18 @@ Mapped against the EA Project MAD PDF:
 - Exported JPG/PNG and design source package: included.
 - Optional <=5 minute voice-over video: record separately if Moodle requires an upload file.
 """)
-    write(dest / "PROTOTYPE_DEMO_VIDEO_NOTE.md", """
+    if video.exists():
+        prototype_note = f"""
+# Prototype Demo Video
+
+Included file:
+
+- `prototype-video/{video.name}`
+
+The MP4 is a short final prototype backup video created from the current UI screenshots and evidence. If Moodle asks for a spoken voice-over version, record narration over this route before upload.
+"""
+    else:
+        prototype_note = """
 # Prototype Demo Video Note
 
 The ITP4213 Moodle instruction asks for a prototype demonstration video. This package prepares the UI/UX source and exported visuals. Before submission, record a short MP4/MOV showing:
@@ -775,7 +833,8 @@ The ITP4213 Moodle instruction asks for a prototype demonstration video. This pa
 5. Focus timer and study-sound selector.
 
 Keep the video below 5 minutes if following the ITP4231 video limit as a shared group backup.
-""")
+"""
+    write(dest / "PROTOTYPE_DEMO_VIDEO_NOTE.md", prototype_note)
 
 
 def build_root_readme(code_zip: Path | None) -> None:

@@ -1,0 +1,7 @@
+
+$ docker ps --filter id=f3fa638dff640835c9dd7b1a9b11abdc5afa661f024c2c2e291b3b7050ff4278
+CONTAINER ID   IMAGE                     COMMAND                  CREATED        STATUS        PORTS                                         NAMES
+f3fa638dff64   easystudy-backend:final   "sh -c 'uvicorn main…"   1 second ago   Up 1 second   0.0.0.0:8016->8016/tcp, [::]:8016->8016/tcp   silly_mahavira
+
+$ curl http://127.0.0.1:8016/api/health
+{"status":"ok","service":"EasyStudy API","storage":"local_json","rooms":36}

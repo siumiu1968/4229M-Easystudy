@@ -1,12 +1,8 @@
 
-# Prototype Demo Video Note
+# Prototype Demo Video
 
-The ITP4213 Moodle instruction asks for a prototype demonstration video. This package prepares the UI/UX source and exported visuals. Before submission, record a short MP4/MOV showing:
+Included file:
 
-1. Login screen and language/settings.
-2. Home/search/nearest sorting.
-3. Study-room detail and release queue.
-4. Handover completion and profile record.
-5. Focus timer and study-sound selector.
+- `prototype-video/EasyStudy_Final_Demo_Backup.mp4`
 
-Keep the video below 5 minutes if following the ITP4231 video limit as a shared group backup.
+The MP4 is a short final prototype backup video created from the current UI screenshots and evidence. If Moodle asks for a spoken voice-over version, record narration over this route before upload.
