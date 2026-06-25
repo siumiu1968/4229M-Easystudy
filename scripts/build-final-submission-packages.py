@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import sys
 import zipfile
 from datetime import datetime, timezone
@@ -28,6 +29,7 @@ DELIVERABLES = ROOT / "deliverables"
 FINAL_SUBMISSION = DELIVERABLES / "final-submission"
 SCREENSHOTS = ROOT / "docs" / "screenshots"
 DESIGN = ROOT / "design"
+FIGMA_HANDOFF = DESIGN / "figma"
 MOBILE_ASSETS = ROOT / "mobile" / "assets"
 SUBMISSION_PACKAGES = ROOT / "submission-packages"
 BACKEND_DATA = ROOT / "backend" / "data" / "easystudy_state.json"
@@ -132,6 +134,27 @@ def zip_dir(source: Path, target: Path) -> None:
             if path == target:
                 continue
             zf.write(path, path.relative_to(source.parent))
+
+
+def convert_docx_to_pdf(path: Path) -> None:
+    """Convert a generated Word document to PDF when LibreOffice is available."""
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if not soffice or not path.exists():
+        return
+    subprocess.run(
+        [
+            soffice,
+            "--headless",
+            "--convert-to",
+            "pdf",
+            "--outdir",
+            str(path.parent),
+            str(path),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
 
 
 def rgb(hex_value: str) -> tuple[int, int, int]:
@@ -633,7 +656,9 @@ def build_4231(dest: Path) -> None:
     if video.exists():
         copy_if_exists(video, dest / "demo-video" / video.name)
     build_database_export(dest)
-    build_4231_contribution_report(dest / "EasyStudy_ITP4231_Contribution_Report.docx")
+    contribution_docx = dest / "EasyStudy_ITP4231_Contribution_Report.docx"
+    build_4231_contribution_report(contribution_docx)
+    convert_docx_to_pdf(contribution_docx)
     write(dest / "ITP4231_EA_Checklist.md", """
 # ITP4231 EA Checklist
 
@@ -786,6 +811,8 @@ def build_4213(dest: Path) -> None:
         copy_if_exists(MOBILE_ASSETS / filename, app_icons / filename)
     for filename in ["easystudy-figma-import.svg", "easystudy-brand-tokens.json", "easystudy-design-brief.md", "easystudy-figma-import-preview.png"]:
         copy_if_exists(DESIGN / filename, source / filename)
+    for filename in ["README.md", "easystudy-final-ui-handoff-preview.png"]:
+        copy_if_exists(FIGMA_HANDOFF / filename, source / "figma-handoff" / filename)
     video = FINAL_EVIDENCE / "EasyStudy_Final_Demo_Backup.mp4"
     if video.exists():
         copy_if_exists(video, dest / "prototype-video" / video.name)
@@ -794,12 +821,19 @@ def build_4213(dest: Path) -> None:
 
 This package includes `easystudy-figma-import.svg`, which can be imported into Figma as an editable vector reference board, plus brand tokens and app screenshots.
 
+An editable Figma web file has also been created:
+
+- EasyStudy Final UI Handoff: https://www.figma.com/design/Uxi4bnMJPzViN1WEnyFpZm
+- Local preview: `figma-handoff/easystudy-final-ui-handoff-preview.png`
+
 If the teacher strictly requires a native `.fig` export, open the SVG and screenshots in Figma, save the file, then export the Figma file from the Figma UI. The current repository package keeps the source in open SVG/JSON format so it can be versioned safely.
 """)
     make_screen_contact_sheet(exports / "screen_mockups_contact_sheet.png")
     make_icon_sheet(exports / "in_app_icons_sheet.png")
     make_promotion_board(exports / "app_store_promotion_board.png")
-    build_4213_design_progress(dest / "EasyStudy_ITP4213_Design_Progress.docx", exports)
+    design_progress_docx = dest / "EasyStudy_ITP4213_Design_Progress.docx"
+    build_4213_design_progress(design_progress_docx, exports)
+    convert_docx_to_pdf(design_progress_docx)
     write(dest / "ITP4213_EA_Checklist.md", """
 # ITP4213 EA UI/UX Checklist
 
