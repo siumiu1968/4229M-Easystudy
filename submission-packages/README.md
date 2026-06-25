@@ -4,9 +4,9 @@ This folder stores GitHub-tracked submission zip packages for download and hando
 
 Current code-only package:
 
-- `EasyStudy_Group1_CodeOnly_20260625_151510_ac88bd5.zip`
+- `EasyStudy_Group1_CodeOnly_20260625_162842_8c2793b.zip`
 
-The zip was generated from source commit `ac88bd5` using `./scripts/package-code-only.sh`.
+The zip was generated from source commit `8c2793b` using `./scripts/package-code-only.sh`.
 The package script runs `./scripts/verify-demo.sh` before creating the zip and validates that no PowerPoint, Word, PDF, local env, Firebase config, dependency, build, or Expo cache files are included.
 
 Only the current package should be tracked for final submission. Regenerate this
