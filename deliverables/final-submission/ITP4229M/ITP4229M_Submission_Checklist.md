@@ -1,0 +1,18 @@
+
+# ITP4229M Final Submission Checklist
+
+Generated: 2026-06-25T07:12:00+00:00
+
+- [x] Final Report
+- [x] User Guide
+- [x] Installation Guide
+- [x] PowerPoint
+- [x] Chinese presentation script
+- [x] Source code-only ZIP
+- [x] Database export/note and schema-only SQL
+- [x] Four peer review forms
+
+Notes:
+
+- Firebase Google Sign-In and Android local AI are documented as native proof boundaries unless full token/runtime proof is captured.
+- The source ZIP is code-only and intentionally excludes Word/PPT/PDF/docs/screenshots/env/Firebase config/dependencies.

@@ -75,8 +75,29 @@ FEATURES = [
     ("Android local AI verifier", "Boundary proof", "Native module is callable; emulator returns AICore unsupported and app falls back safely."),
 ]
 
+COURSE_INTEGRATION = [
+    (
+        "ITP4213 - User Experience and User Interface Design",
+        "Figma path tools, App Store / Google Play UI recreation, Weather prototype, sign-in experience, app icon guideline, and larger-screen UI.",
+        "Login UI, modern logo/icon, four-tab navigation, Settings language switch, Figma/Stitch UI exploration, and English screenshots.",
+    ),
+    (
+        "ITP4231 - Mobile Cloud Computing",
+        "Django REST, FastAPI, Express, CRUD APIs, JSON, MySQL, MongoDB Atlas, third-party API integration, Docker, and client API calls.",
+        "FastAPI backend, /api/health, room/search/report/handover APIs, local JSON demo database, 10.0.2.2 emulator routing, and future Firestore path.",
+    ),
+    (
+        "ITP4229M - Mobile Application Development Project with AI",
+        "Design Thinking, SDLC, requirements, Gantt, Git, DFD, Android UI, AI, Firebase, testing, and final packaging.",
+        "ERD/DFD, plan comparison, code ZIP, Firebase/AI boundaries, test evidence, guides, PPT, and script.",
+    ),
+]
+
 REFERENCES = [
     "Hong Kong Public Libraries. Notes on Application for Students' Study Room Admission Card. https://www.hkpl.gov.hk/",
+    "VTC Moodle AY2526. ITP4229M Mobile Application Development Project with AI course materials. https://moodle2526.vtc.edu.hk/course/view.php?id=12123",
+    "VTC Moodle AY2526. ITP4231 Mobile Cloud Computing course materials. https://moodle2526.vtc.edu.hk/course/view.php?id=17609",
+    "VTC Moodle AY2526. ITP4213 User Experience and User Interface Design course materials. https://moodle2526.vtc.edu.hk/course/view.php?id=16303",
     "Firebase Documentation. Authenticate with Google on Android. https://firebase.google.com/docs/auth/android/google-signin",
     "Expo Documentation. Development builds. https://docs.expo.dev/develop/development-builds/introduction/",
     "Expo Documentation. Audio. https://docs.expo.dev/versions/latest/sdk/audio/",
@@ -326,6 +347,9 @@ def build_final_report() -> None:
     p(doc, "During exam seasons, students often waste time travelling to a study room without knowing whether a usable seat is available. When an existing user plans to leave, there is no fair app-based handover channel, so other students depend on luck or informal communication.")
     p(doc, "EasyStudy addresses this by combining study-room discovery, active seat registration, release/queue/handover workflow, profile records, and notifications. The final prototype also includes a local Focus page with a Pomodoro timer and foreground study-sound playback to support the actual study session after a student finds a seat.")
     p(doc, "This document follows the final report requirements: functional requirements, problem analysis, detailed design, test plan/results, critical evaluation, plan comparison, references, and appendices. User Guide and Installation Guide are separate deliverables.")
+    doc.add_heading("2.1 Integration of the Three Modules", level=2)
+    p(doc, "Because EasyStudy is submitted across ITP4229M, ITP4231, and ITP4213, the final version intentionally maps the taught material from each module into the product, documentation, and evidence package. Moodle lab/workshop pages and downloaded worksheets were reviewed before this update.")
+    table(doc, ["Module", "Relevant taught content reviewed", "How it is applied in EasyStudy"], COURSE_INTEGRATION, [1.45, 2.2, 2.8])
     doc.add_heading("3. Functional Requirements", level=1)
     doc.add_heading("3.1 Functional Scope", level=2)
     table(doc, ["Function", "Final Status", "Evidence / Boundary"], FEATURES, [2.05, 1.2, 3.15])
@@ -425,6 +449,12 @@ def build_final_report() -> None:
     p(doc, "The final UI uses a cleaner light-mode palette, Settings-based language switching, recognizable tab navigation, and an EasyStudy brand mark. The bottom navigation was simplified from six items to four primary tabs because the earlier version looked crowded on mobile. Study-room detail is now reached from Home cards, and Settings remains as a header icon.")
     screenshot_row(doc, [(SCREENSHOTS / "01-home-current.png", "Figure 10. Home/Search"), (SCREENSHOTS / "02-student-verification.png", "Figure 11. Student verification"), (SCREENSHOTS / "08-settings-language.png", "Figure 12. Settings")])
     screenshot_row(doc, [(SCREENSHOTS / "05-release-queue.png", "Figure 13. Release queue"), (SCREENSHOTS / "07-profile-result.png", "Figure 14. Profile result"), (SCREENSHOTS / "09-focus-tools.png", "Figure 15. Focus tools")])
+    doc.add_heading("5.4 Course Learning Applied to Design Decisions", level=2)
+    bullets(doc, [
+        "ITP4213 influenced the visible UI decisions: login page hierarchy, app icon/logo polish, light-mode readability, simplified mobile navigation, Settings placement, and the final English screenshot set used for reporting.",
+        "ITP4231 influenced the backend and installation design: API-first separation, FastAPI endpoints, health check evidence, JSON demo storage, emulator network routing, and the future path from local state to Firebase/Firestore or another cloud database.",
+        "ITP4229M influenced the project evidence: requirement scope, ERD/DFD problem analysis, project schedule comparison, GitHub/version-control packaging, Firebase and AI proof boundaries, and the final testing/evidence checklist.",
+    ])
     doc.add_heading("6. Test Plan and Test Results", level=1)
     table(
         doc,
@@ -435,6 +465,7 @@ def build_final_report() -> None:
             ("Design token", "JSON parse check in verify script", "design tokens JSON ok."),
             ("Backend health", "GET /api/health", "status ok, service EasyStudy API."),
             ("Manual app demo", "Emulator smoke test", "Firebase sign-in screen, search, location sorting permission flow, queue, handover, profile, settings, Focus tools."),
+            ("Course integration review", "Moodle lab/workshop worksheets and course sections", "ITP4213 UI/UX, ITP4231 cloud/API, and ITP4229M project/AI/testing content are mapped into this report and the presentation."),
             ("Navigation design", "Emulator visual check", "Bottom bar shows four primary tabs: Home, Release, Focus, and Me."),
             ("Native Google", "Android native build screenshot", "Google Play Services account setup reachable; no full token exchange claim."),
             ("Android local verifier", "Feature-flagged native build log", "AICore unsupported on emulator; fallback did not block workflow."),
@@ -453,6 +484,7 @@ def build_final_report() -> None:
         "AICore/Gemma-style verification depends on a supported Android runtime; the emulator returned a documented unsupported result.",
         "DFD/ERD images had to be redrawn/exported through Visual Paradigm-style diagrams so the report matches coursework expectations.",
         "The project originally focused on availability only; the final scope expanded to queue/handover, verification, settings, Focus tools, and nearest-first sorting.",
+        "The project had to satisfy three module expectations at the same time: ITP4213 visual/UI evidence, ITP4231 cloud/API/backend evidence, and ITP4229M final product/report/testing/AI evidence.",
         "The first bottom navigation design had too many items and looked crowded, so it was reduced to four primary tabs for mobile readability.",
         "The public-library data source is catalogue/demo based; no official live seat sensor or booking API is integrated.",
     ])
@@ -475,6 +507,7 @@ def build_final_report() -> None:
             ("Location assistance", "Not included.", "Added foreground-only nearest-first study-room sorting with a permission fallback."),
             ("Study support", "Seat workflow only.", "Added Focus tab with 25/5 Pomodoro and local foreground study-sound playback."),
             ("Submission evidence", "Previous report and presentation.", "Final report, user guide, installation guide, PPT, script, QA screenshots, and code-only package."),
+            ("Cross-module learning", "The initial plan focused mainly on the project idea.", "Final deliverables explicitly connect ITP4213 UI/UX, ITP4231 cloud/API implementation, and ITP4229M AI/project management/testing requirements."),
         ],
         [1.25, 2.25, 3.0],
     )
@@ -491,6 +524,12 @@ def build_final_report() -> None:
         "No Log Book is included because the teacher said it is not required.",
         "No formal questionnaire result is included because no final questionnaire dataset was supplied.",
         "The code-only ZIP is generated separately and excludes documents, screenshots, local environment files, Firebase config, dependencies, and build caches.",
+    ])
+    doc.add_heading("Appendix C: Reviewed Course Material Summary", level=2)
+    bullets(doc, [
+        "ITP4213 Moodle content reviewed: Figma tools/resources, CA UI/UX redesign, peer review, EA group project, Figma camera icon lab, App Store / Google Play recreation lab, Weather Clothing prototype lab, Sign-in Experience lab, App Icon Design lab, and lecture files on display, UI/UX, app evolution, and larger-screen design.",
+        "ITP4231 worksheets reviewed: Django REST book API, FastAPI event API, Express pet adoption API, FastAPI + MySQL attendance CRUD, related-table MySQL race ranking/statistics API, Flask + MongoDB Atlas pet health diary, Docker basics, Node.js third-party currency converter API, FastAPI + MongoDB mood diary, HTML client connection, and Android Retrofit client connection.",
+        "ITP4229M Moodle content reviewed: final submission requirements, project/rubric/report/presentation files, Design Thinking, SDLC, requirements definition, planning/Gantt chart, Git/version control, DFD/process modelling examples, Android UI, AI overview/prompt engineering/integration testing, Firebase, and testing sections.",
     ])
     doc.save(FINAL_REPORT)
 
@@ -566,22 +605,27 @@ def build_guides() -> None:
         "Step 3. Install backend requirements from backend/requirements.txt.",
         "Step 4. Run the API with uvicorn backend.main:app --host 127.0.0.1 --port 8016.",
         "Step 5. Confirm GET /api/health returns status ok and service EasyStudy API.",
-        "## 3. Mobile Setup",
+        "## 3. Backend Docker Setup",
+        "Step 1. Build the backend container with docker build -t easystudy-backend ./backend.",
+        "Step 2. Run it with docker run --rm -p 8016:8016 easystudy-backend.",
+        "Step 3. Confirm http://127.0.0.1:8016/api/health returns status ok.",
+        "Step 4. Keep backend/.env and Firebase secrets outside the image; the Dockerfile does not copy local env files.",
+        "## 4. Mobile Setup",
         "Step 1. Run npm install in mobile/ if dependencies are missing.",
         "Step 2. For a quick emulator UI smoke check, run npm run android.",
         "Step 3. The Android emulator reaches the Mac backend through http://10.0.2.2:8016/api.",
         "Step 4. For a native Android launcher icon or Firebase build check, run npm run android:native or rebuild from mobile/android after prebuild.",
-        "## 4. Native Firebase Setup Boundary",
+        "## 5. Native Firebase Setup Boundary",
         "Step 1. Register Android package com.easystudy.app in Firebase.",
         "Step 2. Add the current debug/release SHA-1 and SHA-256 fingerprints.",
         "Step 3. Download a matching google-services.json locally.",
         "Step 4. Run npm run android:native for a development/native build.",
         "Step 5. Only mark Firebase login completed after Firebase Auth returns a token and backend POST /api/auth/firebase succeeds.",
-        "## 5. Android Local Verifier Boundary",
+        "## 6. Android Local Verifier Boundary",
         "Step 1. Set EXPO_PUBLIC_LOCAL_VERIFIER=1 for the native Android build.",
         "Step 2. Test on a supported Android runtime.",
         "Step 3. If AICore is unavailable, record unsupported fallback and do not claim completed Gemma verification.",
-        "## 6. Verification and Packaging",
+        "## 7. Verification and Packaging",
         "Step 1. Run ./scripts/verify-demo.sh.",
         "Step 2. Run python3 scripts/capture-final-evidence.py to refresh evidence images.",
         "Step 3. Run ./scripts/package-code-only.sh only after the working tree is clean.",
@@ -593,12 +637,12 @@ def build_guides() -> None:
 
 
 SCRIPT_PARTS = [
-    ("OU Qixi / 歐啟熙", "Slide 1-4", "大家好，我哋係第一組。今日介紹 Final 版 EasyStudy。EasyStudy 係一個俾學生搵公共圖書館自修室、登記自己而家坐緊嘅位、釋放座位、排隊同完成交接嘅 mobile prototype。今次匯報重點唔係重講初期 report，而係講由初期到 Final 我哋加咗咩、證明到咩、同埋邊啲 native 功能仍然係 boundary。"),
-    ("OU Qixi / 歐啟熙", "Slide 5-8", "Final 版嘅核心功能包括 study room search、favourite、最近排序、student verification、seat registration、release queue、handover record、notifications、settings language switch，同新加入嘅 Focus tools。Focus tools 入面有 25/5 Pomodoro timer，同 Silent、Library ambience、Rain focus 三個 study-sound option；Library ambience 同 Rain focus 會播放本機短循環音訊。呢部分係本機狀態，唔影響 backend，所以 demo 風險低。"),
+    ("OU Qixi / 歐啟熙", "Slide 1-5", "大家好，我哋係第一組。今日介紹 Final 版 EasyStudy。EasyStudy 係一個俾學生搵公共圖書館自修室、登記自己而家坐緊嘅位、釋放座位、排隊同完成交接嘅 mobile prototype。因為呢個 project 同時對應 ITP4229M、ITP4231 同 ITP4213，所以今次我哋唔只講 app 功能，亦會講點樣將 UI/UX、mobile cloud/backend、同 AI project management 嘅課程內容用返喺系統入面。"),
+    ("OU Qixi / 歐啟熙", "Slide 6-8", "Final 版嘅核心功能包括 study room search、favourite、最近排序、student verification、seat registration、release queue、handover record、notifications、settings language switch，同新加入嘅 Focus tools。Focus tools 入面有 25/5 Pomodoro timer，同 Silent、Library ambience、Rain focus 三個 study-sound option；Library ambience 同 Rain focus 會播放本機短循環音訊。呢部分係本機狀態，唔影響 backend，所以 demo 風險低。"),
     ("LAU Wai Shing / 劉煒承", "Slide 9-10 + Demo", "而家我哋會做 live demo。正式登入入口係 Firebase email/password，同下面嘅 Google account option；如果現場 native Google account setup 卡住，我哋會清楚標明 Firebase native proof 未完成，而唔會當成已經登入成功。Demo 會展示 study-room search、定位排序、release queue、accept handover、profile record、Settings 語言切換同 Focus tools。"),
-    ("CHAN Chun Hei / 陳俊熹", "Slide 11-14", "系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 local JSON，未來可以換成 Firestore。ERD 將 User、Room、Seat、Seat Session、Release、Queue Entry、Handover、Notification、Availability Report 同 Verification Result 分開。DFD 就由 context、Level 0 到 Level 1 展示 authentication、search、seat registration、release queue、handover 同 availability report。UI 設計方面，底部導航由六個入口簡化到四個主要入口，Settings 放返喺 header，減少手機畫面混亂。"),
-    ("AU Chun Ngai / 歐駿毅", "Slide 15-16", "Firebase 同 local AI 要講清楚 boundary。Firebase Google Sign-In 目前 native Android app 可以開到 Google Play Services account setup，但未完成真 Google account token exchange，所以唔寫 completed。Android local verifier 方面，native module 係 callable，但 emulator 回傳 AICore unsupported，所以只能寫 rollback-safe fallback，唔可以寫 Gemma 已完成接入。Qwen 同 Hugging Face 只列 future model evaluation。"),
-    ("AU Chun Ngai / 歐駿毅", "Slide 17-18", "測試方面，我哋用 verify-demo.sh 跑 backend flow tests、mobile TypeScript check、design token check；另外補咗 /api/health evidence。Critical evaluation 主要係 native dependency、official data source、physical seat enforcement 同 identity proof limitation。總結嚟講，EasyStudy Final 版已經可以展示完整 core product workflow，但 native Firebase 同 supported-device AI proof 會誠實寫成下一步。多謝大家，歡迎提問。"),
+    ("CHAN Chun Hei / 陳俊熹", "Slide 11-14", "系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 local JSON，未來可以換成 Firestore。ITP4231 嘅 FastAPI、CRUD API、JSON response、Android client 連 backend 同 cloud database 概念，對應到我哋嘅 backend API、health check、emulator 連 10.0.2.2 同 future Firestore boundary。ERD 同 DFD 就對應 ITP4229M 嘅 problem analysis 要求。"),
+    ("AU Chun Ngai / 歐駿毅", "Slide 15-17", "工具同 boundary 要講清楚。ITP4213 嘅 Figma、sign-in experience、App Icon Design 同 larger-screen design，反映喺我哋嘅 login UI、logo/icon、四個 bottom tabs、Settings 語言切換同英文 screenshot。Firebase Google Sign-In 目前 native Android app 可以開到 Google Play Services account setup，但未完成真 Google account token exchange，所以唔寫 completed。Android local verifier 方面，native module 係 callable，但 emulator 回傳 AICore unsupported，所以只能寫 rollback-safe fallback。"),
+    ("AU Chun Ngai / 歐駿毅", "Slide 18-19", "測試方面，我哋用 verify-demo.sh 跑 backend flow tests、mobile TypeScript check、design token check；另外補咗 /api/health evidence。Critical evaluation 主要係 native dependency、official data source、physical seat enforcement、identity proof limitation，同三科要求同時整合嘅範圍控制。總結嚟講，EasyStudy Final 版已經可以展示完整 core product workflow，但 native Firebase 同 supported-device AI proof 會誠實寫成下一步。多謝大家，歡迎提問。"),
 ]
 
 
@@ -695,6 +739,8 @@ def build_markdown_summary() -> None:
         "10. Appendices",
         "",
         "Boundary wording: Firebase Auth email/password and Google are the formal sign-in routes, but Google remains native account-flow boundary until token exchange is completed; Android local AI verifier is callable but AICore unsupported on emulator.",
+        "",
+        "Course integration added: ITP4213 UI/UX design content, ITP4231 mobile cloud/API worksheets, and ITP4229M project/AI/testing materials are mapped into the final report, guides, PPT, and script.",
     ]
     FINAL_REPORT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
 

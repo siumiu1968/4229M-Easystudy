@@ -95,6 +95,17 @@ const slides = [
     notes: "OU Qixi：Final 要講清楚 completed 同 boundary。正式登入入口已改返 Firebase email/password 同 Google Sign-In。Firebase 同 Android local AI 就只寫已證明到嘅部分，唔會將未完成 token exchange 講成 completed。",
   },
   {
+    kicker: "COURSE INTEGRATION",
+    title: "EasyStudy applies the taught content from all three modules.",
+    kind: "statusCards",
+    cards: [
+      ["ITP4213", "UI/UX Design", "Figma path tools, sign-in experience, App Icon Design, prototype thinking, and larger-screen awareness inform the final UI."],
+      ["ITP4231", "Mobile Cloud Computing", "FastAPI/Express CRUD APIs, JSON, MySQL/MongoDB, Docker, and Android client-to-backend labs inform the backend and install guide."],
+      ["ITP4229M", "Project with AI", "Design Thinking, SDLC, requirements, Gantt, Git, DFD, Firebase, AI, testing, and final packaging shape the final evidence."],
+    ],
+    notes: "OU Qixi：因為呢個 project 同時對應三科，所以我哋有專門整理課程內容點樣落到 EasyStudy。4213 對應 UI/UX、Figma、登入體驗同 app icon；4231 對應 cloud API、FastAPI、database、Docker 同 Android client；4229M 對應 project planning、DFD、Git、Firebase、AI 同 testing。",
+  },
+  {
     kicker: "FINAL FEATURE OVERVIEW",
     title: "Core app functions are ready for a classroom demo.",
     kind: "featureGrid",
@@ -356,7 +367,7 @@ async function buildSlide(presentation, item, index) {
       addShape(slide, "roundRect", x, y, 488, 136, boundary ? PALE_GOLD : WHITE, boundary ? GOLD : LINE);
       addText(slide, card[0], x + 24, y + 20, 120, 24, { fontSize: 14, bold: true, color: boundary ? "#9A5B00" : TEAL });
       addText(slide, card[1], x + 24, y + 52, 430, 28, { fontSize: 22, bold: true, color: BLUE });
-      addText(slide, card[2], x + 24, y + 88, 420, 36, { fontSize: 14.5, color: TEXT });
+      addText(slide, card[2], x + 24, y + 84, 420, 46, { fontSize: 13.5, color: TEXT });
     });
   } else if (item.kind === "featureGrid") {
     item.cards.forEach((card, idx) => {
@@ -467,6 +478,7 @@ async function main() {
     "EasyStudy final presentation source notes",
     "",
     "Sources: current repo screenshots under docs/screenshots, Visual Paradigm exports under docs/visual-paradigm/exports, and app-owned EasyStudy logo under mobile/assets.",
+    "Course material reviewed: VTC Moodle pages and downloaded worksheets for ITP4213, ITP4231, and ITP4229M.",
     "Boundary claim: Firebase Google Sign-In is native flow reachable only; no completed backend token exchange proof.",
     "Boundary claim: Android local verifier is callable but emulator AICore runtime is unsupported.",
   ].join("\n");

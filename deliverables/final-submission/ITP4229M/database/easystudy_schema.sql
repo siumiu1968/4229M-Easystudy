@@ -1,0 +1,102 @@
+
+-- EasyStudy schema-only export for coursework review.
+-- Current final demo persistence is JSON via FastAPI, not a deployed SQL database.
+
+CREATE TABLE users (
+  user_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  role TEXT,
+  trust_score INTEGER,
+  created_at TEXT
+);
+
+CREATE TABLE auth_identity (
+  auth_id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES users(user_id),
+  provider TEXT,
+  provider_uid TEXT,
+  last_login_at TEXT
+);
+
+CREATE TABLE room (
+  room_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  location TEXT,
+  capacity INTEGER,
+  opening_hours TEXT
+);
+
+CREATE TABLE seat (
+  seat_id TEXT PRIMARY KEY,
+  room_id TEXT REFERENCES room(room_id),
+  seat_label TEXT,
+  zone TEXT,
+  status TEXT
+);
+
+CREATE TABLE seat_session (
+  session_id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES users(user_id),
+  seat_id TEXT REFERENCES seat(seat_id),
+  start_time TEXT,
+  end_time TEXT,
+  status TEXT
+);
+
+CREATE TABLE release (
+  release_id TEXT PRIMARY KEY,
+  session_id TEXT REFERENCES seat_session(session_id),
+  owner_user_id TEXT REFERENCES users(user_id),
+  status TEXT,
+  released_at TEXT,
+  expires_at TEXT
+);
+
+CREATE TABLE queue_entry (
+  queue_id TEXT PRIMARY KEY,
+  release_id TEXT REFERENCES release(release_id),
+  user_id TEXT REFERENCES users(user_id),
+  position INTEGER,
+  status TEXT,
+  joined_at TEXT
+);
+
+CREATE TABLE handover (
+  handover_id TEXT PRIMARY KEY,
+  release_id TEXT REFERENCES release(release_id),
+  queue_id TEXT REFERENCES queue_entry(queue_id),
+  owner_user_id TEXT REFERENCES users(user_id),
+  receiver_user_id TEXT REFERENCES users(user_id),
+  confirmed_at TEXT,
+  result TEXT
+);
+
+CREATE TABLE verification_result (
+  verification_id TEXT PRIMARY KEY,
+  session_id TEXT REFERENCES seat_session(session_id),
+  handover_id TEXT REFERENCES handover(handover_id),
+  engine TEXT,
+  status TEXT,
+  confidence REAL,
+  reason TEXT,
+  created_at TEXT
+);
+
+CREATE TABLE notification (
+  notification_id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES users(user_id),
+  type TEXT,
+  message TEXT,
+  read_status TEXT,
+  created_at TEXT
+);
+
+CREATE TABLE availability_report (
+  report_id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES users(user_id),
+  room_id TEXT REFERENCES room(room_id),
+  occupancy_level TEXT,
+  reported_at TEXT,
+  note TEXT
+);

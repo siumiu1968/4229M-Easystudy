@@ -25,6 +25,27 @@ Updated: 2026-06-18
   evidence shows the current English UI, nearest sort control, and four-tab
   bottom navigation.
 
+## Course Learning Integration
+
+- ITP4213 (User Experience and User Interface Design): Moodle lab content on
+  Figma path tools, App Store / Google Play recreation, Weather prototype,
+  Sign-in Experience, App Icon Design, and larger-screen UI was mapped to the
+  final login screen, logo/icon direction, simplified four-tab navigation,
+  Settings language switch, light-mode polish, and final English screenshot
+  evidence.
+- ITP4231 (Mobile Cloud Computing): worksheet content on Django REST, FastAPI,
+  Express, CRUD APIs, JSON responses, MySQL, MongoDB Atlas, third-party API
+  integration, Docker, and HTML/Android client-to-backend calls was mapped to
+  the FastAPI backend, `/api/health`, local JSON demo database, emulator
+  routing through `10.0.2.2`, API test evidence, and future Firestore/cloud
+  deployment boundary.
+- ITP4229M (Mobile Application Development Project with AI): course sections on
+  Design Thinking, SDLC, requirements, Gantt planning, Git, DFD, Android UI,
+  AI, Firebase, Testing, and final submission packaging were mapped to the
+  ERD/DFD set, initial-vs-final plan comparison, GitHub/code-only ZIP workflow,
+  Firebase Auth boundary, Android local verifier/AICore fallback, final test
+  evidence, User Guide, Installation Guide, PPT, and script.
+
 ## Verified
 
 - `./scripts/verify-demo.sh` passed:
