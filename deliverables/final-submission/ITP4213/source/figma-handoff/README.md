@@ -1,6 +1,6 @@
 # EasyStudy Figma Handoff
 
-This folder records the Figma conversion attempt for the current EasyStudy UI.
+This folder records the final Figma handoff for the current EasyStudy UI.
 
 ## Figma File
 
@@ -11,20 +11,32 @@ This folder records the Figma conversion attempt for the current EasyStudy UI.
 
 ## Contents
 
-- Editable mobile UI recreation:
-  - Firebase login
-  - Study-room search
-  - Student verification
-  - Seat release queue
-  - Focus tools
-  - Profile/settings
-- Design token board for colors, typography, buttons, chips, and room cards.
-- Screenshot reference boards exported from the current app.
-- Official EasyStudy logo imported from `mobile/assets/easystudy-logo.svg`.
+- Editable current-app mobile screens:
+  - Firebase login with email/password, create-account action, Google option, and guest mode
+  - Study-room search home with the current `mobile/assets/study-room.png` hero image
+  - Room detail / register seat
+  - Room detail / find open seat and report occupancy
+  - Release queue and handover confirmation
+  - Focus tools with Pomodoro timer and local study sound playback states
+  - Profile with verification, current seat, handover record, report, and appeal channel
+  - Settings with language, appearance, account, and native proof boundary sections
+- Design system foundations:
+  - 9 reusable components: logo lockup, primary button, outline button, input, info strip, room card, bottom nav item, settings option, and timer card
+  - 22 local variables for colour and size tokens
+  - 5 text styles, 8 paint styles, and 1 card-shadow effect style
+- Prototype links:
+  - The 8 main mobile screens are page-level frames with Figma prototype navigation reactions.
+  - They are intentionally page-level frames because Figma `NAVIGATE` actions require destinations to be top-level frames on the same page.
+- Reference boards:
+  - Screenshot/contact-sheet, icon, promotion, Firebase native boundary, and Android AI boundary evidence are reference material only.
+  - Reference evidence should not be treated as the editable main app flow.
+- Official EasyStudy logo and app icon assets are based on `mobile/assets/easystudy-logo.svg`.
 
 ## Local Preview
 
-- `easystudy-final-ui-handoff-preview.png` is a screenshot of the current Figma file.
+- `easystudy-final-ui-handoff-preview.png` is a whole-page screenshot of the current Figma file.
+- Export the whole page or the main handoff area for previews. Exporting only a parent board can miss the page-level prototype frames.
+- `screens/` contains the 8 exported editable-screen PNGs used by the ITP4213 package contact sheet.
 
 ## Exporting a `.fig` File
 

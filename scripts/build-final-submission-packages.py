@@ -30,6 +30,7 @@ FINAL_SUBMISSION = DELIVERABLES / "final-submission"
 SCREENSHOTS = ROOT / "docs" / "screenshots"
 DESIGN = ROOT / "design"
 FIGMA_HANDOFF = DESIGN / "figma"
+FIGMA_SCREENS = FIGMA_HANDOFF / "screens"
 MOBILE_ASSETS = ROOT / "mobile" / "assets"
 SUBMISSION_PACKAGES = ROOT / "submission-packages"
 BACKEND_DATA = ROOT / "backend" / "data" / "easystudy_state.json"
@@ -67,6 +68,17 @@ SCREEN_SET = [
     ("android-local-verifier-aicore-unsupported-fallback.png", "AI fallback"),
     ("android-native-profile-verified.png", "Native profile proof"),
     ("firebase-native-google-signin-proof.png", "Firebase proof UI"),
+]
+
+FIGMA_SCREEN_SET = [
+    ("01-firebase-login.png", "Firebase login"),
+    ("02-search-home.png", "Study-room search home"),
+    ("03-room-detail-register.png", "Room detail: register seat"),
+    ("04-room-detail-find.png", "Room detail: find/report"),
+    ("05-release-queue.png", "Release queue"),
+    ("06-focus-tools.png", "Focus tools"),
+    ("07-profile.png", "Profile"),
+    ("08-settings.png", "Settings"),
 ]
 
 ICON_LABELS = [
@@ -188,7 +200,7 @@ def make_screen_contact_sheet(out: Path) -> None:
     thumb_w, thumb_h = 250, 420
     label_h = 56
     cols = 4
-    rows = 3
+    rows = 2
     margin = 42
     gap = 28
     title_h = 116
@@ -197,13 +209,13 @@ def make_screen_contact_sheet(out: Path) -> None:
     canvas = Image.new("RGB", (width, height), rgb("F7FBFC"))
     draw = ImageDraw.Draw(canvas)
     add_title(draw, (margin, 30), "EasyStudy Final Screen Mockups", 42, BLUE)
-    add_text(draw, (margin, 78), "12 app screens exported from the current prototype and native proof evidence.", 22)
-    for index, (filename, label) in enumerate(SCREEN_SET):
+    add_text(draw, (margin, 78), "8 editable current-app screens exported from the final Figma handoff.", 22)
+    for index, (filename, label) in enumerate(FIGMA_SCREEN_SET):
         row, col = divmod(index, cols)
         x = margin + col * (thumb_w + gap)
         y = margin + title_h + row * (thumb_h + label_h + gap)
         draw_card(draw, (x - 8, y - 8, x + thumb_w + 8, y + thumb_h + label_h), "FFFFFF")
-        path = SCREENSHOTS / filename
+        path = FIGMA_SCREENS / filename
         if path.exists():
             canvas.paste(fit_image(path, (thumb_w, thumb_h)), (x, y))
         else:
@@ -425,7 +437,7 @@ def build_4213_design_progress(path: Path, exports_dir: Path) -> None:
     figure(doc, exports_dir / "in_app_icons_sheet.png", "Figure 1. In-app icon board with at least ten EasyStudy feature icons.")
     doc.add_heading("4. Screen Mockups and Prototype Journey", level=2)
     p(doc, "The prototype journey starts with Firebase sign-in, then study-room search, room detail, student verification, seat release, queue acceptance, handover completion, profile review, settings, and focus tools.")
-    figure(doc, exports_dir / "screen_mockups_contact_sheet.png", "Figure 2. Twelve current EasyStudy screens and native-boundary evidence views.", 6.9)
+    figure(doc, exports_dir / "screen_mockups_contact_sheet.png", "Figure 2. Eight editable EasyStudy screen mockups exported from the final Figma handoff.", 6.9)
     doc.add_heading("5. User Testing and Iteration", level=2)
     bullets(doc, [
         "The bottom navigation was reduced from six items to four after review because the previous version was visually crowded.",
@@ -437,8 +449,10 @@ def build_4213_design_progress(path: Path, exports_dir: Path) -> None:
     figure(doc, exports_dir / "app_store_promotion_board.png", "Figure 3. App Store / Google Play style promotion board.", 6.8)
     doc.add_heading("7. Included Design Sources", level=2)
     bullets(doc, [
+        "Live editable Figma file: https://www.figma.com/design/Uxi4bnMJPzViN1WEnyFpZm",
         "Figma-importable SVG: source/easystudy-figma-import.svg",
         "Design tokens: source/easystudy-brand-tokens.json",
+        "Figma handoff README and preview: source/figma-handoff/",
         "Exported PNG/JPG screens: exports/screens/",
         "App icons and launcher assets: exports/app-icons/",
     ])
@@ -796,8 +810,8 @@ def build_4213(dest: Path) -> None:
     screens.mkdir(parents=True, exist_ok=True)
     app_icons.mkdir(parents=True, exist_ok=True)
     source.mkdir(parents=True, exist_ok=True)
-    for filename, _ in SCREEN_SET:
-        copy_if_exists(SCREENSHOTS / filename, screens / filename)
+    for filename, _ in FIGMA_SCREEN_SET:
+        copy_if_exists(FIGMA_SCREENS / filename, screens / filename)
     for filename in [
         "icon.png",
         "splash-icon.png",
@@ -826,7 +840,17 @@ An editable Figma web file has also been created:
 - EasyStudy Final UI Handoff: https://www.figma.com/design/Uxi4bnMJPzViN1WEnyFpZm
 - Local preview: `figma-handoff/easystudy-final-ui-handoff-preview.png`
 
-If the teacher strictly requires a native `.fig` export, open the SVG and screenshots in Figma, save the file, then export the Figma file from the Figma UI. The current repository package keeps the source in open SVG/JSON format so it can be versioned safely.
+Current live Figma contents:
+
+- 8 editable current-app mobile screens aligned with the React Native app: Firebase login, search home, room detail registration, room detail queue/report, release queue, Focus tools, Profile, and Settings.
+- 9 reusable components, 22 local variables, 5 text styles, 8 paint styles, and 1 card-shadow effect style.
+- Figma prototype navigation reactions on the main screen frames.
+- `exports/screens/` contains Figma-exported mockup PNGs from these editable screens, so the ITP4213 screen mockups do not mix in older runtime screenshots.
+- Reference evidence boards for screenshots, icons, promotion, Firebase native boundary, and Android local AI boundary. These are references, not completed-proof claims.
+
+The main mobile screens are intentionally page-level frames because Figma `NAVIGATE` actions require top-level destination frames on the same page. The folder `figma-handoff/` keeps the live-file README and whole-page preview.
+
+If the teacher strictly requires a native `.fig` export, open the live Figma file in the Figma desktop/web UI and choose `File -> Save local copy`. The Figma connector cannot export native `.fig` binaries directly, so the repository package keeps the source in open SVG/JSON/PNG form plus the live Figma link.
 """)
     make_screen_contact_sheet(exports / "screen_mockups_contact_sheet.png")
     make_icon_sheet(exports / "in_app_icons_sheet.png")
