@@ -27,26 +27,37 @@
       <stop stop-color="#064E8C"/>
       <stop offset="1" stop-color="#087A8D"/>
     </linearGradient>
+    <symbol id="officialLogo" viewBox="0 0 1024 1024">
+      <defs>
+        <linearGradient id="officialTile" x1="512" y1="104" x2="512" y2="920" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#F9FDFF"/>
+          <stop offset="1" stop-color="#EAF7FB"/>
+        </linearGradient>
+        <linearGradient id="officialMark" x1="260" y1="222" x2="764" y2="802" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#0B57D0"/>
+          <stop offset="1" stop-color="#009E9B"/>
+        </linearGradient>
+      </defs>
+      <rect x="104" y="104" width="816" height="816" rx="212" fill="url(#officialTile)"/>
+      <rect x="104" y="104" width="816" height="816" rx="212" stroke="#D8E6F0" stroke-width="18"/>
+      <path fill="url(#officialMark)" d="M335 222c-41.421 0-75 33.579-75 75v430c0 41.421 33.579 75 75 75s75-33.579 75-75V580h202c37.555 0 68-30.445 68-68s-30.445-68-68-68H410v-86h286c37.555 0 68-30.445 68-68s-30.445-68-68-68H335Zm75 444v136h286c37.555 0 68-30.445 68-68s-30.445-68-68-68H410Z"/>
+      <rect x="474" y="486" width="152" height="50" rx="25" fill="#F8FCFF"/>
+      <rect x="508" y="506" width="122" height="30" rx="15" fill="#69D3D0"/>
+      <circle cx="731" cy="511" r="31" fill="#F8FCFF"/>
+    </symbol>
   </defs>
 
   <rect width="2400" height="1400" fill="url(#pageBg)"/>
 
   <text x="120" y="104" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="56" font-weight="800">EasyStudy Brand + Mobile UI</text>
-  <text x="120" y="146" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="500">Flat, geometric logo direction.</text>
+  <text x="120" y="146" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="500">Official EasyStudy logo and mobile UI direction.</text>
   <text x="120" y="178" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="500">4229M / 4231 / 4213 project handoff.</text>
 
   <rect x="100" y="190" width="660" height="1060" rx="36" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
   <text x="140" y="260" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="800">Logo System</text>
-  <text x="140" y="300" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="20">Modern flat E mark with a seat cue.</text>
+  <text x="140" y="300" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="20">Official app icon from mobile/assets/easystudy-logo.svg.</text>
 
-  <rect x="190" y="355" width="410" height="410" rx="106" fill="url(#logoTile)" stroke="#D8E6F0" stroke-width="9"/>
-  <rect x="270" y="417" width="62" height="230" rx="31" fill="url(#mark)"/>
-  <rect x="312" y="417" width="151" height="57" rx="29" fill="url(#mark)"/>
-  <rect x="312" y="504" width="124" height="55" rx="28" fill="url(#accent)"/>
-  <rect x="312" y="592" width="151" height="55" rx="28" fill="url(#mark)"/>
-  <path d="M350 616C350 598 364 584 382 584H399C417 584 431 598 431 616" stroke="#F8FCFF" stroke-width="16" stroke-linecap="round"/>
-  <path d="M369 535H414" stroke="#F8FCFF" stroke-width="14" stroke-linecap="round" opacity="0.92"/>
-  <circle cx="448" cy="532" r="13" fill="#F8FCFF" opacity="0.94"/>
+  <use href="#officialLogo" x="190" y="355" width="410" height="410"/>
 
   <text x="140" y="850" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="26" font-weight="800">Color Tokens</text>
   <g font-family="Inter, Arial, sans-serif" font-size="17" font-weight="700">
@@ -69,13 +80,7 @@
   <circle cx="1284" cy="260" r="44" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
   <path d="M1289 239C1273 243 1261 258 1261 276C1261 296 1277 312 1297 312C1312 312 1324 303 1330 290C1325 293 1319 295 1313 295C1292 295 1275 278 1275 257C1275 250 1277 244 1281 238C1283 238 1286 239 1289 239Z" fill="#064E8C"/>
 
-  <rect x="1090" y="170" width="120" height="120" rx="32" fill="#FFFFFF" stroke="#D8E6F0" stroke-width="3"/>
-  <rect x="1120" y="197" width="19" height="72" rx="10" fill="url(#markSmall)"/>
-  <rect x="1133" y="197" width="60" height="18" rx="9" fill="url(#markSmall)"/>
-  <rect x="1133" y="225" width="49" height="18" rx="9" fill="#62C6C6"/>
-  <rect x="1133" y="253" width="60" height="18" rx="9" fill="url(#markSmall)"/>
-  <path d="M1147 262C1147 256 1152 251 1158 251H1164C1170 251 1175 256 1175 262" stroke="#F8FCFF" stroke-width="5" stroke-linecap="round"/>
-  <path d="M1152 235H1170" stroke="#F8FCFF" stroke-width="5" stroke-linecap="round"/>
+  <use href="#officialLogo" x="1090" y="170" width="120" height="120"/>
 
   <text x="1003" y="390" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="54" font-weight="800">EasyStudy</text>
   <text x="995" y="438" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="500">香港公共圖書館自修室座位交接</text>
@@ -95,11 +100,7 @@
 
   <rect x="1500" y="130" width="480" height="1040" rx="56" fill="#F8FAFD" stroke="#CBD5E1" stroke-width="3"/>
   <text x="1500" y="1230" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="600">Demo release screen mock</text>
-  <rect x="1540" y="185" width="56" height="56" rx="16" fill="#FFFFFF" stroke="#D8E6F0" stroke-width="2"/>
-  <rect x="1554" y="197" width="9" height="34" rx="5" fill="#0B57D0"/>
-  <rect x="1560" y="197" width="28" height="9" rx="5" fill="#0B57D0"/>
-  <rect x="1560" y="211" width="23" height="9" rx="5" fill="#62C6C6"/>
-  <rect x="1560" y="224" width="28" height="9" rx="5" fill="#0AA38F"/>
+  <use href="#officialLogo" x="1540" y="185" width="56" height="56"/>
   <text x="1610" y="215" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="800">EasyStudy</text>
   <text x="1610" y="247" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">Demo Queue Student</text>
   <rect x="1540" y="285" width="400" height="58" rx="16" fill="#E3F4EE"/>
@@ -122,9 +123,9 @@
   <text x="2070" y="292" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">Import this SVG into Figma</text>
   <text x="2070" y="320" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">while MCP edit quota is full.</text>
   <text x="2070" y="385" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">Repo branch:</text>
-  <text x="2070" y="414" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700">codex/local-verifier-prototype</text>
-  <text x="2070" y="475" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">Logo commit:</text>
-  <text x="2070" y="504" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700">1185b9b</text>
+  <text x="2070" y="414" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700">main</text>
+  <text x="2070" y="475" fill="#526170" font-family="Inter, Arial, sans-serif" font-size="18">Logo source:</text>
+  <text x="2070" y="504" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700">mobile/assets/easystudy-logo.svg</text>
   <text x="2070" y="570" fill="#064E8C" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="800">Group 1 Members</text>
   <text x="2070" y="610" fill="#17202B" font-family="Inter, Arial, sans-serif" font-size="17" font-weight="700">AU Chun Ngai</text>
   <text x="2210" y="610" fill="#526170" font-family="PingFang HK, PingFang TC, Noto Sans CJK TC, Arial Unicode MS, sans-serif" font-size="17">歐駿毅</text>
