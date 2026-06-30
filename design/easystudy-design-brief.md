@@ -28,12 +28,12 @@ separated as native-build checks.
 
 ## Visual Direction
 
-The logo uses a flat geometric `E` mark, following the newer Google-style move
-toward simple shapes, compact gradients, and high recognizability at app-icon
-size. The mark combines:
+The logo uses a flat `open book + route spark` mark, following the newer
+Google-style move toward simple shapes, compact gradients, and high
+recognizability at app-icon size. The mark combines:
 
-- `E` for EasyStudy.
-- A subtle seat/person cue for seat handover.
+- An open book for study and learning.
+- A route/spark cue for seat discovery, handover, and active availability.
 - Blue-to-teal colors to connect study, trust, and live availability.
 - Rounded rectangular geometry that stays readable in Android adaptive icons.
 

@@ -31,12 +31,13 @@ This folder records the final Figma handoff for the current EasyStudy UI.
   - Screenshot/contact-sheet, icon, promotion, Firebase native boundary, and Android AI boundary evidence are reference material only.
   - Reference evidence should not be treated as the editable main app flow.
 - Official EasyStudy logo and app icon assets are based on `mobile/assets/easystudy-logo.svg`.
+- The current formal logo is the polished **Book Route Spark** route: an open-book mark with a route/spark accent. The production exports and rollback backup are kept under `outputs/logos/easystudy-final-logo-polish/`.
 
 ## Local Preview
 
 - `easystudy-final-ui-handoff-preview.png` is a whole-page screenshot of the current Figma file.
 - Export the whole page or the main handoff area for previews. Exporting only a parent board can miss the page-level prototype frames.
-- `screens/` contains the 8 exported editable-screen PNGs used by the ITP4213 package contact sheet.
+- `screens/` contains the 8 exported editable-screen PNGs used by the ITP4213 package contact sheet. These were re-exported after the logo polish so they no longer use the old geometric E mark.
 
 ## Exporting a `.fig` File
 
