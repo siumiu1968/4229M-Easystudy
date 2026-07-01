@@ -85,6 +85,7 @@ const rainFocusSound = require('./assets/audio/rain-focus.wav');
 const AUTH_STORAGE_KEY = 'easystudy.auth.v2';
 const THEME_STORAGE_KEY = 'easystudy.theme.v1';
 const LANGUAGE_STORAGE_KEY = 'easystudy.language.v1';
+const AVATAR_STORAGE_KEY = 'easystudy.avatar.v1';
 type GradientStops = readonly [string, string, ...string[]];
 const LIGHT_SCREEN_GRADIENT = ['#F3F8FF', '#EFFAF8', '#FFFFFF'] as const;
 const NIGHT_SCREEN_GRADIENT = ['#07111F', '#0B1E2E', '#071E22'] as const;
@@ -176,6 +177,9 @@ const APP_COPY = {
     guestMode: '訪客模式',
     settings: '設定',
     openSettings: '開啟設定',
+    headerMenuTitle: '快速操作',
+    openAccountMenu: '開啟帳戶選單',
+    openProfile: '查看個人頁',
     toggleLight: '切換淺色模式',
     toggleDark: '切換深色模式',
     logout: '登出',
@@ -188,11 +192,11 @@ const APP_COPY = {
     authModeRegister: '註冊',
     authSignInTitle: '登入 EasyStudy',
     authRegisterTitle: '建立 EasyStudy 帳戶',
-    authSignInBody: '登入後先可以登記座位、收藏自修室同輪候釋出座位。',
-    authRegisterBody: '用電郵同密碼建立 Firebase 帳戶；之後會自動建立 EasyStudy 用戶資料。',
+    authSignInBody: '登入後可登記座位、收藏自修室和輪候釋出座位。',
+    authRegisterBody: '使用電郵和密碼建立 Firebase 帳戶；之後會自動建立 EasyStudy 用戶資料。',
     authEmailSectionTitle: '電郵帳戶',
     authGoogleSectionTitle: '快速登入',
-    authGoogleRequirement: '需要 Android APK / development build；emulator 或手機亦要先登入 Google 帳號。',
+    authGoogleRequirement: '需要 Android APK / development build；模擬器或手機亦需先登入 Google 帳號。',
     authRegisterSwitchHint: '未有帳戶？切換到「註冊」建立 Firebase 帳戶。',
     authSignInSwitchHint: '已有帳戶？切換到「登入」即可繼續。',
     accountPasswordLogin: '登入',
@@ -203,33 +207,37 @@ const APP_COPY = {
     firebaseOnlyNote: '正式登入使用 Firebase Auth。你可以用電郵/密碼登入，或用 Google 帳號登入。',
     demoPreparing: '準備 Demo...',
     demoLoad: '建立 / 載入交接 Demo',
-    guestOnly: '訪客模式，只查看各自修室佔用情況',
+    guestOnly: '訪客模式：只查看各自修室佔用情況',
     traditionalChinese: '繁體中文',
     english: 'English',
-    homeHeroTitle: '搵自修室',
-    homeHeroSubtitle: '搜尋全香港公共圖書館學生自修室，先睇佔用率，再決定去邊間。',
+    homeHeroTitle: '尋找自修室',
+    homeHeroSubtitle: '先查看香港公共圖書館學生自修室的佔用情況，再選擇合適地點。',
     flowRailTitle: '使用流程',
     flowRegisterTitle: '登記座位',
-    flowRegisterBody: '揀自修室同座位；普通用戶上傳座位相片，學生驗證用戶可豁免。',
+    flowRegisterBody: '選擇自修室和座位；普通用戶上傳座位相片，學生驗證用戶可豁免。',
     flowReleaseTitle: '提前釋出',
-    flowReleaseBody: '最少 10 分鐘前設定離開時間，收藏呢間自修室嘅用戶先收到通知。',
+    flowReleaseBody: '至少 10 分鐘前設定離開時間，收藏此自修室的用戶會收到通知。',
     flowQueueTitle: '輪候交接',
-    flowQueueBody: '搵位用戶加入隊列，輪到就接受預訂，按時到場攞位。',
+    flowQueueBody: '尋找座位的用戶加入隊列，輪到時接受預訂並按時到場。',
     flowTrustTitle: '雙方確認',
     flowTrustBody: '交接要雙方確認；如未到場可舉報，亦可提交申訴。',
-    quickStartTitle: '你今日想做咩？',
-    quickStartSubtitle: '先分清「搵位」定「用緊位」，再入相應流程，唔使喺頁面入面估。',
-    quickFindTitle: '我想搵位',
-    quickFindBody: '查看少人自修室、回報現場情況，或者輪候即將釋出嘅座位。',
-    quickFindAction: '開始搵位',
-    quickRegisterTitle: '我已坐低',
-    quickRegisterBody: '登記自己座位做私密統計；普通用戶要相片，學生驗證用戶可豁免。',
+    flowDisclosureTitle: '查看完整流程',
+    flowDisclosureBody: '登記、釋出、輪候和確認會在需要時逐步顯示。',
+    flowDisclosureOpen: '展開',
+    flowDisclosureClose: '收起',
+    quickStartTitle: '今天需要甚麼？',
+    quickStartSubtitle: '選擇「尋找座位」或「已入座」，其餘細節會在下一步顯示。',
+    quickFindTitle: '尋找座位',
+    quickFindBody: '查看較少人的自修室，或輪候即將釋出的座位。',
+    quickFindAction: '開始尋找',
+    quickRegisterTitle: '我已入座',
+    quickRegisterBody: '私密登記座位，用作佔用率統計；學生驗證用戶可豁免相片。',
     quickRegisterAction: '登記座位',
-    quickBrowseTitle: '先睇邊度少人',
-    quickBrowseBody: '按 App 用戶佔用率排序，只睇低/中/高情況，訪客模式都可以用。',
-    quickBrowseAction: '少人先排序',
-    activeSeatHomeTitle: '你而家有座位',
-    activeSeatHomeBody: '系統已將你視為用緊位嘅用戶；如準備走，請最少 10 分鐘前設定釋出。',
+    quickBrowseTitle: '查看較少人的地點',
+    quickBrowseBody: '按 App 用戶佔用率排序，訪客亦可查看低/中/高狀態。',
+    quickBrowseAction: '較少人優先',
+    activeSeatHomeTitle: '目前已有座位',
+    activeSeatHomeBody: '如準備離開，請至少 10 分鐘前設定釋出時間。',
     activeSeatManage: '設定釋出',
     activeSeatOpenRoom: '查看自修室',
     activeSeatReleaseSet: '已設定釋出',
@@ -237,13 +245,13 @@ const APP_COPY = {
     searchPlaceholder: '搜尋地區、自修室、地址',
     rooms: '自修室',
     roomsUnit: '間',
-    noRooms: '呢個條件暫時搵唔到自修室。',
+    noRooms: '暫時找不到符合條件的自修室。',
     areaFilter: '按分區篩選',
     allAreas: '全部分區',
     sortByPeople: '按人數排序',
     sortDefault: '預設排序',
-    sortLeast: '少人先',
-    sortMost: '多人先',
+    sortLeast: '較少人優先',
+    sortMost: '較多人優先',
     sortNearest: '最近優先',
     locationSorting: '按定位由近到遠',
     locationRequesting: '定位中...',
@@ -262,71 +270,79 @@ const APP_COPY = {
     notSet: '未設定',
     switchRoom: '切換自修室',
     registerSeat: '登記座位',
-    findSeat: '搵位',
-    modeGuideRegisterTitle: '你而家係「登記座位」',
-    modeGuideRegisterBody: '只係後台記錄你坐邊個位，其他用戶只會見到佔用率，唔會公開座位號碼。',
-    modeGuideFindTitle: '你而家係「搵位」',
-    modeGuideFindBody: '可以回報現場低/中/高佔用率，亦可以輪候即將釋出嘅座位。',
-    modeChecklistPrivacy: '座位號碼唔公開',
+    findSeat: '尋找座位',
+    modeGuideRegisterTitle: '目前是「登記座位」',
+    modeGuideRegisterBody: '後台只記錄你的座位；其他用戶只會看到佔用率，不會看到座位號碼。',
+    modeGuideFindTitle: '目前是「尋找座位」',
+    modeGuideFindBody: '回報現場低/中/高佔用率，或輪候即將釋出的座位。',
+    modeChecklistPrivacy: '座位號碼不公開',
     modeChecklistPhoto: '相片 / 學生驗證',
     modeChecklistTenMinutes: '最少 10 分鐘前釋出',
     modeChecklistReport: '現場低中高回報',
     modeChecklistQueue: '輪候即將釋出',
     modeChecklistConfirm: '雙方確認交接',
     privateSeatRegistration: '私人座位登記',
-    privateSeatDescription: '呢個座位圖只用嚟俾你選擇座位；其他用戶唔會見到邊個座位已被登記，後台只用嚟計算 App 用戶佔用率。',
+    privateSeatDescription: '此座位圖只供你選擇座位；其他用戶不會看到哪些座位已被登記，後台只用作計算 App 用戶佔用率。',
     verifiedSeatExempt: '你已完成學生驗證，登記座位時可豁免相片驗證。',
     seatPhotoRequired: '普通用戶登記座位時需要座位相片驗證。',
     seatPhoto: '座位相片',
     registerBusy: '登記中...',
-    selectSeatFirst: '請先揀座位',
+    selectSeatFirst: '請先選擇座位',
     fieldOccupancyReport: '現場佔用率回報',
-    fieldOccupancyDescription: '呢個係用戶現場觀察嘅低/中/高，不會公開任何人坐邊個位。',
-    roomReleasesTitle: '呢間自修室釋出座位',
+    fieldOccupancyDescription: '請根據現場觀察回報低/中/高狀態；系統不會公開任何人的座位位置。',
+    roomReleasesTitle: '此自修室釋出座位',
     noSeatReleases: '暫時無座位準備釋出。',
     releasesTitle: '釋出座位',
-    releasesSubtitle: '顯示你而家可見嘅釋出座位；收藏自修室會收到通知，學生驗證用戶會早約 1 分鐘見到。',
+    releasesSubtitle: '顯示目前可見的釋出座位；收藏自修室會收到通知，學生驗證用戶會早約 1 分鐘看到。',
     releaseEmptyTitle: '暫時未有可輪候座位',
-    releaseEmptyBody: '有人提前釋出先會出現卡片。收藏常去自修室後，只會收到相關自修室通知。',
+    releaseEmptyBody: '有人提前釋出時才會出現卡片。收藏常去自修室後，只會收到相關自修室通知。',
     releaseEmptyFavorite: '收藏後接收通知',
     releaseEmptyStudent: '學生驗證優先顯示',
     releaseEmptyQueue: '有人釋出先加入隊列',
     profileLoading: '載入個人資料中...',
     guestProfileTitle: '訪客瀏覽中',
-    guestProfileBody: '你可以繼續查看各自修室佔用情況。登入 Firebase 後可收藏自修室、登記座位、輪候釋出座位同完成學生驗證。',
+    guestProfileBody: '你可以繼續查看各自修室佔用情況。登入 Firebase 後可收藏自修室、登記座位、輪候釋出座位和完成學生驗證。',
     guestProfileSignIn: '返回登入頁',
     trustScore: '信用分',
     studentVerificationTitle: '學生驗證',
-    studentVerificationBody: '完成學生證驗證後，可以豁免登記座位相片驗證，亦會比普通用戶早約 1 分鐘收到收藏自修室嘅釋出通知。',
+    studentVerificationBody: '完成學生證驗證後，可豁免登記座位相片驗證，亦會比普通用戶早約 1 分鐘收到收藏自修室的釋出通知。',
     studentVerified: '已驗證學生身份',
     studentNotVerified: '未驗證學生身份',
     studentCardPhoto: '學生證相片',
     verifying: '驗證中...',
     uploadStudentVerify: '上傳學生證並驗證',
-    currentSeatTitle: '我而家嘅座位',
+    currentSeatTitle: '我目前的座位',
     seat: '座位',
     status: '狀態',
     handoverConfirmLeave: '我已到場交接 / 已離開',
-    releaseMinutesLabel: '幾多分鐘後離開（最少 10）',
+    releaseMinutesLabel: '多少分鐘後離開（最少 10）',
     releaseSeatBusy: '設定中...',
     releaseSeat: '設定釋出座位',
-    noCurrentSeat: '你而家未登記座位。搵到位之後，系統會將你轉成用緊位嘅用戶。',
+    noCurrentSeat: '目前未登記座位。找到座位後，系統會將你視為正在使用座位的用戶。',
     handoverRecords: '交接紀錄',
     noHandoverRecords: '暫時未有交接紀錄。',
     report: '舉報',
     appealTitle: '申訴渠道',
-    appealBody: '如果你覺得舉報唔合理，可以喺呢度寫低原因，管理員會用你帳號電郵跟進。',
+    appealBody: '如果你認為舉報不合理，可在此填寫原因，管理員會使用你的帳號電郵跟進。',
     appealContent: '申訴內容',
     submitting: '提交中...',
     submitAppeal: '提交申訴',
     demoAssistantTitle: 'Demo 截圖助手',
-    demoAssistantBody: '單一 emulator 截圖時，可直接完成座位主人同輪候學生嘅雙方確認；正式流程仍然需要兩位用戶各自按確認。',
+    demoAssistantBody: '使用單一模擬器截圖時，可直接完成座位主人和輪候學生的雙方確認；正式流程仍然需要兩位用戶各自確認。',
     demoCompleting: '完成 Demo 中...',
     demoCompleteAction: '完成交接並跳到個人頁',
     demoLoadedMessage: '已載入 Demo 資料，並以輪候學生登入。',
-    demoCompletedMessage: 'Demo 交接已完成。個人頁會顯示新座位、成功領取次數同交接紀錄，可用作最終截圖。',
+    demoCompletedMessage: 'Demo 交接已完成。個人頁會顯示新座位、成功領取次數和交接紀錄，可用作最終截圖。',
     notificationsTitle: '通知',
     noNotifications: '暫時未有通知。',
+    avatarTitle: '個人頭像',
+    avatarBody: '可在本機自訂頭像；如登入來源日後提供頭像，亦可改為同步顯示。',
+    avatarPickAction: '選擇頭像',
+    avatarChangeAction: '更換頭像',
+    avatarRemoveAction: '移除頭像',
+    avatarPermissionError: '需要相簿權限才可選擇頭像。',
+    avatarUpdated: '頭像已更新。',
+    avatarRemoved: '頭像已移除。',
     photoSelected: '已選擇相片，準備驗證。',
     photoPickPrompt: '請先由相簿選擇一張清晰相片。',
     opening: '開啟中',
@@ -340,9 +356,15 @@ const APP_COPY = {
     releaseStatusPrefix: '釋出狀態',
     seatHiddenBeforeAccepting: '座位資料於接受後顯示',
     focusTitle: '專注工具',
-    focusSubtitle: '用番茄鐘同專注聲音，管理自修室溫習節奏。',
+    focusSubtitle: '使用番茄鐘和專注聲音，管理自修室溫習節奏。',
     pomodoroTitle: '番茄鐘',
-    pomodoroBody: '25 分鐘專注、5 分鐘休息；狀態只保存在本機，不會影響座位交接資料。',
+    pomodoroBody: '以 25 分鐘專注、5 分鐘休息為基礎；狀態只保存在本機，不會影響座位交接資料。',
+    pomodoroStepsTitle: '建議節奏',
+    pomodoroFocusChip: '專注 25 分鐘',
+    pomodoroBreakChip: '休息 5 分鐘',
+    pomodoroCycleChip: '四輪後長休息',
+    pomodoroLive: '進行',
+    pomodoroReadyHint: '準備',
     focusModeTitle: '專注',
     breakModeTitle: '休息',
     focusRunning: '進行中',
@@ -354,7 +376,7 @@ const APP_COPY = {
     pauseFocus: '暫停',
     resetFocus: '重置',
     studySoundTitle: '學習聲音',
-    studySoundBody: '使用本機短循環音訊播放，不接外部串流；離開專注頁會自動停止。',
+    studySoundBody: '使用本機短循環音訊播放，不連接外部串流；離開專注頁會自動停止。',
     soundSilentTitle: '靜音',
     soundSilentSubtitle: '無背景聲',
     soundLibraryTitle: '圖書館氛圍',
@@ -366,7 +388,7 @@ const APP_COPY = {
     soundPaused: '已停止',
     soundError: '音訊暫時未能播放，請重試。',
     settingsTitle: '設定',
-    settingsSubtitle: '調整語言、外觀同帳號操作。',
+    settingsSubtitle: '調整語言、外觀和帳號操作。',
     languageTitle: '語言',
     languageSubtitle: '切換後會即時套用，並儲存在本機。',
     appearanceTitle: '外觀',
@@ -420,6 +442,9 @@ const APP_COPY = {
     guestMode: 'Guest mode',
     settings: 'Settings',
     openSettings: 'Open settings',
+    headerMenuTitle: 'Quick actions',
+    openAccountMenu: 'Open account menu',
+    openProfile: 'Open profile',
     toggleLight: 'Switch to light mode',
     toggleDark: 'Switch to dark mode',
     logout: 'Sign out',
@@ -461,6 +486,10 @@ const APP_COPY = {
     flowQueueBody: 'Seat seekers join the queue, accept when it is their turn, and arrive on time.',
     flowTrustTitle: 'Both confirm',
     flowTrustBody: 'Both sides confirm handover. No-show reports affect trust score, with appeal available.',
+    flowDisclosureTitle: 'View full flow',
+    flowDisclosureBody: 'Registration, release, queueing, and confirmation appear progressively when needed.',
+    flowDisclosureOpen: 'Expand',
+    flowDisclosureClose: 'Collapse',
     quickStartTitle: 'What do you need today?',
     quickStartSubtitle: 'Choose whether you are finding a seat or already seated before entering the detailed flow.',
     quickFindTitle: 'I need a seat',
@@ -571,6 +600,14 @@ const APP_COPY = {
     demoCompletedMessage: 'Demo handover completed. The profile page now shows the claimed seat, successful claims, and handover record for screenshots.',
     notificationsTitle: 'Notifications',
     noNotifications: 'No notifications yet.',
+    avatarTitle: 'Profile avatar',
+    avatarBody: 'Customize your avatar on this device. If the sign-in provider later returns a photo, it can be synced here.',
+    avatarPickAction: 'Choose avatar',
+    avatarChangeAction: 'Change avatar',
+    avatarRemoveAction: 'Remove avatar',
+    avatarPermissionError: 'Photo library permission is required to choose an avatar.',
+    avatarUpdated: 'Avatar updated.',
+    avatarRemoved: 'Avatar removed.',
     photoSelected: 'Photo selected and ready for verification.',
     photoPickPrompt: 'Choose a clear photo from your album first.',
     opening: 'Opening',
@@ -587,6 +624,12 @@ const APP_COPY = {
     focusSubtitle: 'Use a Pomodoro timer and focus sound modes to manage study-room sessions.',
     pomodoroTitle: 'Pomodoro timer',
     pomodoroBody: '25 minutes focus and 5 minutes break; this local state does not touch seat handover data.',
+    pomodoroStepsTitle: 'Suggested rhythm',
+    pomodoroFocusChip: 'Focus 25 min',
+    pomodoroBreakChip: 'Break 5 min',
+    pomodoroCycleChip: 'Long break after 4 rounds',
+    pomodoroLive: 'LIVE',
+    pomodoroReadyHint: 'READY',
     focusModeTitle: 'Focus',
     breakModeTitle: 'Break',
     focusRunning: 'Running',
@@ -769,6 +812,19 @@ function peopleCountLabel(count: number, language: AppLanguage, copy: AppCopy) {
 
 function notificationBadgeText(count: number) {
   return count > 99 ? '99+' : String(count);
+}
+
+function initialsForUser(user: AppUser | null, fallback: string) {
+  const raw = (user?.display_name || user?.email || fallback || 'ES').trim();
+  const parts = raw.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${Array.from(parts[0])[0] ?? ''}${Array.from(parts[1])[0] ?? ''}`.toUpperCase();
+  }
+  return Array.from(raw).slice(0, 2).join('').toUpperCase() || 'ES';
+}
+
+function avatarStorageKey(userId: string) {
+  return `${AVATAR_STORAGE_KEY}.${userId}`;
 }
 
 function queueStatusLabel(status?: ReleaseOffer['my_queue_status'] | null, copy: AppCopy = APP_COPY['zh-Hant']) {
@@ -969,6 +1025,7 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
   const [guestMode, setGuestMode] = useState(false);
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [tab, setTab] = useState<MainTab>('home');
   const [roomMode, setRoomMode] = useState<RoomMode>('register');
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -1019,6 +1076,28 @@ export default function App() {
     }
     restorePreferences().catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function restoreAvatar() {
+      if (!currentUser) {
+        setAvatarUri(null);
+        return;
+      }
+      const savedAvatar = await AsyncStorage.getItem(avatarStorageKey(currentUser.user_id));
+      if (!cancelled) {
+        setAvatarUri(savedAvatar);
+      }
+    }
+
+    restoreAvatar().catch(() => {
+      if (!cancelled) setAvatarUri(null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.user_id]);
 
   useEffect(() => {
     setAudioModeAsync({
@@ -1306,7 +1385,7 @@ export default function App() {
 
   async function selectRoom(room: Room) {
     if (guestMode) {
-      setMessage('訪客模式只可查看各自修室佔用情況；登入後可登記座位同輪候。');
+      setMessage('訪客模式只可查看各自修室佔用情況；登入後可登記座位和輪候。');
       return;
     }
     setSelectedRoomId(room.room_id);
@@ -1359,7 +1438,7 @@ export default function App() {
     await run(`pick-${kind}`, async () => {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        throw new Error('需要相簿權限先可以上傳驗證相片。');
+        throw new Error('需要相簿權限才可上傳驗證相片。');
       }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
@@ -1371,6 +1450,36 @@ export default function App() {
       } else {
         setStudentCardUri(result.assets[0].uri);
       }
+    });
+  }
+
+  async function pickProfileAvatar() {
+    await run('pick-avatar', async () => {
+      const user = requireUser();
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        throw new Error(copy.avatarPermissionError);
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        allowsEditing: true,
+        aspect: [1, 1],
+        mediaTypes: ['images'],
+        quality: 0.85,
+      });
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+      const uri = result.assets[0].uri;
+      await AsyncStorage.setItem(avatarStorageKey(user.user_id), uri);
+      setAvatarUri(uri);
+      setMessage(copy.avatarUpdated);
+    });
+  }
+
+  async function removeProfileAvatar() {
+    await run('remove-avatar', async () => {
+      const user = requireUser();
+      await AsyncStorage.removeItem(avatarStorageKey(user.user_id));
+      setAvatarUri(null);
+      setMessage(copy.avatarRemoved);
     });
   }
 
@@ -1401,7 +1510,7 @@ export default function App() {
   async function registerSeat() {
     await run('registerSeat', async () => {
       const user = requireUser();
-      if (!selectedRoom || !selectedSeat) throw new Error('請先揀自修室同座位。');
+      if (!selectedRoom || !selectedSeat) throw new Error('請先選擇自修室和座位。');
       if (!user.is_student_verified && !seatPhotoUri) {
         throw new Error('普通用戶請先上傳座位相片作驗證。');
       }
@@ -1439,11 +1548,11 @@ export default function App() {
     await run('releaseSeat', async () => {
       const user = requireUser();
       const session = profile?.active_session;
-      if (!session) throw new Error('你而家未有登記座位。');
+      if (!session) throw new Error('目前未有登記座位。');
       const minutes = Math.max(10, Number.parseInt(releaseMinutes, 10) || 10);
       await api.releaseSeat(session.session_id, { user_id: user.user_id, minutes_from_now: minutes });
       setReleaseMinutes(String(minutes));
-      setMessage(`已設定 ${minutes} 分鐘後釋出座位。收藏呢間自修室嘅用戶會按優先級收到通知。`);
+      setMessage(`已設定 ${minutes} 分鐘後釋出座位。收藏此自修室的用戶會按優先級收到通知。`);
       await refreshUserData(user);
     });
   }
@@ -1451,7 +1560,7 @@ export default function App() {
   async function reportOccupancy(level: Level) {
     await run(`report-${level}`, async () => {
       const user = requireUser();
-      if (!selectedRoom) throw new Error('請先揀自修室。');
+      if (!selectedRoom) throw new Error('請先選擇自修室。');
       await api.reportAvailability(selectedRoom.room_id, user.user_id, level);
       setMessage('現場佔用率已回報。');
       await refreshUserData(user);
@@ -1462,7 +1571,7 @@ export default function App() {
     await run(`queue-${release.release_id}`, async () => {
       const user = requireUser();
       await api.joinReleaseQueue(release.release_id, user.user_id);
-      setMessage('已加入輪候；如果你係第一位，會收到接受預訂提示。');
+      setMessage('已加入輪候；如果你是第一位，會收到接受預訂提示。');
       await refreshUserData(user);
     });
   }
@@ -1709,6 +1818,7 @@ export default function App() {
       <ProfileScreen
         profile={profile}
         currentUser={currentUser}
+        avatarUri={avatarUri}
         studentCardUri={studentCardUri}
         releaseMinutes={releaseMinutes}
         appealReason={appealReason}
@@ -1717,6 +1827,8 @@ export default function App() {
         demoUser={currentUser?.user_id === 'demo_queue_student' || currentUser?.user_id === 'demo_seat_owner'}
         onReleaseMinutes={setReleaseMinutes}
         onReleaseSeat={releaseMySeat}
+        onPickAvatar={pickProfileAvatar}
+        onRemoveAvatar={removeProfileAvatar}
         onPickStudentCard={() => pickVerificationImage('student')}
         onVerifyStudent={verifyStudent}
         onConfirm={confirmHandover}
@@ -1737,8 +1849,10 @@ export default function App() {
             <Header
               user={currentUser}
               guestMode={guestMode}
+              avatarUri={guestMode ? null : avatarUri}
               unreadCount={unreadCount}
               onLogout={logout}
+              onOpenProfile={() => setTab('profile')}
               onOpenSettings={() => setTab('settings')}
               onOpenNotifications={openNotificationsFromHeader}
               onToggleTheme={toggleThemePreference}
@@ -1962,22 +2076,35 @@ function AuthScreen({
 function Header({
   user,
   guestMode,
+  avatarUri,
   unreadCount,
   onLogout,
+  onOpenProfile,
   onOpenSettings,
   onOpenNotifications,
   onToggleTheme,
 }: {
   user: AppUser | null;
   guestMode: boolean;
+  avatarUri: string | null;
   unreadCount: number;
   onLogout: () => void;
+  onOpenProfile: () => void;
   onOpenSettings: () => void;
   onOpenNotifications: () => void;
   onToggleTheme: () => void;
 }) {
   const { colors, styles, theme } = useDesign();
   const { copy } = useI18n();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const initials = initialsForUser(user, copy.guestMode);
+  const notificationDetail = unreadCount > 0 ? notificationBadgeText(unreadCount) : copy.noNotifications;
+
+  function closeAndRun(action: () => void) {
+    setMenuOpen(false);
+    action();
+  }
+
   return (
     <View style={styles.header}>
       <View style={styles.brandRow}>
@@ -1988,23 +2115,80 @@ function Header({
         </View>
       </View>
       <View style={styles.headerActions}>
-        {guestMode ? null : (
-          <>
-            <Pressable style={styles.headerBellButton} accessibilityLabel={copy.notificationsTitle} onPress={onOpenNotifications}>
-              <Bell color={colors.primary} size={20} />
-              {unreadCount > 0 ? (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{notificationBadgeText(unreadCount)}</Text>
-                </View>
-              ) : null}
-            </Pressable>
-            <IconAction icon={Settings} label={copy.openSettings} onPress={onOpenSettings} />
-            <IconAction icon={theme.dark ? Sun : Moon} label={theme.dark ? copy.toggleLight : copy.toggleDark} onPress={onToggleTheme} />
-          </>
-        )}
-        <IconAction icon={LogOut} label={copy.logout} onPress={onLogout} />
+        <Pressable style={styles.headerAvatarButton} accessibilityLabel={copy.openAccountMenu} onPress={() => setMenuOpen((value) => !value)}>
+          {avatarUri ? (
+            <Image source={{ uri: avatarUri }} style={styles.headerAvatarImage} />
+          ) : (
+            <View style={styles.headerAvatarInitials}>
+              <Text style={styles.headerAvatarText}>{initials}</Text>
+            </View>
+          )}
+          {unreadCount > 0 && !guestMode ? (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{notificationBadgeText(unreadCount)}</Text>
+            </View>
+          ) : null}
+          <ChevronDown color={colors.primary} size={16} />
+        </Pressable>
+        {menuOpen ? (
+          <View style={styles.headerMenu}>
+            <Text style={styles.headerMenuTitle}>{copy.headerMenuTitle}</Text>
+            {guestMode ? null : (
+              <>
+                <HeaderMenuRow
+                  icon={Bell}
+                  label={copy.notificationsTitle}
+                  detail={notificationDetail}
+                  badge={unreadCount > 0 ? notificationBadgeText(unreadCount) : undefined}
+                  onPress={() => closeAndRun(onOpenNotifications)}
+                />
+                <HeaderMenuRow icon={UserRound} label={copy.openProfile} detail={user?.display_name ?? user?.email ?? ''} onPress={() => closeAndRun(onOpenProfile)} />
+              </>
+            )}
+            <HeaderMenuRow icon={Settings} label={copy.openSettings} detail={copy.settingsSubtitle} onPress={() => closeAndRun(onOpenSettings)} />
+            <HeaderMenuRow
+              icon={theme.dark ? Sun : Moon}
+              label={theme.dark ? copy.toggleLight : copy.toggleDark}
+              detail={theme.dark ? copy.lightTheme : copy.darkTheme}
+              onPress={() => closeAndRun(onToggleTheme)}
+            />
+            <HeaderMenuRow icon={LogOut} label={copy.logout} detail={guestMode ? copy.guestProfileSignIn : copy.signedInAs} onPress={() => closeAndRun(onLogout)} />
+          </View>
+        ) : null}
       </View>
     </View>
+  );
+}
+
+function HeaderMenuRow({
+  icon: Icon,
+  label,
+  detail,
+  badge,
+  onPress,
+}: {
+  icon: typeof Home;
+  label: string;
+  detail?: string;
+  badge?: string;
+  onPress: () => void;
+}) {
+  const { colors, styles } = useDesign();
+  return (
+    <Pressable style={styles.headerMenuRow} onPress={onPress}>
+      <View style={styles.headerMenuIcon}>
+        <Icon color={colors.primary} size={18} strokeWidth={2.4} />
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.headerMenuLabel}>{label}</Text>
+        {detail ? <Text style={styles.headerMenuDetail} numberOfLines={1}>{detail}</Text> : null}
+      </View>
+      {badge ? (
+        <View style={styles.headerMenuBadge}>
+          <Text style={styles.headerMenuBadgeText}>{badge}</Text>
+        </View>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -2119,6 +2303,29 @@ function HomeFlowRail() {
   );
 }
 
+function HomeFlowDisclosure({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  const { colors, styles } = useDesign();
+  const { copy } = useI18n();
+  return (
+    <View style={styles.flowDisclosureWrap}>
+      <Pressable style={styles.flowDisclosureCard} onPress={onToggle}>
+        <View style={styles.flowDisclosureIcon}>
+          <Rows3 color={colors.primary} size={19} strokeWidth={2.5} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.flowDisclosureTitle}>{copy.flowDisclosureTitle}</Text>
+          <Text style={styles.flowDisclosureBody} numberOfLines={2}>{copy.flowDisclosureBody}</Text>
+        </View>
+        <View style={styles.flowDisclosureAction}>
+          <Text style={styles.flowDisclosureActionText}>{open ? copy.flowDisclosureClose : copy.flowDisclosureOpen}</Text>
+          <ChevronDown color={colors.primary} size={16} style={open ? styles.chevronOpen : undefined} />
+        </View>
+      </Pressable>
+      {open ? <HomeFlowRail /> : null}
+    </View>
+  );
+}
+
 function ActiveSeatHomeCard({
   profile,
   rooms,
@@ -2226,11 +2433,11 @@ function HomeQuickStart({
   ];
 
   return (
-    <View style={styles.quickStartBlock}>
-      <View>
-        <Text style={styles.sectionTitle}>{copy.quickStartTitle}</Text>
-        <Text style={styles.quickStartSubtitle}>{copy.quickStartSubtitle}</Text>
-      </View>
+      <View style={styles.quickStartBlock}>
+        <View>
+          <Text style={styles.sectionTitle}>{copy.quickStartTitle}</Text>
+        <Text style={styles.quickStartSubtitle} numberOfLines={2}>{copy.quickStartSubtitle}</Text>
+        </View>
       <View style={styles.quickStartGrid}>
         {items.map((item) => {
           const Icon = item.icon;
@@ -2241,7 +2448,7 @@ function HomeQuickStart({
               </View>
               <View style={styles.flex}>
                 <Text style={styles.quickStartTitle}>{item.title}</Text>
-                <Text style={styles.quickStartBody}>{item.body}</Text>
+                <Text style={styles.quickStartBody} numberOfLines={2}>{item.body}</Text>
               </View>
               <View style={[styles.quickStartAction, { backgroundColor: item.bg }]}>
                 <Text style={[styles.quickStartActionText, { color: item.color }]}>{item.action}</Text>
@@ -2313,6 +2520,7 @@ function HomeScreen({
 }) {
   const { colors, heroOverlayGradient, styles } = useDesign();
   const { copy, language } = useI18n();
+  const [flowOpen, setFlowOpen] = useState(false);
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
       <View style={styles.homeHero}>
@@ -2334,6 +2542,28 @@ function HomeScreen({
           <Text style={styles.homeHeroSubtitle}>{copy.homeHeroSubtitle}</Text>
         </LinearGradient>
       </View>
+
+      <View style={styles.searchBox}>
+        <Search color={colors.muted} size={18} />
+        <TextInput
+          value={search}
+          onChangeText={onSearch}
+          placeholder={copy.searchPlaceholder}
+          placeholderTextColor={colors.muted}
+          style={styles.searchInput}
+        />
+      </View>
+
+      <AreaFilterDropdown
+        value={areaFilter}
+        label={areaFilterLabel}
+        groups={areaGroups}
+        open={areaDropdownOpen}
+        onToggle={onToggleAreaDropdown}
+        onSelect={onAreaFilter}
+      />
+
+      <SortControls value={sortMode} locationBusy={locationBusy} locationError={locationError} onChange={onSortMode} />
 
       <View style={styles.insightGrid}>
         <HomeInsightCard icon={Library} value={`${totalRooms}`} label={copy.rooms} detail={copy.allAreas} tone="blue" />
@@ -2357,31 +2587,9 @@ function HomeScreen({
         onBrowseQuietRooms={onBrowseQuietRooms}
       />
 
-      {guestMode ? null : <HomeFlowRail />}
+      {guestMode ? null : <HomeFlowDisclosure open={flowOpen} onToggle={() => setFlowOpen((value) => !value)} />}
 
       {showNotifications ? <NotificationsPanel notifications={notifications} onClose={onCloseNotifications} /> : null}
-
-      <View style={styles.searchBox}>
-        <Search color={colors.muted} size={18} />
-        <TextInput
-          value={search}
-          onChangeText={onSearch}
-          placeholder={copy.searchPlaceholder}
-          placeholderTextColor={colors.muted}
-          style={styles.searchInput}
-        />
-      </View>
-
-      <AreaFilterDropdown
-        value={areaFilter}
-        label={areaFilterLabel}
-        groups={areaGroups}
-        open={areaDropdownOpen}
-        onToggle={onToggleAreaDropdown}
-        onSelect={onAreaFilter}
-      />
-
-      <SortControls value={sortMode} locationBusy={locationBusy} locationError={locationError} onChange={onSortMode} />
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{copy.rooms}</Text>
@@ -2663,6 +2871,7 @@ function ReleaseEmptyState() {
 function ProfileScreen({
   profile,
   currentUser,
+  avatarUri,
   studentCardUri,
   releaseMinutes,
   appealReason,
@@ -2671,6 +2880,8 @@ function ProfileScreen({
   demoUser,
   onReleaseMinutes,
   onReleaseSeat,
+  onPickAvatar,
+  onRemoveAvatar,
   onPickStudentCard,
   onVerifyStudent,
   onConfirm,
@@ -2682,6 +2893,7 @@ function ProfileScreen({
 }: {
   profile: UserProfile | null;
   currentUser: AppUser | null;
+  avatarUri: string | null;
   studentCardUri: string | null;
   releaseMinutes: string;
   appealReason: string;
@@ -2690,6 +2902,8 @@ function ProfileScreen({
   demoUser: boolean;
   onReleaseMinutes: (value: string) => void;
   onReleaseSeat: () => void;
+  onPickAvatar: () => void;
+  onRemoveAvatar: () => void;
   onPickStudentCard: () => void;
   onVerifyStudent: () => void;
   onConfirm: (release: ReleaseOffer) => void;
@@ -2705,12 +2919,17 @@ function ProfileScreen({
   if (!currentUser || !profile) return <EmptyState text={copy.profileLoading} />;
   const active = profile.active_session;
   const activeRelease = profile.active_release;
+  const initials = initialsForUser(currentUser, 'ES');
 
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
       <View style={styles.profileHeader}>
         <View style={styles.avatar}>
-          <UserRound color={colors.primary} size={30} />
+          {avatarUri ? (
+            <Image source={{ uri: avatarUri }} style={styles.profileAvatarImage} />
+          ) : (
+            <Text style={styles.avatarText}>{initials}</Text>
+          )}
         </View>
         <View style={styles.flex}>
           <Text style={styles.screenTitle}>{currentUser.display_name}</Text>
@@ -2719,6 +2938,24 @@ function ProfileScreen({
         <View style={[styles.scoreBox, currentUser.status === 'blocked' && styles.scoreBoxDanger]}>
           <Text style={styles.scoreValue}>{currentUser.trust_score}</Text>
           <Text style={styles.scoreLabel}>{copy.trustScore}</Text>
+        </View>
+      </View>
+
+      <View style={styles.profileAvatarCard}>
+        <View style={styles.profileAvatarPreview}>
+          {avatarUri ? (
+            <Image source={{ uri: avatarUri }} style={styles.profileAvatarImage} />
+          ) : (
+            <Text style={styles.avatarText}>{initials}</Text>
+          )}
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.cardTitle}>{copy.avatarTitle}</Text>
+          <Text style={styles.cardText}>{copy.avatarBody}</Text>
+          <View style={styles.profileAvatarActions}>
+            <SmallAction label={avatarUri ? copy.avatarChangeAction : copy.avatarPickAction} onPress={onPickAvatar} />
+            {avatarUri ? <SmallAction label={copy.avatarRemoveAction} tone="ghost" onPress={onRemoveAvatar} /> : null}
+          </View>
         </View>
       </View>
 
@@ -2888,6 +3125,7 @@ function FocusToolsScreen({
       <View style={styles.card}>
         <Text style={styles.cardTitle}>{copy.pomodoroTitle}</Text>
         <Text style={styles.cardText}>{copy.pomodoroBody}</Text>
+        <PomodoroRhythmChips />
         <View style={styles.segment}>
           <SegmentButton active={mode === 'focus'} label={copy.focusModeTitle} onPress={() => onMode('focus')} />
           <SegmentButton active={mode === 'break'} label={copy.breakModeTitle} onPress={() => onMode('break')} />
@@ -2902,7 +3140,13 @@ function FocusToolsScreen({
             </View>
             <Text style={styles.timerModeLabel}>{mode === 'focus' ? copy.focusModeTitle : copy.breakModeTitle}</Text>
           </View>
-          <TomatoTimerVisual value={formatTimer(remainingSeconds)} progress={progress} running={running} />
+          <TomatoTimerVisual
+            value={formatTimer(remainingSeconds)}
+            progress={progress}
+            running={running}
+            runningLabel={copy.pomodoroLive}
+            readyLabel={copy.pomodoroReadyHint}
+          />
           <View style={styles.timerProgressTrack}>
             <View style={[styles.timerProgressFill, { width: progressWidth }]} />
           </View>
@@ -2939,7 +3183,45 @@ function FocusToolsScreen({
   );
 }
 
-function TomatoTimerVisual({ value, progress, running }: { value: string; progress: number; running: boolean }) {
+function PomodoroRhythmChips() {
+  const { colors, styles } = useDesign();
+  const { copy } = useI18n();
+  const chips: Array<{ icon: typeof Home; label: string; color: string; bg: string }> = [
+    { icon: Timer, label: copy.pomodoroFocusChip, color: '#E04435', bg: 'rgba(239, 68, 68, 0.14)' },
+    { icon: Coffee, label: copy.pomodoroBreakChip, color: '#15956D', bg: 'rgba(39, 174, 96, 0.15)' },
+    { icon: RefreshCw, label: copy.pomodoroCycleChip, color: colors.primary, bg: 'rgba(47, 128, 237, 0.15)' },
+  ];
+  return (
+    <View style={styles.pomodoroRhythmBlock}>
+      <Text style={styles.smallLabel}>{copy.pomodoroStepsTitle}</Text>
+      <View style={styles.pomodoroChipRow}>
+        {chips.map((chip) => {
+          const Icon = chip.icon;
+          return (
+            <View key={chip.label} style={[styles.pomodoroChip, { backgroundColor: chip.bg }]}>
+              <Icon color={chip.color} size={15} strokeWidth={2.5} />
+              <Text style={[styles.pomodoroChipText, { color: chip.color }]}>{chip.label}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function TomatoTimerVisual({
+  value,
+  progress,
+  running,
+  runningLabel,
+  readyLabel,
+}: {
+  value: string;
+  progress: number;
+  running: boolean;
+  runningLabel: string;
+  readyLabel: string;
+}) {
   const { colors, styles } = useDesign();
   const progressDegrees = `${Math.round(progress * 360)}deg`;
   return (
@@ -2952,7 +3234,7 @@ function TomatoTimerVisual({ value, progress, running }: { value: string; progre
         <View style={styles.tomatoHighlight} />
         <Timer color="rgba(255,255,255,0.92)" size={26} strokeWidth={2.6} />
         <Text style={styles.tomatoTimerValue}>{value}</Text>
-        <Text style={[styles.tomatoTimerHint, { color: colors.errorContainer }]}>{running ? 'LIVE' : 'READY'}</Text>
+        <Text style={[styles.tomatoTimerHint, { color: colors.errorContainer }]}>{running ? runningLabel : readyLabel}</Text>
       </LinearGradient>
     </View>
   );
@@ -3404,9 +3686,9 @@ function ReleaseCard({
         {release.my_queue_status
           ? language === 'en'
             ? `Your queue status: ${queueStatusLabel(release.my_queue_status, copy)}, position ${release.my_queue_position ?? '-'}`
-            : `你嘅輪候狀態：${queueStatusLabel(release.my_queue_status, copy)}，位置 ${release.my_queue_position ?? '-'}`
+            : `你的輪候狀態：${queueStatusLabel(release.my_queue_status, copy)}，位置 ${release.my_queue_position ?? '-'}`
           : isMine
-            ? language === 'en' ? 'You are the user releasing this seat.' : '你係釋出座位嘅用戶。'
+            ? language === 'en' ? 'You are the user releasing this seat.' : '你是釋出座位的用戶。'
             : language === 'en' ? 'Join the queue; the first user receives the accept prompt first.' : '可加入輪候；第一位會先收到接受提示。'}
       </Text>
       <InfoStrip text={`${copy.releaseStatusPrefix}: ${releaseStatusLabel(release.status, copy)}`} />
@@ -3823,23 +4105,128 @@ function createStyles(theme: StitchTheme) {
     lineHeight: 17,
     textAlign: 'center',
   },
-  header: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingBottom: 12,
-  },
-  brandRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 10,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  headerBellButton: {
+	  header: {
+	    alignItems: 'center',
+	    flexDirection: 'row',
+	    justifyContent: 'space-between',
+	    paddingHorizontal: 18,
+	    paddingBottom: 12,
+	    position: 'relative',
+	    zIndex: 40,
+	  },
+	  brandRow: {
+	    alignItems: 'center',
+	    flex: 1,
+	    flexDirection: 'row',
+	    gap: 10,
+	    paddingRight: 12,
+	  },
+	  headerActions: {
+	    alignItems: 'center',
+	    flexDirection: 'row',
+	    gap: 8,
+	    position: 'relative',
+	    zIndex: 50,
+	  },
+	  headerAvatarButton: {
+	    alignItems: 'center',
+	    backgroundColor: colors.surface,
+	    borderColor: colors.outlineSoft,
+	    borderRadius: 999,
+	    borderWidth: 1,
+	    flexDirection: 'row',
+	    gap: 6,
+	    minHeight: 44,
+	    paddingLeft: 5,
+	    paddingRight: 9,
+	    position: 'relative',
+	    ...cardShadow,
+	  },
+	  headerAvatarImage: {
+	    borderRadius: 18,
+	    height: 36,
+	    resizeMode: 'cover',
+	    width: 36,
+	  },
+	  headerAvatarInitials: {
+	    alignItems: 'center',
+	    backgroundColor: activeAccentBg,
+	    borderColor: activeAccentBorder,
+	    borderRadius: 18,
+	    borderWidth: 1,
+	    height: 36,
+	    justifyContent: 'center',
+	    width: 36,
+	  },
+	  headerAvatarText: {
+	    color: activeAccentText,
+	    fontSize: 13,
+	    fontWeight: '900',
+	  },
+	  headerMenu: {
+	    backgroundColor: colors.surface,
+	    borderColor: colors.outlineSoft,
+	    borderRadius: 16,
+	    borderWidth: 1,
+	    gap: 6,
+	    padding: 10,
+	    position: 'absolute',
+	    right: 0,
+	    top: 52,
+	    width: 254,
+	    zIndex: 60,
+	    ...cardShadow,
+	  },
+	  headerMenuTitle: {
+	    color: colors.muted,
+	    fontSize: 11,
+	    fontWeight: '900',
+	    paddingHorizontal: 8,
+	    paddingVertical: 4,
+	    textTransform: 'uppercase',
+	  },
+	  headerMenuRow: {
+	    alignItems: 'center',
+	    borderRadius: 12,
+	    flexDirection: 'row',
+	    gap: 10,
+	    minHeight: 48,
+	    paddingHorizontal: 8,
+	    paddingVertical: 7,
+	  },
+	  headerMenuIcon: {
+	    alignItems: 'center',
+	    backgroundColor: softPrimaryBg,
+	    borderRadius: 999,
+	    height: 34,
+	    justifyContent: 'center',
+	    width: 34,
+	  },
+	  headerMenuLabel: {
+	    color: colors.text,
+	    fontSize: 14,
+	    fontWeight: '900',
+	  },
+	  headerMenuDetail: {
+	    color: colors.muted,
+	    fontSize: 11,
+	    fontWeight: '700',
+	    marginTop: 1,
+	  },
+	  headerMenuBadge: {
+	    backgroundColor: colors.error,
+	    borderRadius: 999,
+	    minWidth: 24,
+	    paddingHorizontal: 7,
+	    paddingVertical: 4,
+	  },
+	  headerMenuBadgeText: {
+	    color: '#FFFFFF',
+	    fontSize: 10,
+	    fontWeight: '900',
+	    textAlign: 'center',
+	  },
+	  headerBellButton: {
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderColor: colors.outlineSoft,
@@ -4173,13 +4560,64 @@ function createStyles(theme: StitchTheme) {
     fontSize: 14,
     fontWeight: '900',
   },
-  flowBody: {
-    color: colors.muted,
-    fontSize: 11,
-    fontWeight: '700',
-    lineHeight: 16,
-  },
-  bellButton: {
+	  flowBody: {
+	    color: colors.muted,
+	    fontSize: 11,
+	    fontWeight: '700',
+	    lineHeight: 16,
+	  },
+	  flowDisclosureWrap: {
+	    gap: 8,
+	  },
+	  flowDisclosureCard: {
+	    alignItems: 'center',
+	    backgroundColor: colors.surface,
+	    borderColor: colors.outlineSoft,
+	    borderRadius: 14,
+	    borderWidth: 1,
+	    flexDirection: 'row',
+	    gap: 11,
+	    padding: 12,
+	    ...cardShadow,
+	  },
+	  flowDisclosureIcon: {
+	    alignItems: 'center',
+	    backgroundColor: softPrimaryBg,
+	    borderRadius: 16,
+	    height: 42,
+	    justifyContent: 'center',
+	    width: 42,
+	  },
+	  flowDisclosureTitle: {
+	    color: colors.text,
+	    fontSize: 15,
+	    fontWeight: '900',
+	  },
+	  flowDisclosureBody: {
+	    color: colors.muted,
+	    fontSize: 12,
+	    fontWeight: '700',
+	    lineHeight: 17,
+	    marginTop: 2,
+	  },
+	  flowDisclosureAction: {
+	    alignItems: 'center',
+	    backgroundColor: activeAccentBg,
+	    borderRadius: 999,
+	    flexDirection: 'row',
+	    gap: 4,
+	    paddingHorizontal: 9,
+	    paddingVertical: 7,
+	  },
+	  flowDisclosureActionText: {
+	    color: activeAccentText,
+	    fontSize: 11,
+	    fontWeight: '900',
+	  },
+	  chevronOpen: {
+	    transform: [{ rotate: '180deg' }],
+	  },
+	  bellButton: {
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderColor: colors.outlineSoft,
@@ -4485,14 +4923,34 @@ function createStyles(theme: StitchTheme) {
     fontSize: 18,
     fontWeight: '800',
   },
-  cardText: {
-    color: colors.muted,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  timerPanel: {
-    alignItems: 'center',
-    borderColor: activeAccentBorder,
+	  cardText: {
+	    color: colors.muted,
+	    fontSize: 14,
+	    lineHeight: 20,
+	  },
+	  pomodoroRhythmBlock: {
+	    gap: 8,
+	  },
+	  pomodoroChipRow: {
+	    flexDirection: 'row',
+	    flexWrap: 'wrap',
+	    gap: 8,
+	  },
+	  pomodoroChip: {
+	    alignItems: 'center',
+	    borderRadius: 999,
+	    flexDirection: 'row',
+	    gap: 6,
+	    paddingHorizontal: 10,
+	    paddingVertical: 7,
+	  },
+	  pomodoroChipText: {
+	    fontSize: 12,
+	    fontWeight: '900',
+	  },
+	  timerPanel: {
+	    alignItems: 'center',
+	    borderColor: activeAccentBorder,
     borderRadius: 10,
     borderWidth: 1,
     gap: 10,
@@ -5035,15 +5493,43 @@ function createStyles(theme: StitchTheme) {
   smallGhostText: {
     color: colors.muted,
   },
-  profileHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-  },
-  profileStatRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
+	  profileHeader: {
+	    alignItems: 'center',
+	    flexDirection: 'row',
+	    gap: 12,
+	  },
+	  profileAvatarCard: {
+	    alignItems: 'center',
+	    backgroundColor: colors.surface,
+	    borderColor: colors.outlineSoft,
+	    borderRadius: 14,
+	    borderWidth: 1,
+	    flexDirection: 'row',
+	    gap: 12,
+	    padding: 13,
+	    ...cardShadow,
+	  },
+	  profileAvatarPreview: {
+	    alignItems: 'center',
+	    backgroundColor: activeAccentBg,
+	    borderColor: activeAccentBorder,
+	    borderRadius: 28,
+	    borderWidth: 1,
+	    height: 56,
+	    justifyContent: 'center',
+	    overflow: 'hidden',
+	    width: 56,
+	  },
+	  profileAvatarActions: {
+	    flexDirection: 'row',
+	    flexWrap: 'wrap',
+	    gap: 8,
+	    marginTop: 10,
+	  },
+	  profileStatRow: {
+	    flexDirection: 'row',
+	    gap: 10,
+	  },
   profileStatCard: {
     backgroundColor: colors.surface,
     borderColor: colors.outlineSoft,
@@ -5099,14 +5585,28 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '700',
     lineHeight: 22,
   },
-  avatar: {
-    alignItems: 'center',
-    backgroundColor: softPrimaryBg,
-    borderRadius: 26,
-    height: 52,
-    justifyContent: 'center',
-    width: 52,
-  },
+	  avatar: {
+	    alignItems: 'center',
+	    backgroundColor: softPrimaryBg,
+	    borderColor: activeAccentBorder,
+	    borderWidth: 1,
+	    borderRadius: 26,
+	    height: 52,
+	    justifyContent: 'center',
+	    overflow: 'hidden',
+	    width: 52,
+	  },
+	  avatarText: {
+	    color: activeAccentText,
+	    fontSize: 16,
+	    fontWeight: '900',
+	  },
+	  profileAvatarImage: {
+	    borderRadius: 999,
+	    height: '100%',
+	    resizeMode: 'cover',
+	    width: '100%',
+	  },
   scoreBox: {
     alignItems: 'center',
     backgroundColor: colors.successContainer,
