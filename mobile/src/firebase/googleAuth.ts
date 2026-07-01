@@ -135,8 +135,15 @@ async function loadNativeGoogleSignin() {
   try {
     return await import('@react-native-google-signin/google-signin');
   } catch (error) {
+    if (isExpoGoRuntime()) {
+      throw new Error(
+        'Expo Go 不能使用原生 Google Sign-In。請安裝 EasyStudy Android development build / APK 後再測試 Google 登入。',
+      );
+    }
+
+    const detail = error instanceof Error && error.message ? `（${error.message}）` : '';
     throw new Error(
-      'Google 登入需要原生 Google Sign-In module；Expo Go 不能載入它，請重新 prebuild 並安裝 development build。',
+      `Google Sign-In 原生模組未成功載入${detail}。請確認 @react-native-google-signin/google-signin config plugin 已進入 app.config.js，並重新執行 npx expo prebuild / npx expo run:android 安裝新的 APK。`,
     );
   }
 }
@@ -335,7 +342,7 @@ export async function signInWithGoogle() {
 
   if (isExpoGoRuntime()) {
     throw new Error(
-      'Expo Go 不能使用原生 Google Sign-In。真實 Firebase Google 登入請使用 Android development build 或 production build。',
+      'Expo Go 不能使用原生 Google Sign-In。請安裝 EasyStudy Android development build / APK 後再測試 Google 登入。',
     );
   }
 

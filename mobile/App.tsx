@@ -109,6 +109,7 @@ type Level = Exclude<OccupancyLevel, 'no_data'>;
 type AreaFilter = 'all' | `region:${string}` | `district:${string}`;
 type SortMode = 'default' | 'least' | 'most' | 'nearest';
 type ThemePreference = 'system' | 'light' | 'dark';
+type AuthMode = 'signIn' | 'register';
 type FocusMode = 'focus' | 'break';
 type FocusSound = 'silent' | 'library' | 'rain';
 type Coordinates = {
@@ -183,6 +184,17 @@ const APP_COPY = {
     email: '電郵',
     emailPlaceholder: 'student@stu.vtc.edu.hk',
     password: '密碼',
+    authModeSignIn: '登入',
+    authModeRegister: '註冊',
+    authSignInTitle: '登入 EasyStudy',
+    authRegisterTitle: '建立 EasyStudy 帳戶',
+    authSignInBody: '登入後先可以登記座位、收藏自修室同輪候釋出座位。',
+    authRegisterBody: '用電郵同密碼建立 Firebase 帳戶；之後會自動建立 EasyStudy 用戶資料。',
+    authEmailSectionTitle: '電郵帳戶',
+    authGoogleSectionTitle: '快速登入',
+    authGoogleRequirement: '需要 Android APK / development build；emulator 或手機亦要先登入 Google 帳號。',
+    authRegisterSwitchHint: '未有帳戶？切換到「註冊」建立 Firebase 帳戶。',
+    authSignInSwitchHint: '已有帳戶？切換到「登入」即可繼續。',
     accountPasswordLogin: '登入',
     createFirebaseAccount: '建立 Firebase 帳戶',
     emailPasswordRequired: '請輸入電郵和密碼。',
@@ -416,6 +428,17 @@ const APP_COPY = {
     email: 'Email',
     emailPlaceholder: 'student@stu.vtc.edu.hk',
     password: 'Password',
+    authModeSignIn: 'Sign in',
+    authModeRegister: 'Register',
+    authSignInTitle: 'Sign in to EasyStudy',
+    authRegisterTitle: 'Create an EasyStudy account',
+    authSignInBody: 'Signing in unlocks seat registration, favourites, and release queues.',
+    authRegisterBody: 'Create a Firebase account with email and password. EasyStudy will create the matching profile automatically.',
+    authEmailSectionTitle: 'Email account',
+    authGoogleSectionTitle: 'Quick sign-in',
+    authGoogleRequirement: 'Requires the Android APK / development build; the emulator or phone must also be signed into Google.',
+    authRegisterSwitchHint: 'No account yet? Switch to Register to create a Firebase account.',
+    authSignInSwitchHint: 'Already have an account? Switch to Sign in to continue.',
     accountPasswordLogin: 'Sign in',
     createFirebaseAccount: 'Create Firebase account',
     emailPasswordRequired: 'Enter email and password.',
@@ -1755,6 +1778,7 @@ function AuthScreen({
   const { colors, screenGradient, styles } = useDesign();
   const { copy } = useI18n();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
@@ -1762,8 +1786,18 @@ function AuthScreen({
   const authBusy = Boolean(busy) || submitting;
   const showDemoSeed = isDemoSeedEnabled();
   const demoSeedBusy = busy === 'demoSeed';
+  const creatingAccount = authMode === 'register';
+  const authTitle = creatingAccount ? copy.authRegisterTitle : copy.authSignInTitle;
+  const authBody = creatingAccount ? copy.authRegisterBody : copy.authSignInBody;
+  const authSwitchHint = creatingAccount ? copy.authSignInSwitchHint : copy.authRegisterSwitchHint;
+  const authPrimaryLabel = creatingAccount ? copy.createFirebaseAccount : copy.accountPasswordLogin;
 
-  async function submitEmailPassword(creatingAccount = false) {
+  function selectAuthMode(nextMode: AuthMode) {
+    setAuthMode(nextMode);
+    setLocalError(null);
+  }
+
+  async function submitEmailPassword() {
     setLocalError(null);
     if (!email.trim() || !password) {
       setLocalError(copy.emailPasswordRequired);
@@ -1867,35 +1901,49 @@ function AuthScreen({
         <Text style={styles.authTitle}>EasyStudy</Text>
         <Text style={styles.authSubtitle}>{copy.authSubtitle}</Text>
 
-        <InfoStrip text={copy.firebaseOnlyNote} />
-        <Input
-          label={copy.email}
-          value={email}
-          onChangeText={setEmail}
-          placeholder={copy.emailPlaceholder}
-          autoCapitalize="none"
-          keyboardType="email-address"
-        />
-        <Input label={copy.password} value={password} onChangeText={setPassword} secureTextEntry />
+        <View style={styles.segment}>
+          <SegmentButton active={!creatingAccount} label={copy.authModeSignIn} onPress={() => selectAuthMode('signIn')} />
+          <SegmentButton active={creatingAccount} label={copy.authModeRegister} onPress={() => selectAuthMode('register')} />
+        </View>
 
-        {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
-        <PrimaryAction
-          icon={LogIn}
-          label={authBusy ? copy.processing : copy.accountPasswordLogin}
-          disabled={authBusy}
-          onPress={() => submitEmailPassword(false)}
-        />
-        <SmallAction
-          label={copy.createFirebaseAccount}
-          tone="ghost"
-          disabled={authBusy}
-          onPress={() => submitEmailPassword(true)}
-        />
-        <Text style={styles.authDividerText}>{copy.orUseGoogle}</Text>
-        <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitGoogle}>
-          <ShieldCheck color={colors.primary} size={19} />
-          <Text style={styles.googleButtonText}>{authBusy ? copy.processing : copy.googleLogin}</Text>
-        </Pressable>
+        <View style={styles.authModeSummary}>
+          <Text style={styles.authModeTitle}>{authTitle}</Text>
+          <Text style={styles.authModeBody}>{authBody}</Text>
+        </View>
+
+        <View style={styles.authMethodCard}>
+          <Text style={styles.smallLabel}>{copy.authEmailSectionTitle}</Text>
+          <InfoStrip text={copy.firebaseOnlyNote} />
+          <Input
+            label={copy.email}
+            value={email}
+            onChangeText={setEmail}
+            placeholder={copy.emailPlaceholder}
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
+          <Input label={copy.password} value={password} onChangeText={setPassword} secureTextEntry />
+          {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
+          <PrimaryAction
+            icon={LogIn}
+            label={authBusy ? copy.processing : authPrimaryLabel}
+            disabled={authBusy}
+            onPress={submitEmailPassword}
+          />
+          <Text style={styles.authSwitchHint}>{authSwitchHint}</Text>
+        </View>
+
+        <View style={styles.authMethodCard}>
+          <Text style={styles.smallLabel}>{copy.authGoogleSectionTitle}</Text>
+          <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitGoogle}>
+            <View style={styles.googleLogoMark}>
+              <Text style={styles.googleLogoText}>G</Text>
+            </View>
+            <Text style={styles.googleButtonText}>{authBusy ? copy.processing : copy.googleLogin}</Text>
+          </Pressable>
+          <InfoStrip text={copy.authGoogleRequirement} />
+        </View>
+
         {showDemoSeed ? (
           <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitDemoSeed}>
             <UsersRound color={colors.primary} size={19} />
@@ -3691,19 +3739,21 @@ function createStyles(theme: StitchTheme) {
   },
   authScroll: {
     flexGrow: 1,
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
   },
   authPage: {
     alignSelf: 'center',
-    gap: 14,
-    justifyContent: 'center',
+    gap: 12,
+    justifyContent: 'flex-start',
     maxWidth: 520,
-    padding: 24,
+    paddingHorizontal: 24,
+    paddingBottom: 24,
+    paddingTop: 14,
     width: '100%',
   },
   authTopActions: {
     alignItems: 'flex-start',
-    minHeight: 38,
+    minHeight: 34,
     width: '100%',
   },
   authSettingsPanel: {
@@ -3717,13 +3767,13 @@ function createStyles(theme: StitchTheme) {
   },
   authLogo: {
     alignSelf: 'center',
-    height: 76,
+    height: 60,
     resizeMode: 'contain',
-    width: 76,
+    width: 60,
   },
   authTitle: {
     color: colors.primary,
-    fontSize: 34,
+    fontSize: 31,
     fontWeight: '800',
     letterSpacing: 0,
     textAlign: 'center',
@@ -3739,6 +3789,39 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '800',
     textAlign: 'center',
     textTransform: 'uppercase',
+  },
+  authModeSummary: {
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+  },
+  authModeTitle: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  authModeBody: {
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  authMethodCard: {
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 10,
+    padding: 12,
+    ...cardShadow,
+  },
+  authSwitchHint: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 17,
+    textAlign: 'center',
   },
   header: {
     alignItems: 'center',
@@ -5146,6 +5229,21 @@ function createStyles(theme: StitchTheme) {
     justifyContent: 'center',
     minHeight: 48,
     paddingHorizontal: 14,
+  },
+  googleLogoMark: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 28,
+    justifyContent: 'center',
+    width: 28,
+  },
+  googleLogoText: {
+    color: '#4285F4',
+    fontSize: 16,
+    fontWeight: '900',
   },
   googleButtonText: {
     color: colors.primary,
