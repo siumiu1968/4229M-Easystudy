@@ -37,7 +37,7 @@ Group 1:
    curl -X POST http://127.0.0.1:8016/api/admin/reset
    ```
 
-Firebase storage is enabled only when `FIREBASE_CREDENTIALS` points to a Firebase service-account JSON. Without it, the API uses `backend/data/easystudy_state.json` for local testing. The Android emulator must use `http://10.0.2.2:8016/api` because `127.0.0.1` inside Android points at the emulator, not the Mac.
+Firebase storage is enabled when `FIREBASE_CREDENTIALS` points to a Firebase service-account JSON, or when `FIREBASE_AUTH_MODE=cli` is set with the Firebase CLI login plus `FIREBASE_CLIENT_ID` and `FIREBASE_CLIENT_SECRET` for Firestore REST access. Without either option, the API uses `backend/data/easystudy_state.json` for local testing. The Android emulator must use `http://10.0.2.2:8016/api` because `127.0.0.1` inside Android points at the emulator, not the Mac.
 
 ## Automated Local Verification
 

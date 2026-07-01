@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -73,6 +74,7 @@ def test_firebase_email_password_token_creates_backend_user(client: TestClient, 
             "uid": "firebase-email-uid-12345678",
             "email": "firebase.user@stu.vtc.edu.hk",
             "display_name": "firebase.user",
+            "photo_url": "https://example.com/firebase-user.png",
             "provider_ids": ["password"],
         }
 
@@ -82,9 +84,51 @@ def test_firebase_email_password_token_creates_backend_user(client: TestClient, 
     second = _json(client.post("/api/auth/firebase", json={"id_token": "firebase-email-password-token"}))
 
     assert first["user"]["email"] == "firebase.user@stu.vtc.edu.hk"
+    assert first["user"]["photo_url"] == "https://example.com/firebase-user.png"
     assert first["user"]["student_id"].startswith("firebase-")
     assert second["user"]["user_id"] == first["user"]["user_id"]
+    assert second["user"]["photo_url"] == "https://example.com/firebase-user.png"
     assert first["storage_backend"] == "local_json"
+
+
+def test_firebase_lookup_preserves_provider_photo_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    class FakeResponse:
+        def __enter__(self) -> "FakeResponse":
+            return self
+
+        def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return json.dumps(
+                {
+                    "users": [
+                        {
+                            "localId": "google-user-12345678",
+                            "email": "google.user@example.com",
+                            "emailVerified": True,
+                            "displayName": "Google User",
+                            "providerUserInfo": [
+                                {
+                                    "providerId": "google.com",
+                                    "federatedId": "google.user@example.com",
+                                    "displayName": "Google User",
+                                    "photoUrl": "https://example.com/google-photo.jpg",
+                                }
+                            ],
+                        }
+                    ]
+                }
+            ).encode()
+
+    monkeypatch.setattr(main, "FIREBASE_WEB_API_KEY", "test-api-key")
+    monkeypatch.setattr(main.urllib.request, "urlopen", lambda request, timeout=30: FakeResponse())
+
+    account = main.firebase_auth_lookup("firebase-google-id-token", required_provider="google.com")
+
+    assert account["email"] == "google.user@example.com"
+    assert account["display_name"] == "Google User"
+    assert account["photo_url"] == "https://example.com/google-photo.jpg"
 
 
 def test_manual_full_seat_handover_flow(client: TestClient) -> None:

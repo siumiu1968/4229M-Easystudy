@@ -15,6 +15,7 @@ export type AppUser = {
   display_name: string;
   student_id: string;
   email: string;
+  photo_url?: string | null;
   trust_score: number;
   reports_count: number;
   seats_shared: number;

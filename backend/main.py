@@ -80,6 +80,13 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
+def first_text(*values: Any) -> str | None:
+    for value in values:
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
 class RoomCatalogItem(BaseModel):
     room_id: str
     name: str
@@ -168,6 +175,7 @@ class User(BaseModel):
     display_name: str
     student_id: str
     email: str
+    photo_url: str | None = None
     trust_score: int = 100
     reports_count: int = 0
     seats_shared: int = 0
@@ -409,10 +417,20 @@ def firebase_auth_lookup(id_token: str, required_provider: str | None = None) ->
         raise HTTPException(status_code=401, detail="Google account email is not verified")
 
     display_name = (firebase_user.get("displayName") or email.split("@")[0]).strip()
+    photo_url = first_text(
+        firebase_user.get("photoUrl"),
+        firebase_user.get("photoURL"),
+        *(
+            value
+            for provider_profile in firebase_user.get("providerUserInfo", [])
+            for value in (provider_profile.get("photoUrl"), provider_profile.get("photoURL"))
+        ),
+    )
     return {
         "uid": firebase_user.get("localId") or "",
         "email": email,
         "display_name": display_name or email.split("@")[0],
+        "photo_url": photo_url,
         "provider_ids": sorted(provider_ids),
     }
 
@@ -493,7 +511,13 @@ def decode_firestore_value(value: dict[str, Any]) -> Any:
 
 
 class RestFirestoreDocument:
-    def __init__(self, project_id: str, collection_name: str, document_name: str, refresh_token: str) -> None:
+    def __init__(
+        self,
+        project_id: str,
+        collection_name: str,
+        document_name: str,
+        refresh_token: str,
+    ) -> None:
         self._refresh_token = refresh_token
         self._access_token: str | None = None
         self._base_url = (
@@ -605,6 +629,8 @@ class StateStore:
             raw = completed.stdout.strip()
             raw = raw[raw.find("{") :] if "{" in raw else raw
             accounts = json.loads(raw).get("result", [])
+            if not FIREBASE_CLI_CLIENT_ID or not FIREBASE_CLI_CLIENT_SECRET:
+                return None
             refresh_token = next(
                 (
                     account.get("tokens", {}).get("refresh_token")
@@ -659,18 +685,26 @@ class StateStore:
 
     def load(self) -> dict[str, Any] | None:
         if self._doc:
-            if isinstance(self._doc, RestFirestoreDocument):
-                return self._doc.get()
-            snap = self._doc.get()
-            return snap.to_dict() if snap.exists else None
+            try:
+                if isinstance(self._doc, RestFirestoreDocument):
+                    return self._doc.get()
+                snap = self._doc.get()
+                return snap.to_dict() if snap.exists else None
+            except Exception:
+                self._doc = None
+                self.backend = "local_json"
         if DATA_FILE.exists():
             return json.loads(DATA_FILE.read_text())
         return None
 
     def save(self, data: dict[str, Any]) -> None:
         if self._doc:
-            self._doc.set(data)
-            return
+            try:
+                self._doc.set(data)
+                return
+            except Exception:
+                self._doc = None
+                self.backend = "local_json"
         DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
         DATA_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2))
 
@@ -1149,6 +1183,7 @@ def login(request: LoginRequest) -> AuthResponse:
 
 def auth_response_from_firebase_account(account: dict[str, Any]) -> AuthResponse:
     email = account["email"]
+    photo_url = first_text(account.get("photo_url"))
     user = next((item for item in users.values() if item.email.lower() == email), None)
 
     if not user:
@@ -1159,10 +1194,13 @@ def auth_response_from_firebase_account(account: dict[str, Any]) -> AuthResponse
             display_name=account["display_name"],
             student_id=f"firebase-{firebase_uid[-8:]}",
             email=email,
+            photo_url=photo_url,
         )
         users[user_id] = user
     elif user.display_name == user.email.split("@")[0] and account["display_name"]:
         user.display_name = account["display_name"]
+    if photo_url and user.photo_url != photo_url:
+        user.photo_url = photo_url
 
     token = secrets.token_urlsafe(32)
     tokens[token] = user.user_id

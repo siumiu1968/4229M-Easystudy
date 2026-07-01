@@ -336,8 +336,8 @@ const APP_COPY = {
     notificationsTitle: '通知',
     noNotifications: '暫時未有通知。',
     avatarTitle: '個人頭像',
-    avatarBody: '可在本機自訂頭像；如登入來源日後提供頭像，亦可改為同步顯示。',
-    avatarPickAction: '選擇頭像',
+    avatarBody: 'Google 帳戶相片會自動顯示；你亦可在本機選擇自訂頭像覆蓋顯示。',
+    avatarPickAction: '自訂頭像',
     avatarChangeAction: '更換頭像',
     avatarRemoveAction: '移除頭像',
     avatarPermissionError: '需要相簿權限才可選擇頭像。',
@@ -601,8 +601,8 @@ const APP_COPY = {
     notificationsTitle: 'Notifications',
     noNotifications: 'No notifications yet.',
     avatarTitle: 'Profile avatar',
-    avatarBody: 'Customize your avatar on this device. If the sign-in provider later returns a photo, it can be synced here.',
-    avatarPickAction: 'Choose avatar',
+    avatarBody: 'Your Google account photo appears automatically. You can override it on this device with a custom avatar.',
+    avatarPickAction: 'Customize avatar',
     avatarChangeAction: 'Change avatar',
     avatarRemoveAction: 'Remove avatar',
     avatarPermissionError: 'Photo library permission is required to choose an avatar.',
@@ -1722,6 +1722,7 @@ export default function App() {
   }
 
   const activeTab = guestMode ? 'home' : tab;
+  const displayedAvatarUri = guestMode ? null : avatarUri ?? currentUser?.photo_url ?? null;
   const appContent =
     activeTab === 'home' ? (
       <HomeScreen
@@ -1818,7 +1819,8 @@ export default function App() {
       <ProfileScreen
         profile={profile}
         currentUser={currentUser}
-        avatarUri={avatarUri}
+        avatarUri={displayedAvatarUri}
+        hasCustomAvatar={Boolean(avatarUri)}
         studentCardUri={studentCardUri}
         releaseMinutes={releaseMinutes}
         appealReason={appealReason}
@@ -1849,7 +1851,7 @@ export default function App() {
             <Header
               user={currentUser}
               guestMode={guestMode}
-              avatarUri={guestMode ? null : avatarUri}
+              avatarUri={displayedAvatarUri}
               unreadCount={unreadCount}
               onLogout={logout}
               onOpenProfile={() => setTab('profile')}
@@ -2872,6 +2874,7 @@ function ProfileScreen({
   profile,
   currentUser,
   avatarUri,
+  hasCustomAvatar,
   studentCardUri,
   releaseMinutes,
   appealReason,
@@ -2894,6 +2897,7 @@ function ProfileScreen({
   profile: UserProfile | null;
   currentUser: AppUser | null;
   avatarUri: string | null;
+  hasCustomAvatar: boolean;
   studentCardUri: string | null;
   releaseMinutes: string;
   appealReason: string;
@@ -2953,8 +2957,8 @@ function ProfileScreen({
           <Text style={styles.cardTitle}>{copy.avatarTitle}</Text>
           <Text style={styles.cardText}>{copy.avatarBody}</Text>
           <View style={styles.profileAvatarActions}>
-            <SmallAction label={avatarUri ? copy.avatarChangeAction : copy.avatarPickAction} onPress={onPickAvatar} />
-            {avatarUri ? <SmallAction label={copy.avatarRemoveAction} tone="ghost" onPress={onRemoveAvatar} /> : null}
+            <SmallAction label={hasCustomAvatar ? copy.avatarChangeAction : copy.avatarPickAction} onPress={onPickAvatar} />
+            {hasCustomAvatar ? <SmallAction label={copy.avatarRemoveAction} tone="ghost" onPress={onRemoveAvatar} /> : null}
           </View>
         </View>
       </View>
