@@ -205,6 +205,23 @@ const APP_COPY = {
     flowQueueBody: '搵位用戶加入隊列，輪到就接受預訂，按時到場攞位。',
     flowTrustTitle: '雙方確認',
     flowTrustBody: '交接要雙方確認；如未到場可舉報，亦可提交申訴。',
+    quickStartTitle: '你今日想做咩？',
+    quickStartSubtitle: '先分清「搵位」定「用緊位」，再入相應流程，唔使喺頁面入面估。',
+    quickFindTitle: '我想搵位',
+    quickFindBody: '查看少人自修室、回報現場情況，或者輪候即將釋出嘅座位。',
+    quickFindAction: '開始搵位',
+    quickRegisterTitle: '我已坐低',
+    quickRegisterBody: '登記自己座位做私密統計；普通用戶要相片，學生驗證用戶可豁免。',
+    quickRegisterAction: '登記座位',
+    quickBrowseTitle: '先睇邊度少人',
+    quickBrowseBody: '按 App 用戶佔用率排序，只睇低/中/高情況，訪客模式都可以用。',
+    quickBrowseAction: '少人先排序',
+    activeSeatHomeTitle: '你而家有座位',
+    activeSeatHomeBody: '系統已將你視為用緊位嘅用戶；如準備走，請最少 10 分鐘前設定釋出。',
+    activeSeatManage: '設定釋出',
+    activeSeatOpenRoom: '查看自修室',
+    activeSeatReleaseSet: '已設定釋出',
+    hideNotifications: '收起通知',
     searchPlaceholder: '搜尋地區、自修室、地址',
     rooms: '自修室',
     roomsUnit: '間',
@@ -238,6 +255,12 @@ const APP_COPY = {
     modeGuideRegisterBody: '只係後台記錄你坐邊個位，其他用戶只會見到佔用率，唔會公開座位號碼。',
     modeGuideFindTitle: '你而家係「搵位」',
     modeGuideFindBody: '可以回報現場低/中/高佔用率，亦可以輪候即將釋出嘅座位。',
+    modeChecklistPrivacy: '座位號碼唔公開',
+    modeChecklistPhoto: '相片 / 學生驗證',
+    modeChecklistTenMinutes: '最少 10 分鐘前釋出',
+    modeChecklistReport: '現場低中高回報',
+    modeChecklistQueue: '輪候即將釋出',
+    modeChecklistConfirm: '雙方確認交接',
     privateSeatRegistration: '私人座位登記',
     privateSeatDescription: '呢個座位圖只用嚟俾你選擇座位；其他用戶唔會見到邊個座位已被登記，後台只用嚟計算 App 用戶佔用率。',
     verifiedSeatExempt: '你已完成學生驗證，登記座位時可豁免相片驗證。',
@@ -415,6 +438,23 @@ const APP_COPY = {
     flowQueueBody: 'Seat seekers join the queue, accept when it is their turn, and arrive on time.',
     flowTrustTitle: 'Both confirm',
     flowTrustBody: 'Both sides confirm handover. No-show reports affect trust score, with appeal available.',
+    quickStartTitle: 'What do you need today?',
+    quickStartSubtitle: 'Choose whether you are finding a seat or already seated before entering the detailed flow.',
+    quickFindTitle: 'I need a seat',
+    quickFindBody: 'Check quieter rooms, report onsite occupancy, or queue for seats preparing to release.',
+    quickFindAction: 'Start finding',
+    quickRegisterTitle: 'I am seated',
+    quickRegisterBody: 'Register your seat privately for occupancy stats. Regular users need a photo; verified students can skip it.',
+    quickRegisterAction: 'Register seat',
+    quickBrowseTitle: 'Browse quiet rooms',
+    quickBrowseBody: 'Sort by app-user occupancy and read low / medium / high levels. Guest mode can use this too.',
+    quickBrowseAction: 'Least busy first',
+    activeSeatHomeTitle: 'You have a current seat',
+    activeSeatHomeBody: 'The app treats you as currently seated. If you are leaving, schedule release at least 10 minutes ahead.',
+    activeSeatManage: 'Set release',
+    activeSeatOpenRoom: 'Open room',
+    activeSeatReleaseSet: 'Release scheduled',
+    hideNotifications: 'Hide notifications',
     searchPlaceholder: 'Search district, study room, address',
     rooms: 'Study rooms',
     roomsUnit: 'study rooms',
@@ -448,6 +488,12 @@ const APP_COPY = {
     modeGuideRegisterBody: 'The backend records your seat privately. Other users only see occupancy level, not your seat number.',
     modeGuideFindTitle: 'You are finding a seat',
     modeGuideFindBody: 'Report onsite occupancy as low / medium / high, or queue for seats preparing to release.',
+    modeChecklistPrivacy: 'Seat number stays private',
+    modeChecklistPhoto: 'Photo / student verification',
+    modeChecklistTenMinutes: 'Release at least 10 min ahead',
+    modeChecklistReport: 'Report onsite low / medium / high',
+    modeChecklistQueue: 'Queue for releasing seats',
+    modeChecklistConfirm: 'Both sides confirm',
     privateSeatRegistration: 'Private seat registration',
     privateSeatDescription: 'This seat map is only used for your seat selection. Other users cannot see which exact seats are occupied; the backend only uses it to calculate app-user occupancy.',
     verifiedSeatExempt: 'Student verification is complete, so seat photo verification is waived.',
@@ -696,6 +742,10 @@ function peopleCountLabel(count: number, language: AppLanguage, copy: AppCopy) {
     return `${count} ${count === 1 ? 'person' : copy.peopleUnit}`;
   }
   return `${count} ${copy.peopleUnit}`;
+}
+
+function notificationBadgeText(count: number) {
+  return count > 99 ? '99+' : String(count);
 }
 
 function queueStatusLabel(status?: ReleaseOffer['my_queue_status'] | null, copy: AppCopy = APP_COPY['zh-Hant']) {
@@ -1246,6 +1296,42 @@ export default function App() {
     }
   }
 
+  async function startRoomFlow(mode: RoomMode) {
+    if (guestMode || !currentUser) {
+      setMessage(copy.readonlyGuest);
+      return;
+    }
+
+    const room = selectedRoom ?? rooms[0];
+    if (!room) {
+      setMessage(copy.noRooms);
+      return;
+    }
+
+    setSelectedRoomId(room.room_id);
+    setRoomMode(mode);
+    setTab('room');
+    setSelectedSeat(null);
+    setSeatPhotoUri(null);
+    await loadRoomSideData(room.room_id, currentUser);
+  }
+
+  function browseQuietRooms() {
+    setSortMode('least');
+    setTab('home');
+  }
+
+  async function openCurrentSeatRoom() {
+    if (!currentUser) return;
+    const roomId = profile?.active_session?.room_id ?? selectedRoom?.room_id;
+    if (!roomId) return;
+    setSelectedRoomId(roomId);
+    setRoomMode('register');
+    setTab('room');
+    setSelectedSeat(profile?.active_session?.seat_number ?? null);
+    await loadRoomSideData(roomId, currentUser);
+  }
+
   async function pickVerificationImage(kind: 'seat' | 'student') {
     await run(`pick-${kind}`, async () => {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -1276,12 +1362,17 @@ export default function App() {
     });
   }
 
-  async function openNotifications() {
+  async function openNotifications(forceOpen = false) {
     if (!currentUser) return;
-    setShowNotifications((value) => !value);
+    setShowNotifications((value) => (forceOpen ? true : !value));
     const response = await api.markNotificationsRead(currentUser.user_id);
     setNotifications(response.items);
     setUnreadCount(response.unread_count);
+  }
+
+  async function openNotificationsFromHeader() {
+    setTab('home');
+    await openNotifications(true);
   }
 
   async function registerSeat() {
@@ -1514,7 +1605,7 @@ export default function App() {
         locationBusy={locationBusy}
         locationError={locationError}
         guestMode={guestMode}
-        unreadCount={unreadCount}
+        profile={profile}
         notifications={notifications}
         showNotifications={showNotifications}
         onSearch={setSearch}
@@ -1526,7 +1617,12 @@ export default function App() {
         onSortMode={selectSortMode}
         onRoomPress={selectRoom}
         onToggleFavorite={toggleFavorite}
-        onOpenNotifications={openNotifications}
+        onStartFind={() => startRoomFlow('find')}
+        onStartRegister={() => startRoomFlow('register')}
+        onBrowseQuietRooms={browseQuietRooms}
+        onOpenCurrentSeatRoom={openCurrentSeatRoom}
+        onManageCurrentSeat={() => setTab('profile')}
+        onCloseNotifications={() => setShowNotifications(false)}
       />
     ) : activeTab === 'room' && selectedRoom ? (
       <RoomScreen
@@ -1618,8 +1714,10 @@ export default function App() {
             <Header
               user={currentUser}
               guestMode={guestMode}
+              unreadCount={unreadCount}
               onLogout={logout}
               onOpenSettings={() => setTab('settings')}
+              onOpenNotifications={openNotificationsFromHeader}
               onToggleTheme={toggleThemePreference}
             />
             {message ? <Banner tone="success" text={message} onDismiss={() => setMessage(null)} /> : null}
@@ -1816,17 +1914,21 @@ function AuthScreen({
 function Header({
   user,
   guestMode,
+  unreadCount,
   onLogout,
   onOpenSettings,
+  onOpenNotifications,
   onToggleTheme,
 }: {
   user: AppUser | null;
   guestMode: boolean;
+  unreadCount: number;
   onLogout: () => void;
   onOpenSettings: () => void;
+  onOpenNotifications: () => void;
   onToggleTheme: () => void;
 }) {
-  const { styles, theme } = useDesign();
+  const { colors, styles, theme } = useDesign();
   const { copy } = useI18n();
   return (
     <View style={styles.header}>
@@ -1840,6 +1942,14 @@ function Header({
       <View style={styles.headerActions}>
         {guestMode ? null : (
           <>
+            <Pressable style={styles.headerBellButton} accessibilityLabel={copy.notificationsTitle} onPress={onOpenNotifications}>
+              <Bell color={colors.primary} size={20} />
+              {unreadCount > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{notificationBadgeText(unreadCount)}</Text>
+                </View>
+              ) : null}
+            </Pressable>
             <IconAction icon={Settings} label={copy.openSettings} onPress={onOpenSettings} />
             <IconAction icon={theme.dark ? Sun : Moon} label={theme.dark ? copy.toggleLight : copy.toggleDark} onPress={onToggleTheme} />
           </>
@@ -1961,6 +2071,141 @@ function HomeFlowRail() {
   );
 }
 
+function ActiveSeatHomeCard({
+  profile,
+  rooms,
+  onManage,
+  onOpenRoom,
+}: {
+  profile: UserProfile;
+  rooms: Room[];
+  onManage: () => void;
+  onOpenRoom: () => void | Promise<void>;
+}) {
+  const { styles } = useDesign();
+  const { copy, language } = useI18n();
+  const active = profile.active_session;
+  if (!active) return null;
+
+  const room = rooms.find((item) => item.room_id === active.room_id);
+  const release = profile.active_release;
+  const roomName = language === 'en'
+    ? room?.name ?? release?.room_name ?? active.room_id
+    : room?.name_zh ?? release?.room_name_zh ?? active.room_id;
+  const statusText = seatSessionStatusLabel(active.status, copy);
+  const releaseText = release
+    ? `${copy.activeSeatReleaseSet}: ${formatTime(release.expected_release_at, language)} · ${peopleCountLabel(release.queue_count, language, copy)}`
+    : copy.activeSeatHomeBody;
+
+  return (
+    <LinearGradient colors={['#0C6B8F', '#08876D', '#FF7A45']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.activeSeatCard}>
+      <FloatingAccent style={styles.activeSeatBlobOne} duration={3600} />
+      <FloatingAccent style={styles.activeSeatBlobTwo} delay={500} duration={4200} />
+      <View style={styles.activeSeatTop}>
+        <View style={styles.activeSeatIcon}>
+          <CheckCircle2 color="#0C6B8F" size={24} strokeWidth={2.8} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.activeSeatTitle}>{copy.activeSeatHomeTitle}</Text>
+          <Text style={styles.activeSeatRoom}>{roomName}</Text>
+        </View>
+      </View>
+      <Text style={styles.activeSeatBody}>{`${copy.seat} ${active.seat_number} · ${statusText}`}</Text>
+      <Text style={styles.activeSeatMeta}>{releaseText}</Text>
+      <View style={styles.activeSeatActionRow}>
+        <Pressable style={styles.activeSeatButton} onPress={onManage}>
+          <Clock3 color="#0C6B8F" size={16} strokeWidth={2.6} />
+          <Text style={styles.activeSeatButtonText}>{copy.activeSeatManage}</Text>
+        </Pressable>
+        <Pressable style={styles.activeSeatGhostButton} onPress={onOpenRoom}>
+          <Library color="#FFFFFF" size={16} strokeWidth={2.6} />
+          <Text style={styles.activeSeatGhostText}>{copy.activeSeatOpenRoom}</Text>
+        </Pressable>
+      </View>
+    </LinearGradient>
+  );
+}
+
+function HomeQuickStart({
+  guestMode,
+  onStartFind,
+  onStartRegister,
+  onBrowseQuietRooms,
+}: {
+  guestMode: boolean;
+  onStartFind: () => void | Promise<void>;
+  onStartRegister: () => void | Promise<void>;
+  onBrowseQuietRooms: () => void;
+}) {
+  const { colors, styles } = useDesign();
+  const { copy } = useI18n();
+  const items: Array<{
+    icon: typeof Home;
+    title: string;
+    body: string;
+    action: string;
+    color: string;
+    bg: string;
+    onPress: () => void | Promise<void>;
+  }> = [
+    {
+      icon: UsersRound,
+      title: copy.quickFindTitle,
+      body: copy.quickFindBody,
+      action: guestMode ? copy.readonlyGuest : copy.quickFindAction,
+      color: '#15956D',
+      bg: 'rgba(39, 174, 96, 0.15)',
+      onPress: onStartFind,
+    },
+    {
+      icon: CheckCircle2,
+      title: copy.quickRegisterTitle,
+      body: copy.quickRegisterBody,
+      action: guestMode ? copy.readonlyGuest : copy.quickRegisterAction,
+      color: colors.primary,
+      bg: 'rgba(47, 128, 237, 0.15)',
+      onPress: onStartRegister,
+    },
+    {
+      icon: Flame,
+      title: copy.quickBrowseTitle,
+      body: copy.quickBrowseBody,
+      action: copy.quickBrowseAction,
+      color: '#E04435',
+      bg: 'rgba(239, 68, 68, 0.14)',
+      onPress: onBrowseQuietRooms,
+    },
+  ];
+
+  return (
+    <View style={styles.quickStartBlock}>
+      <View>
+        <Text style={styles.sectionTitle}>{copy.quickStartTitle}</Text>
+        <Text style={styles.quickStartSubtitle}>{copy.quickStartSubtitle}</Text>
+      </View>
+      <View style={styles.quickStartGrid}>
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Pressable key={item.title} style={styles.quickStartCard} onPress={item.onPress}>
+              <View style={[styles.quickStartIcon, { backgroundColor: item.bg }]}>
+                <Icon color={item.color} size={21} strokeWidth={2.6} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.quickStartTitle}>{item.title}</Text>
+                <Text style={styles.quickStartBody}>{item.body}</Text>
+              </View>
+              <View style={[styles.quickStartAction, { backgroundColor: item.bg }]}>
+                <Text style={[styles.quickStartActionText, { color: item.color }]}>{item.action}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 function HomeScreen({
   rooms,
   totalRooms,
@@ -1974,7 +2219,7 @@ function HomeScreen({
   locationBusy,
   locationError,
   guestMode,
-  unreadCount,
+  profile,
   notifications,
   showNotifications,
   onSearch,
@@ -1983,7 +2228,12 @@ function HomeScreen({
   onSortMode,
   onRoomPress,
   onToggleFavorite,
-  onOpenNotifications,
+  onStartFind,
+  onStartRegister,
+  onBrowseQuietRooms,
+  onOpenCurrentSeatRoom,
+  onManageCurrentSeat,
+  onCloseNotifications,
 }: {
   rooms: Room[];
   totalRooms: number;
@@ -1997,7 +2247,7 @@ function HomeScreen({
   locationBusy: boolean;
   locationError: string | null;
   guestMode: boolean;
-  unreadCount: number;
+  profile: UserProfile | null;
   notifications: NotificationItem[];
   showNotifications: boolean;
   onSearch: (value: string) => void;
@@ -2006,7 +2256,12 @@ function HomeScreen({
   onSortMode: (value: SortMode) => void;
   onRoomPress: (room: Room) => void;
   onToggleFavorite: (room: Room) => void;
-  onOpenNotifications: () => void;
+  onStartFind: () => void | Promise<void>;
+  onStartRegister: () => void | Promise<void>;
+  onBrowseQuietRooms: () => void;
+  onOpenCurrentSeatRoom: () => void | Promise<void>;
+  onManageCurrentSeat: () => void;
+  onCloseNotifications: () => void;
 }) {
   const { colors, heroOverlayGradient, styles } = useDesign();
   const { copy, language } = useI18n();
@@ -2030,16 +2285,6 @@ function HomeScreen({
           <Text style={styles.homeHeroTitle}>{copy.homeHeroTitle}</Text>
           <Text style={styles.homeHeroSubtitle}>{copy.homeHeroSubtitle}</Text>
         </LinearGradient>
-        {guestMode ? null : (
-          <Pressable style={styles.bellButton} onPress={onOpenNotifications}>
-            <Bell color={colors.text} size={22} />
-            {unreadCount > 0 ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{unreadCount}</Text>
-              </View>
-            ) : null}
-          </Pressable>
-        )}
       </View>
 
       <View style={styles.insightGrid}>
@@ -2048,9 +2293,25 @@ function HomeScreen({
         <HomeInsightCard icon={Timer} value="25" label={copy.bottomFocus} detail={copy.focusModeTitle} tone="tomato" />
       </View>
 
+      {profile?.active_session ? (
+        <ActiveSeatHomeCard
+          profile={profile}
+          rooms={rooms}
+          onManage={onManageCurrentSeat}
+          onOpenRoom={onOpenCurrentSeatRoom}
+        />
+      ) : null}
+
+      <HomeQuickStart
+        guestMode={guestMode}
+        onStartFind={onStartFind}
+        onStartRegister={onStartRegister}
+        onBrowseQuietRooms={onBrowseQuietRooms}
+      />
+
       {guestMode ? null : <HomeFlowRail />}
 
-      {showNotifications ? <NotificationsPanel notifications={notifications} /> : null}
+      {showNotifications ? <NotificationsPanel notifications={notifications} onClose={onCloseNotifications} /> : null}
 
       <View style={styles.searchBox}>
         <Search color={colors.muted} size={18} />
@@ -2229,6 +2490,17 @@ function RoomModeGuide({ mode }: { mode: RoomMode }) {
   const accent = isRegister
     ? { color: colors.primary, bg: 'rgba(47, 128, 237, 0.15)' }
     : { color: '#15956D', bg: 'rgba(39, 174, 96, 0.15)' };
+  const checklist: Array<{ icon: typeof Home; label: string; color: string; bg: string }> = isRegister
+    ? [
+        { icon: ShieldCheck, label: copy.modeChecklistPrivacy, color: colors.primary, bg: 'rgba(47, 128, 237, 0.15)' },
+        { icon: BookOpen, label: copy.modeChecklistPhoto, color: '#15956D', bg: 'rgba(39, 174, 96, 0.15)' },
+        { icon: Clock3, label: copy.modeChecklistTenMinutes, color: '#E04435', bg: 'rgba(239, 68, 68, 0.14)' },
+      ]
+    : [
+        { icon: CircleGauge, label: copy.modeChecklistReport, color: colors.warning, bg: colors.warningContainer },
+        { icon: UsersRound, label: copy.modeChecklistQueue, color: '#15956D', bg: 'rgba(39, 174, 96, 0.15)' },
+        { icon: CheckCircle2, label: copy.modeChecklistConfirm, color: colors.primary, bg: 'rgba(47, 128, 237, 0.15)' },
+      ];
 
   return (
     <View style={styles.modeGuide}>
@@ -2238,6 +2510,19 @@ function RoomModeGuide({ mode }: { mode: RoomMode }) {
       <View style={styles.flex}>
         <Text style={styles.modeGuideTitle}>{isRegister ? copy.modeGuideRegisterTitle : copy.modeGuideFindTitle}</Text>
         <Text style={styles.modeGuideBody}>{isRegister ? copy.modeGuideRegisterBody : copy.modeGuideFindBody}</Text>
+        <View style={styles.modeGuideChips}>
+          {checklist.map((item) => {
+            const ItemIcon = item.icon;
+            return (
+              <View key={item.label} style={styles.modeGuideChip}>
+                <View style={[styles.modeGuideChipIcon, { backgroundColor: item.bg }]}>
+                  <ItemIcon color={item.color} size={13} strokeWidth={2.6} />
+                </View>
+                <Text style={styles.modeGuideChipText}>{item.label}</Text>
+              </View>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
@@ -3153,12 +3438,21 @@ function SeatGrid({
   );
 }
 
-function NotificationsPanel({ notifications }: { notifications: NotificationItem[] }) {
+function NotificationsPanel({
+  notifications,
+  onClose,
+}: {
+  notifications: NotificationItem[];
+  onClose: () => void;
+}) {
   const { styles } = useDesign();
   const { copy, language } = useI18n();
   return (
     <View style={styles.card}>
-      <Text style={styles.cardTitle}>{copy.notificationsTitle}</Text>
+      <View style={styles.panelHeader}>
+        <Text style={styles.cardTitle}>{copy.notificationsTitle}</Text>
+        <SmallAction label={copy.hideNotifications} tone="ghost" onPress={onClose} />
+      </View>
       {notifications.length === 0 ? <Text style={styles.cardText}>{copy.noNotifications}</Text> : null}
       {notifications.slice(0, 6).map((item) => (
         <View key={item.notification_id} style={styles.notificationRow}>
@@ -3462,6 +3756,16 @@ function createStyles(theme: StitchTheme) {
     flexDirection: 'row',
     gap: 8,
   },
+  headerBellButton: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 20,
+    borderWidth: 1,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
   logo: {
     height: 38,
     resizeMode: 'contain',
@@ -3600,6 +3904,160 @@ function createStyles(theme: StitchTheme) {
   },
   insightPillText: {
     fontSize: 10,
+    fontWeight: '900',
+  },
+  activeSeatCard: {
+    borderRadius: 16,
+    gap: 11,
+    overflow: 'hidden',
+    padding: 16,
+    position: 'relative',
+    ...cardShadow,
+  },
+  activeSeatBlobOne: {
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    borderRadius: 999,
+    height: 108,
+    position: 'absolute',
+    right: -34,
+    top: -28,
+    width: 108,
+  },
+  activeSeatBlobTwo: {
+    backgroundColor: 'rgba(255, 224, 138, 0.20)',
+    borderRadius: 999,
+    bottom: -34,
+    height: 96,
+    left: -28,
+    position: 'absolute',
+    width: 96,
+  },
+  activeSeatTop: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 11,
+    zIndex: 2,
+  },
+  activeSeatIcon: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    height: 46,
+    justifyContent: 'center',
+    width: 46,
+  },
+  activeSeatTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  activeSeatRoom: {
+    color: 'rgba(255, 255, 255, 0.82)',
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  activeSeatBody: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '900',
+    zIndex: 2,
+  },
+  activeSeatMeta: {
+    color: 'rgba(255, 255, 255, 0.86)',
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 18,
+    zIndex: 2,
+  },
+  activeSeatActionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    zIndex: 2,
+  },
+  activeSeatButton: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  activeSeatButtonText: {
+    color: '#0C6B8F',
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  activeSeatGhostButton: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    borderColor: 'rgba(255, 255, 255, 0.30)',
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  activeSeatGhostText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  quickStartBlock: {
+    gap: 10,
+  },
+  quickStartSubtitle: {
+    color: colors.muted,
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 18,
+    marginTop: 3,
+  },
+  quickStartGrid: {
+    gap: 9,
+  },
+  quickStartCard: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 13,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 11,
+    minHeight: 96,
+    padding: 12,
+    ...cardShadow,
+  },
+  quickStartIcon: {
+    alignItems: 'center',
+    borderRadius: 16,
+    height: 42,
+    justifyContent: 'center',
+    width: 42,
+  },
+  quickStartTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  quickStartBody: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 17,
+    marginTop: 2,
+  },
+  quickStartAction: {
+    borderRadius: 999,
+    flexShrink: 0,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+  },
+  quickStartActionText: {
+    fontSize: 11,
     fontWeight: '900',
   },
   flowBlock: {
@@ -4150,6 +4608,35 @@ function createStyles(theme: StitchTheme) {
     lineHeight: 17,
     marginTop: 2,
   },
+  modeGuideChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+    marginTop: 10,
+  },
+  modeGuideChip: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  modeGuideChipIcon: {
+    alignItems: 'center',
+    borderRadius: 999,
+    height: 22,
+    justifyContent: 'center',
+    width: 22,
+  },
+  modeGuideChipText: {
+    color: colors.text,
+    fontSize: 11,
+    fontWeight: '800',
+  },
   settingsOptionGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -4586,6 +5073,12 @@ function createStyles(theme: StitchTheme) {
     borderTopWidth: 1,
     gap: 4,
     paddingTop: 10,
+  },
+  panelHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+    justifyContent: 'space-between',
   },
   uploadBox: {
     alignItems: 'center',
