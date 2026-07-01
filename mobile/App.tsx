@@ -192,11 +192,11 @@ const APP_COPY = {
     authModeRegister: '註冊',
     authSignInTitle: '登入 EasyStudy',
     authRegisterTitle: '建立 EasyStudy 帳戶',
-    authSignInBody: '登入後可登記座位、收藏自修室和輪候釋出座位。',
-    authRegisterBody: '使用電郵和密碼建立 Firebase 帳戶；之後會自動建立 EasyStudy 用戶資料。',
+    authSignInBody: '登入後可使用登記、收藏與輪候功能。',
+    authRegisterBody: '使用電郵和密碼建立帳戶，系統會同步建立用戶資料。',
     authEmailSectionTitle: '電郵帳戶',
     authGoogleSectionTitle: '快速登入',
-    authGoogleRequirement: '需要 Android APK / development build；模擬器或手機亦需先登入 Google 帳號。',
+    authGoogleRequirement: 'Google 登入需要 APK / development build，並先在裝置登入 Google 帳號。',
     authRegisterSwitchHint: '未有帳戶？切換到「註冊」建立 Firebase 帳戶。',
     authSignInSwitchHint: '已有帳戶？切換到「登入」即可繼續。',
     accountPasswordLogin: '登入',
@@ -204,7 +204,7 @@ const APP_COPY = {
     emailPasswordRequired: '請輸入電郵和密碼。',
     orUseGoogle: '或',
     googleLogin: '使用 Google 登入',
-    firebaseOnlyNote: '正式登入使用 Firebase Auth。你可以用電郵/密碼登入，或用 Google 帳號登入。',
+    firebaseOnlyNote: '正式環境使用 Firebase Auth。',
     demoPreparing: '準備 Demo...',
     demoLoad: '建立 / 載入交接 Demo',
     guestOnly: '訪客模式：只查看各自修室佔用情況',
@@ -225,16 +225,16 @@ const APP_COPY = {
     flowDisclosureBody: '登記、釋出、輪候和確認會在需要時逐步顯示。',
     flowDisclosureOpen: '展開',
     flowDisclosureClose: '收起',
-    quickStartTitle: '開始使用',
-    quickStartSubtitle: '選擇身份',
+    quickStartTitle: '選擇流程',
+    quickStartSubtitle: '先找位或登記',
     quickFindTitle: '尋找座位',
-    quickFindBody: '查看較少人的自修室，或輪候即將釋出的座位。',
+    quickFindBody: '查看低佔用自修室與可輪候座位。',
     quickFindAction: '尋找',
     quickRegisterTitle: '我已入座',
-    quickRegisterBody: '私密登記座位，用作佔用率統計；學生驗證用戶可豁免相片。',
+    quickRegisterBody: '私密登記目前座位。',
     quickRegisterAction: '登記',
     quickBrowseTitle: '低佔用',
-    quickBrowseBody: '按 App 用戶佔用率排序，訪客亦可查看低/中/高狀態。',
+    quickBrowseBody: '按 App 用戶佔用率排序。',
     quickBrowseAction: '瀏覽',
     activeSeatHomeTitle: '目前已有座位',
     activeSeatHomeBody: '如準備離開，請至少 10 分鐘前設定釋出時間。',
@@ -272,16 +272,19 @@ const APP_COPY = {
     switchRoom: '切換自修室',
     registerSeat: '登記座位',
     findSeat: '尋找座位',
-    modeGuideRegisterTitle: '目前是「登記座位」',
-    modeGuideRegisterBody: '後台只記錄你的座位；其他用戶只會看到佔用率，不會看到座位號碼。',
-    modeGuideFindTitle: '目前是「尋找座位」',
-    modeGuideFindBody: '回報現場低/中/高佔用率，或輪候即將釋出的座位。',
+    modeGuideRegisterTitle: '登記座位',
+    modeGuideRegisterBody: '座位號碼只供後台統計，不會公開給其他用戶。',
+    modeGuideFindTitle: '尋找座位',
+    modeGuideFindBody: '查看釋出列表，必要時回報現場佔用率。',
     modeChecklistPrivacy: '座位號碼不公開',
     modeChecklistPhoto: '相片 / 學生驗證',
     modeChecklistTenMinutes: '最少 10 分鐘前釋出',
     modeChecklistReport: '現場低中高回報',
     modeChecklistQueue: '輪候即將釋出',
     modeChecklistConfirm: '雙方確認交接',
+    findShortcutTitle: '可輪候座位',
+    findShortcutBody: '直接跳到此自修室的釋出列表。',
+    findShortcutAction: '查看列表',
     privateSeatRegistration: '私人座位登記',
     privateSeatDescription: '此座位圖只供你選擇座位；其他用戶不會看到哪些座位已被登記，後台只用作計算 App 用戶佔用率。',
     verifiedSeatExempt: '你已完成學生驗證，登記座位時可豁免相片驗證。',
@@ -294,12 +297,12 @@ const APP_COPY = {
     roomReleasesTitle: '此自修室釋出座位',
     noSeatReleases: '暫時無座位準備釋出。',
     releasesTitle: '釋出座位',
-    releasesSubtitle: '顯示目前可見的釋出座位；收藏自修室會收到通知，學生驗證用戶會早約 1 分鐘看到。',
+    releasesSubtitle: '收藏常用自修室後，才會收到相關釋出通知；學生驗證用戶會較早看到。',
     releaseEmptyTitle: '暫時未有可輪候座位',
     releaseEmptyBody: '有人提前釋出時才會出現卡片。收藏常去自修室後，只會收到相關自修室通知。',
     releaseEmptyFavorite: '收藏後接收通知',
     releaseEmptyStudent: '學生驗證優先顯示',
-    releaseEmptyQueue: '有人釋出先加入隊列',
+    releaseEmptyQueue: '有人釋出後加入隊列',
     profileLoading: '載入個人資料中...',
     guestProfileTitle: '訪客瀏覽中',
     guestProfileBody: '你可以繼續查看各自修室佔用情況。登入 Firebase 後可收藏自修室、登記座位、輪候釋出座位和完成學生驗證。',
@@ -548,6 +551,9 @@ const APP_COPY = {
     modeChecklistReport: 'Report onsite low / medium / high',
     modeChecklistQueue: 'Queue for releasing seats',
     modeChecklistConfirm: 'Both sides confirm',
+    findShortcutTitle: 'Queueable seats',
+    findShortcutBody: 'Jump to releases for this study room.',
+    findShortcutAction: 'View list',
     privateSeatRegistration: 'Private seat registration',
     privateSeatDescription: 'This seat map is only used for your seat selection. Other users cannot see which exact seats are occupied; the backend only uses it to calculate app-user occupancy.',
     verifiedSeatExempt: 'Student verification is complete, so seat photo verification is waived.',
@@ -1029,6 +1035,7 @@ export default function App() {
   const [guestMode, setGuestMode] = useState(false);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [tab, setTab] = useState<MainTab>('home');
+  const [headerMenuCloseSignal, setHeaderMenuCloseSignal] = useState(0);
   const [roomMode, setRoomMode] = useState<RoomMode>('register');
   const [rooms, setRooms] = useState<Room[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
@@ -1383,6 +1390,11 @@ export default function App() {
     setFocusRunning(false);
     setFocusMode('focus');
     setFocusRemainingSeconds(FOCUS_SECONDS);
+  }
+
+  function selectMainTab(nextTab: MainTab) {
+    setHeaderMenuCloseSignal((value) => value + 1);
+    setTab(nextTab);
   }
 
   async function selectRoom(room: Room) {
@@ -1855,16 +1867,18 @@ export default function App() {
               guestMode={guestMode}
               avatarUri={displayedAvatarUri}
               unreadCount={unreadCount}
+              activeTab={activeTab}
+              closeSignal={headerMenuCloseSignal}
               onLogout={logout}
-              onOpenProfile={() => setTab('profile')}
-              onOpenSettings={() => setTab('settings')}
+              onOpenProfile={() => selectMainTab('profile')}
+              onOpenSettings={() => selectMainTab('settings')}
               onOpenNotifications={openNotificationsFromHeader}
               onToggleTheme={toggleThemePreference}
             />
             {message ? <Banner tone="success" text={message} onDismiss={() => setMessage(null)} /> : null}
             {error ? <Banner tone="error" text={error} onDismiss={() => setError(null)} /> : null}
             <View style={styles.content}>{appContent}</View>
-            {guestMode ? null : <BottomNav active={activeTab} onSelect={setTab} />}
+            {guestMode ? null : <BottomNav active={activeTab} onSelect={selectMainTab} />}
           </View>
         </I18nContext.Provider>
       </LinearGradient>
@@ -2026,12 +2040,11 @@ function AuthScreen({
 
         <View style={styles.authModeSummary}>
           <Text style={styles.authModeTitle}>{authTitle}</Text>
-          <Text style={styles.authModeBody}>{authBody}</Text>
+          <Text style={styles.authModeBody} numberOfLines={1}>{authBody}</Text>
         </View>
 
         <View style={styles.authMethodCard}>
           <Text style={styles.smallLabel}>{copy.authEmailSectionTitle}</Text>
-          <InfoStrip text={copy.firebaseOnlyNote} />
           <Input
             label={copy.email}
             value={email}
@@ -2048,7 +2061,7 @@ function AuthScreen({
             disabled={authBusy}
             onPress={submitEmailPassword}
           />
-          <Text style={styles.authSwitchHint}>{authSwitchHint}</Text>
+          <Text style={styles.authSwitchHint} numberOfLines={1}>{authSwitchHint}</Text>
         </View>
 
         <View style={styles.authMethodCard}>
@@ -2059,7 +2072,7 @@ function AuthScreen({
             </View>
             <Text style={styles.googleButtonText}>{authBusy ? copy.processing : copy.googleLogin}</Text>
           </Pressable>
-          <InfoStrip text={copy.authGoogleRequirement} />
+          <Text style={styles.authSwitchHint} numberOfLines={2}>{copy.authGoogleRequirement}</Text>
         </View>
 
         {showDemoSeed ? (
@@ -2082,6 +2095,8 @@ function Header({
   guestMode,
   avatarUri,
   unreadCount,
+  activeTab,
+  closeSignal,
   onLogout,
   onOpenProfile,
   onOpenSettings,
@@ -2092,6 +2107,8 @@ function Header({
   guestMode: boolean;
   avatarUri: string | null;
   unreadCount: number;
+  activeTab: MainTab;
+  closeSignal: number;
   onLogout: () => void;
   onOpenProfile: () => void;
   onOpenSettings: () => void;
@@ -2103,6 +2120,10 @@ function Header({
   const [menuOpen, setMenuOpen] = useState(false);
   const initials = initialsForUser(user, copy.guestMode);
   const notificationDetail = unreadCount > 0 ? notificationBadgeText(unreadCount) : copy.noNotifications;
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [activeTab, closeSignal]);
 
   function closeAndRun(action: () => void) {
     setMenuOpen(false);
@@ -2398,7 +2419,7 @@ function HomeQuickStart({
   onStartRegister: () => void | Promise<void>;
   onBrowseQuietRooms: () => void;
 }) {
-  const { colors, styles } = useDesign();
+  const { brandGradient, colors, styles } = useDesign();
   const { copy } = useI18n();
   const items: Array<{
     icon: typeof Home;
@@ -2437,6 +2458,9 @@ function HomeQuickStart({
       onPress: onBrowseQuietRooms,
     },
   ];
+  const primary = items[0];
+  const secondary = items.slice(1);
+  const PrimaryIcon = primary.icon;
 
   return (
     <View style={styles.quickStartBlock}>
@@ -2444,21 +2468,40 @@ function HomeQuickStart({
         <Text style={styles.sectionTitle}>{copy.quickStartTitle}</Text>
         <Text style={styles.quickStartSubtitle} numberOfLines={1}>{copy.quickStartSubtitle}</Text>
       </View>
-      <View style={styles.quickStartGrid}>
-        {items.map((item) => {
+      <Pressable
+        accessibilityLabel={`${primary.title}. ${primary.body}. ${primary.action}`}
+        style={styles.quickPrimaryShell}
+        onPress={primary.onPress}
+      >
+        <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quickPrimaryCard}>
+          <View style={styles.quickPrimaryIcon}>
+            <PrimaryIcon color="#FFFFFF" size={25} strokeWidth={2.8} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.quickPrimaryTitle}>{primary.title}</Text>
+            <Text style={styles.quickPrimaryBody} numberOfLines={1}>{primary.body}</Text>
+          </View>
+          <View style={styles.quickPrimaryPill}>
+            <Text style={styles.quickPrimaryPillText}>{primary.action}</Text>
+          </View>
+        </LinearGradient>
+      </Pressable>
+      <View style={styles.quickSecondaryRow}>
+        {secondary.map((item) => {
           const Icon = item.icon;
           return (
             <Pressable
               accessibilityLabel={`${item.title}. ${item.body}. ${item.action}`}
               key={item.title}
-              style={styles.quickStartCard}
+              style={styles.quickSecondaryCard}
               onPress={item.onPress}
             >
-              <View style={[styles.quickStartIcon, { backgroundColor: item.bg }]}>
-                <Icon color={item.color} size={23} strokeWidth={2.7} />
+              <View style={[styles.quickSecondaryIcon, { backgroundColor: item.bg }]}>
+                <Icon color={item.color} size={20} strokeWidth={2.7} />
               </View>
-              <Text style={styles.quickStartTitle} numberOfLines={1}>{item.title}</Text>
-              <View style={[styles.quickStartAccent, { backgroundColor: item.color }]} />
+              <View style={styles.flex}>
+                <Text style={styles.quickSecondaryTitle} numberOfLines={1}>{item.title}</Text>
+              </View>
             </Pressable>
           );
         })}
@@ -2527,34 +2570,33 @@ function HomeScreen({
   const { colors, heroOverlayGradient, styles } = useDesign();
   const { copy, language } = useI18n();
   const [flowOpen, setFlowOpen] = useState(false);
+  const hasSearch = search.trim().length > 0;
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
-      <View style={styles.homeHero}>
-        <Image source={roomImage} style={styles.heroImage} />
-        <FloatingAccent style={styles.heroOrbOne} />
-        <FloatingAccent style={styles.heroOrbTwo} delay={500} duration={3800} />
-        <LinearGradient colors={heroOverlayGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroText}>
-          <View style={styles.heroPillRow}>
-            <View style={styles.heroMiniPill}>
-              <Sparkles color="#FFE08A" size={14} />
-              <Text style={styles.heroMiniPillText}>{copy.appUserOccupancy}</Text>
-            </View>
-            <View style={styles.heroMiniPill}>
-              <MapPinned color="#B8F7E4" size={14} />
-              <Text style={styles.heroMiniPillText}>{copy.sortNearest}</Text>
-            </View>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      {!hasSearch ? (
+        <>
+          <View style={styles.homeHero}>
+            <Image source={roomImage} style={styles.heroImage} />
+            <FloatingAccent style={styles.heroOrbOne} />
+            <FloatingAccent style={styles.heroOrbTwo} delay={500} duration={3800} />
+            <LinearGradient colors={heroOverlayGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroText}>
+              <View style={styles.heroPillRow}>
+                <View style={styles.heroMiniPill}>
+                  <Sparkles color="#FFE08A" size={14} />
+                  <Text style={styles.heroMiniPillText}>{copy.appUserOccupancy}</Text>
+                </View>
+                <View style={styles.heroMiniPill}>
+                  <MapPinned color="#B8F7E4" size={14} />
+                  <Text style={styles.heroMiniPillText}>{copy.sortNearest}</Text>
+                </View>
+              </View>
+              <Text style={styles.homeHeroTitle}>{copy.homeHeroTitle}</Text>
+              <Text style={styles.homeHeroSubtitle}>{copy.homeHeroSubtitle}</Text>
+            </LinearGradient>
           </View>
-          <Text style={styles.homeHeroTitle}>{copy.homeHeroTitle}</Text>
-          <Text style={styles.homeHeroSubtitle}>{copy.homeHeroSubtitle}</Text>
-        </LinearGradient>
-      </View>
 
-      <HomeQuickStart
-        guestMode={guestMode}
-        onStartFind={onStartFind}
-        onStartRegister={onStartRegister}
-        onBrowseQuietRooms={onBrowseQuietRooms}
-      />
+        </>
+      ) : null}
 
       <View style={styles.searchBox}>
         <Search color={colors.muted} size={18} />
@@ -2578,11 +2620,22 @@ function HomeScreen({
 
       <SortControls value={sortMode} locationBusy={locationBusy} locationError={locationError} onChange={onSortMode} />
 
-      <View style={styles.insightGrid}>
-        <HomeInsightCard icon={Library} value={`${totalRooms}`} label={copy.rooms} detail={copy.allAreas} tone="blue" />
-        <HomeInsightCard icon={MapPinned} value={`${areaGroups.length}`} label={copy.areaFilter} detail={areaFilterLabel} tone="green" />
-        <HomeInsightCard icon={Timer} value="25" label={copy.bottomFocus} detail={copy.focusModeTitle} tone="tomato" />
-      </View>
+      {!hasSearch ? (
+        <HomeQuickStart
+          guestMode={guestMode}
+          onStartFind={onStartFind}
+          onStartRegister={onStartRegister}
+          onBrowseQuietRooms={onBrowseQuietRooms}
+        />
+      ) : null}
+
+      {!hasSearch ? (
+        <View style={styles.insightGrid}>
+          <HomeInsightCard icon={Library} value={`${totalRooms}`} label={copy.rooms} detail={copy.allAreas} tone="blue" />
+          <HomeInsightCard icon={MapPinned} value={`${areaGroups.length}`} label={copy.areaFilter} detail={areaFilterLabel} tone="green" />
+          <HomeInsightCard icon={Timer} value="25" label={copy.bottomFocus} detail={copy.focusModeTitle} tone="tomato" />
+        </View>
+      ) : null}
 
       {profile?.active_session ? (
         <ActiveSeatHomeCard
@@ -2593,7 +2646,7 @@ function HomeScreen({
         />
       ) : null}
 
-      {guestMode ? null : <HomeFlowDisclosure open={flowOpen} onToggle={() => setFlowOpen((value) => !value)} />}
+      {guestMode || hasSearch ? null : <HomeFlowDisclosure open={flowOpen} onToggle={() => setFlowOpen((value) => !value)} />}
 
       {showNotifications ? <NotificationsPanel notifications={notifications} onClose={onCloseNotifications} /> : null}
 
@@ -2659,8 +2712,14 @@ function RoomScreen({
 }) {
   const { levelCopy, styles } = useDesign();
   const { copy, language } = useI18n();
+  const scrollRef = useRef<ScrollView>(null);
+  const releaseSectionY = useRef(0);
+  const scrollToReleases = () => {
+    scrollRef.current?.scrollTo({ y: Math.max(0, releaseSectionY.current - 14), animated: true });
+  };
+
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
+    <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       <RoomIntro room={room} />
 
       <Text style={styles.smallLabel}>{copy.switchRoom}</Text>
@@ -2684,6 +2743,25 @@ function RoomScreen({
       </View>
 
       <RoomModeGuide mode={mode} />
+
+      {mode === 'find' ? (
+        <Pressable
+          accessibilityLabel={`${copy.findShortcutTitle}. ${copy.findShortcutBody}. ${copy.findShortcutAction}`}
+          style={styles.findShortcutCard}
+          onPress={scrollToReleases}
+        >
+          <View style={styles.findShortcutIcon}>
+            <Flame color="#E04435" size={22} strokeWidth={2.7} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.findShortcutTitle}>{copy.findShortcutTitle}</Text>
+            <Text style={styles.findShortcutBody} numberOfLines={1}>{copy.findShortcutBody}</Text>
+          </View>
+          <View style={styles.findShortcutBadge}>
+            <Text style={styles.findShortcutBadgeText}>{releases.length}</Text>
+          </View>
+        </Pressable>
+      ) : null}
 
       {mode === 'register' ? (
         <View style={styles.card}>
@@ -2712,19 +2790,13 @@ function RoomScreen({
         </View>
       ) : (
         <View style={styles.stack}>
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{copy.fieldOccupancyReport}</Text>
-            <Text style={styles.cardText}>{copy.fieldOccupancyDescription}</Text>
-            <View style={styles.levelRow}>
-              {(['low', 'medium', 'high'] as Level[]).map((level) => (
-                <Pressable key={level} style={[styles.levelButton, { backgroundColor: levelCopy[level].bg }]} onPress={() => onReportOccupancy(level)}>
-                  <Text style={[styles.levelText, { color: levelCopy[level].color }]}>{levelCopy[level].zh}</Text>
-                </Pressable>
-              ))}
-            </View>
+          <View
+            onLayout={(event) => {
+              releaseSectionY.current = event.nativeEvent.layout.y;
+            }}
+          >
+            <Text style={styles.sectionTitle}>{copy.roomReleasesTitle}</Text>
           </View>
-
-          <Text style={styles.sectionTitle}>{copy.roomReleasesTitle}</Text>
           {releases.length === 0 ? <EmptyState text={copy.noSeatReleases} /> : null}
           {releases.map((release) => (
             <ReleaseCard
@@ -2738,6 +2810,18 @@ function RoomScreen({
               onConfirm={() => onConfirm(release)}
             />
           ))}
+
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{copy.fieldOccupancyReport}</Text>
+            <Text style={styles.cardText}>{copy.fieldOccupancyDescription}</Text>
+            <View style={styles.levelRow}>
+              {(['low', 'medium', 'high'] as Level[]).map((level) => (
+                <Pressable key={level} style={[styles.levelButton, { backgroundColor: levelCopy[level].bg }]} onPress={() => onReportOccupancy(level)}>
+                  <Text style={[styles.levelText, { color: levelCopy[level].color }]}>{levelCopy[level].zh}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
         </View>
       )}
     </ScrollView>
@@ -2771,7 +2855,7 @@ function RoomModeGuide({ mode }: { mode: RoomMode }) {
       </View>
       <View style={styles.flex}>
         <Text style={styles.modeGuideTitle}>{isRegister ? copy.modeGuideRegisterTitle : copy.modeGuideFindTitle}</Text>
-        <Text style={styles.modeGuideBody}>{isRegister ? copy.modeGuideRegisterBody : copy.modeGuideFindBody}</Text>
+        <Text style={styles.modeGuideBody} numberOfLines={2}>{isRegister ? copy.modeGuideRegisterBody : copy.modeGuideFindBody}</Text>
         <View style={styles.modeGuideChips}>
           {checklist.map((item) => {
             const ItemIcon = item.icon;
@@ -2814,9 +2898,9 @@ function ReleasesScreen({
   const { colors, styles } = useDesign();
   const { copy } = useI18n();
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       <Text style={styles.screenTitle}>{copy.releasesTitle}</Text>
-      <Text style={styles.screenSubtitle}>{copy.releasesSubtitle}</Text>
+      <Text style={styles.screenSubtitle} numberOfLines={2}>{copy.releasesSubtitle}</Text>
       {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
       {releases.length === 0 ? <ReleaseEmptyState /> : null}
       {releases.map((release) => (
@@ -2854,7 +2938,7 @@ function ReleaseEmptyState() {
         </View>
         <View style={styles.flex}>
           <Text style={styles.releaseEmptyTitle}>{copy.releaseEmptyTitle}</Text>
-          <Text style={styles.releaseEmptyBody}>{copy.releaseEmptyBody}</Text>
+          <Text style={styles.releaseEmptyBody} numberOfLines={2}>{copy.releaseEmptyBody}</Text>
         </View>
       </View>
       <View style={styles.releaseEmptyGrid}>
@@ -2930,7 +3014,7 @@ function ProfileScreen({
   const initials = initialsForUser(currentUser, 'ES');
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       <View style={styles.profileHeader}>
         <View style={styles.avatar}>
           {avatarUri ? (
@@ -3126,7 +3210,7 @@ function FocusToolsScreen({
   ];
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       <Text style={styles.screenTitle}>{copy.focusTitle}</Text>
       <Text style={styles.screenSubtitle}>{copy.focusSubtitle}</Text>
 
@@ -3282,7 +3366,7 @@ function GuestProfileScreen({ onExitGuest }: { onExitGuest: () => void | Promise
   const { brandGradient, colors, styles } = useDesign();
   const { copy } = useI18n();
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.guestProfileHero}>
         <View style={styles.guestProfileIcon}>
           <UserRound color={colors.primary} size={30} strokeWidth={2.5} />
@@ -3327,7 +3411,7 @@ function SettingsScreen({
   const { styles } = useDesign();
   const { copy } = useI18n();
   return (
-    <ScrollView contentContainerStyle={styles.scroll}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       <Text style={styles.screenTitle}>{copy.settingsTitle}</Text>
       <Text style={styles.screenSubtitle}>{copy.settingsSubtitle}</Text>
 
@@ -3592,6 +3676,7 @@ function SortControls({
     <View accessibilityLabel={`${copy.sortByPeople}: ${activeLabel}`} style={styles.sortPanel}>
       <View style={styles.sortTextBlock}>
         <Text style={styles.sortControlTitle}>{copy.sortControlTitle}</Text>
+        <Text style={styles.sortActiveLabel} numberOfLines={1}>{activeLabel}</Text>
         {value === 'nearest' && locationError ? <Text style={styles.sortHint}>{locationError}</Text> : null}
       </View>
       <View style={styles.sortButtonRow}>
@@ -4268,7 +4353,7 @@ function createStyles(theme: StitchTheme) {
     borderColor: theme.dark ? 'rgba(246, 200, 59, 0.18)' : 'rgba(0, 95, 184, 0.12)',
     borderRadius: 10,
     borderWidth: 1,
-    minHeight: 154,
+    minHeight: 138,
     overflow: 'hidden',
     position: 'relative',
     ...cardShadow,
@@ -4294,7 +4379,7 @@ function createStyles(theme: StitchTheme) {
     zIndex: 1,
   },
   heroImage: {
-    height: 154,
+    height: 138,
     opacity: 0.96,
     position: 'absolute',
     width: '100%',
@@ -4302,8 +4387,8 @@ function createStyles(theme: StitchTheme) {
   heroText: {
     flex: 1,
     justifyContent: 'flex-end',
-    minHeight: 154,
-    padding: 16,
+    minHeight: 138,
+    padding: 14,
     position: 'relative',
     zIndex: 2,
   },
@@ -4311,7 +4396,7 @@ function createStyles(theme: StitchTheme) {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginBottom: 18,
+    marginBottom: 12,
   },
   heroMiniPill: {
     alignItems: 'center',
@@ -4331,14 +4416,14 @@ function createStyles(theme: StitchTheme) {
   },
   homeHeroTitle: {
     color: '#FFFFFF',
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '900',
     letterSpacing: 0,
   },
   homeHeroSubtitle: {
     color: '#F7F9FF',
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
   },
   insightGrid: {
     flexDirection: 'row',
@@ -4501,6 +4586,86 @@ function createStyles(theme: StitchTheme) {
   quickStartGrid: {
     flexDirection: 'row',
     gap: 8,
+  },
+  quickPrimaryShell: {
+    borderRadius: 18,
+    overflow: 'hidden',
+    ...cardShadow,
+  },
+  quickPrimaryCard: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    minHeight: 78,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  quickPrimaryIcon: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    borderColor: 'rgba(255, 255, 255, 0.28)',
+    borderRadius: 18,
+    borderWidth: 1,
+    height: 48,
+    justifyContent: 'center',
+    width: 48,
+  },
+  quickPrimaryTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  quickPrimaryBody: {
+    color: 'rgba(255, 255, 255, 0.82)',
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  quickPrimaryPill: {
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  quickPrimaryPillText: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  quickSecondaryRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  quickSecondaryCard: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 16,
+    borderWidth: 1,
+    flex: 1,
+    flexDirection: 'row',
+    gap: 9,
+    minHeight: 62,
+    padding: 10,
+    ...cardShadow,
+  },
+  quickSecondaryIcon: {
+    alignItems: 'center',
+    borderRadius: 15,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
+  quickSecondaryTitle: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  quickSecondaryBody: {
+    color: colors.muted,
+    fontSize: 10,
+    fontWeight: '700',
+    marginTop: 2,
   },
   quickStartCard: {
     alignItems: 'center',
@@ -4770,6 +4935,12 @@ function createStyles(theme: StitchTheme) {
     color: colors.muted,
     fontSize: 12,
     fontWeight: '900',
+  },
+  sortActiveLabel: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '900',
+    marginTop: 1,
   },
   sortHint: {
     color: colors.warning,
@@ -5160,9 +5331,9 @@ function createStyles(theme: StitchTheme) {
   },
   modeGuideBody: {
     color: colors.muted,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
-    lineHeight: 17,
+    lineHeight: 15,
     marginTop: 2,
   },
   modeGuideChips: {
@@ -5173,14 +5344,14 @@ function createStyles(theme: StitchTheme) {
   },
   modeGuideChip: {
     alignItems: 'center',
-    backgroundColor: colors.surfaceLow,
+    backgroundColor: 'transparent',
     borderColor: colors.outlineSoft,
     borderRadius: 999,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 5,
   },
   modeGuideChipIcon: {
     alignItems: 'center',
@@ -5190,9 +5361,52 @@ function createStyles(theme: StitchTheme) {
     width: 22,
   },
   modeGuideChipText: {
-    color: colors.text,
-    fontSize: 11,
+    color: colors.muted,
+    fontSize: 10,
     fontWeight: '800',
+  },
+  findShortcutCard: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: activeAccentBorder,
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 11,
+    padding: 12,
+    ...cardShadow,
+  },
+  findShortcutIcon: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    borderRadius: 16,
+    height: 42,
+    justifyContent: 'center',
+    width: 42,
+  },
+  findShortcutTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  findShortcutBody: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  findShortcutBadge: {
+    alignItems: 'center',
+    backgroundColor: activeAccentBg,
+    borderRadius: 999,
+    minWidth: 34,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  findShortcutBadgeText: {
+    color: activeAccentText,
+    fontSize: 12,
+    fontWeight: '900',
   },
   settingsOptionGrid: {
     flexDirection: 'row',
