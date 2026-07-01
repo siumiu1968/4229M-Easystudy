@@ -126,11 +126,16 @@ EXPO_PUBLIC_GOOGLE_SIGN_IN_TIMEOUT_MS=120000
 Minimum local setup:
 
 ```bash
+firebase login
+node scripts/setup-firebase-local.js
+
 cd mobile
-cp .env.example .env.local
-# Fill EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID with the Firebase/Google Cloud Web OAuth client ID.
-# For Android builds, set EXPO_GOOGLE_SERVICES_JSON to google-services.json.
+npm run android
 ```
+
+Use `npm run android` for Expo Go checks. Use `npm run android:native` when
+testing Google Sign-In or the local Android verifier, because those flows need
+the generated native Android app rather than Expo Go.
 
 Firebase project values are not hardcoded in the source. Set
 `EXPO_PUBLIC_FIREBASE_*`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, and backend

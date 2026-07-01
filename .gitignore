@@ -8,6 +8,7 @@ backend/data/*.json
 outputs/
 node_modules/
 mobile/.expo/
+**/build/
 .DS_Store
 *.log
 ~$*.docx
