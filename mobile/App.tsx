@@ -211,7 +211,7 @@ const APP_COPY = {
     traditionalChinese: '繁體中文',
     english: 'English',
     homeHeroTitle: '尋找自修室',
-    homeHeroSubtitle: '先查看香港公共圖書館學生自修室的佔用情況，再選擇合適地點。',
+    homeHeroSubtitle: '即時查看佔用情況，快速選擇合適地點。',
     flowRailTitle: '使用流程',
     flowRegisterTitle: '登記座位',
     flowRegisterBody: '選擇自修室和座位；普通用戶上傳座位相片，學生驗證用戶可豁免。',
@@ -221,21 +221,21 @@ const APP_COPY = {
     flowQueueBody: '尋找座位的用戶加入隊列，輪到時接受預訂並按時到場。',
     flowTrustTitle: '雙方確認',
     flowTrustBody: '交接要雙方確認；如未到場可舉報，亦可提交申訴。',
-    flowDisclosureTitle: '查看完整流程',
+    flowDisclosureTitle: '完整流程',
     flowDisclosureBody: '登記、釋出、輪候和確認會在需要時逐步顯示。',
     flowDisclosureOpen: '展開',
     flowDisclosureClose: '收起',
-    quickStartTitle: '今天需要甚麼？',
-    quickStartSubtitle: '選擇「尋找座位」或「已入座」，其餘細節會在下一步顯示。',
+    quickStartTitle: '開始使用',
+    quickStartSubtitle: '選擇身份',
     quickFindTitle: '尋找座位',
     quickFindBody: '查看較少人的自修室，或輪候即將釋出的座位。',
-    quickFindAction: '開始尋找',
+    quickFindAction: '尋找',
     quickRegisterTitle: '我已入座',
     quickRegisterBody: '私密登記座位，用作佔用率統計；學生驗證用戶可豁免相片。',
-    quickRegisterAction: '登記座位',
-    quickBrowseTitle: '查看較少人的地點',
+    quickRegisterAction: '登記',
+    quickBrowseTitle: '低佔用',
     quickBrowseBody: '按 App 用戶佔用率排序，訪客亦可查看低/中/高狀態。',
-    quickBrowseAction: '較少人優先',
+    quickBrowseAction: '瀏覽',
     activeSeatHomeTitle: '目前已有座位',
     activeSeatHomeBody: '如準備離開，請至少 10 分鐘前設定釋出時間。',
     activeSeatManage: '設定釋出',
@@ -243,6 +243,7 @@ const APP_COPY = {
     activeSeatReleaseSet: '已設定釋出',
     hideNotifications: '收起通知',
     searchPlaceholder: '搜尋地區、自修室、地址',
+    sortControlTitle: '排序',
     rooms: '自修室',
     roomsUnit: '間',
     noRooms: '暫時找不到符合條件的自修室。',
@@ -476,7 +477,7 @@ const APP_COPY = {
     traditionalChinese: '繁體中文',
     english: 'English',
     homeHeroTitle: 'Find a study room',
-    homeHeroSubtitle: 'Search public library study rooms across Hong Kong, check occupancy first, then choose where to go.',
+    homeHeroSubtitle: 'Check occupancy and choose a suitable study room quickly.',
     flowRailTitle: 'How it works',
     flowRegisterTitle: 'Register seat',
     flowRegisterBody: 'Pick a room and seat. Regular users upload a seat photo; verified students can skip it.',
@@ -486,21 +487,21 @@ const APP_COPY = {
     flowQueueBody: 'Seat seekers join the queue, accept when it is their turn, and arrive on time.',
     flowTrustTitle: 'Both confirm',
     flowTrustBody: 'Both sides confirm handover. No-show reports affect trust score, with appeal available.',
-    flowDisclosureTitle: 'View full flow',
+    flowDisclosureTitle: 'Full flow',
     flowDisclosureBody: 'Registration, release, queueing, and confirmation appear progressively when needed.',
     flowDisclosureOpen: 'Expand',
     flowDisclosureClose: 'Collapse',
-    quickStartTitle: 'What do you need today?',
-    quickStartSubtitle: 'Choose whether you are finding a seat or already seated before entering the detailed flow.',
+    quickStartTitle: 'Start',
+    quickStartSubtitle: 'Choose one',
     quickFindTitle: 'I need a seat',
     quickFindBody: 'Check quieter rooms, report onsite occupancy, or queue for seats preparing to release.',
-    quickFindAction: 'Start finding',
+    quickFindAction: 'Find',
     quickRegisterTitle: 'I am seated',
     quickRegisterBody: 'Register your seat privately for occupancy stats. Regular users need a photo; verified students can skip it.',
-    quickRegisterAction: 'Register seat',
-    quickBrowseTitle: 'Browse quiet rooms',
+    quickRegisterAction: 'Register',
+    quickBrowseTitle: 'Quiet rooms',
     quickBrowseBody: 'Sort by app-user occupancy and read low / medium / high levels. Guest mode can use this too.',
-    quickBrowseAction: 'Least busy first',
+    quickBrowseAction: 'Browse',
     activeSeatHomeTitle: 'You have a current seat',
     activeSeatHomeBody: 'The app treats you as currently seated. If you are leaving, schedule release at least 10 minutes ahead.',
     activeSeatManage: 'Set release',
@@ -508,6 +509,7 @@ const APP_COPY = {
     activeSeatReleaseSet: 'Release scheduled',
     hideNotifications: 'Hide notifications',
     searchPlaceholder: 'Search district, study room, address',
+    sortControlTitle: 'Sort',
     rooms: 'Study rooms',
     roomsUnit: 'study rooms',
     noRooms: 'No study rooms match these filters yet.',
@@ -2255,20 +2257,22 @@ function HomeInsightCard({
   const { colors, styles } = useDesign();
   const toneStyle =
     tone === 'green'
-      ? { bg: 'rgba(39, 174, 96, 0.15)', icon: '#15956D', chip: '#DDF8EA' }
+      ? { bg: 'rgba(39, 174, 96, 0.15)', icon: '#15956D' }
       : tone === 'tomato'
-        ? { bg: 'rgba(239, 68, 68, 0.14)', icon: '#E04435', chip: '#FFE4D9' }
-        : { bg: 'rgba(47, 128, 237, 0.15)', icon: colors.primary, chip: '#E1F0FF' };
+        ? { bg: 'rgba(239, 68, 68, 0.14)', icon: '#E04435' }
+        : { bg: 'rgba(47, 128, 237, 0.15)', icon: colors.primary };
 
   return (
-    <View style={styles.insightCard}>
+    <View
+      accessibilityLabel={`${label}: ${value}. ${detail}`}
+      style={styles.insightCard}
+    >
       <View style={[styles.insightIcon, { backgroundColor: toneStyle.bg }]}>
         <Icon color={toneStyle.icon} size={20} strokeWidth={2.5} />
       </View>
-      <Text style={styles.insightValue}>{value}</Text>
-      <Text style={styles.insightLabel}>{label}</Text>
-      <View style={[styles.insightPill, { backgroundColor: toneStyle.chip }]}>
-        <Text style={[styles.insightPillText, { color: toneStyle.icon }]} numberOfLines={1}>{detail}</Text>
+      <View style={styles.insightTextBlock}>
+        <Text style={styles.insightValue}>{value}</Text>
+        <Text style={styles.insightLabel} numberOfLines={1}>{label}</Text>
       </View>
     </View>
   );
@@ -2316,7 +2320,7 @@ function HomeFlowDisclosure({ open, onToggle }: { open: boolean; onToggle: () =>
         </View>
         <View style={styles.flex}>
           <Text style={styles.flowDisclosureTitle}>{copy.flowDisclosureTitle}</Text>
-          <Text style={styles.flowDisclosureBody} numberOfLines={2}>{copy.flowDisclosureBody}</Text>
+          {open ? <Text style={styles.flowDisclosureBody} numberOfLines={2}>{copy.flowDisclosureBody}</Text> : null}
         </View>
         <View style={styles.flowDisclosureAction}>
           <Text style={styles.flowDisclosureActionText}>{open ? copy.flowDisclosureClose : copy.flowDisclosureOpen}</Text>
@@ -2435,26 +2439,26 @@ function HomeQuickStart({
   ];
 
   return (
-      <View style={styles.quickStartBlock}>
-        <View>
-          <Text style={styles.sectionTitle}>{copy.quickStartTitle}</Text>
-        <Text style={styles.quickStartSubtitle} numberOfLines={2}>{copy.quickStartSubtitle}</Text>
-        </View>
+    <View style={styles.quickStartBlock}>
+      <View style={styles.quickStartHeaderRow}>
+        <Text style={styles.sectionTitle}>{copy.quickStartTitle}</Text>
+        <Text style={styles.quickStartSubtitle} numberOfLines={1}>{copy.quickStartSubtitle}</Text>
+      </View>
       <View style={styles.quickStartGrid}>
         {items.map((item) => {
           const Icon = item.icon;
           return (
-            <Pressable key={item.title} style={styles.quickStartCard} onPress={item.onPress}>
+            <Pressable
+              accessibilityLabel={`${item.title}. ${item.body}. ${item.action}`}
+              key={item.title}
+              style={styles.quickStartCard}
+              onPress={item.onPress}
+            >
               <View style={[styles.quickStartIcon, { backgroundColor: item.bg }]}>
-                <Icon color={item.color} size={21} strokeWidth={2.6} />
+                <Icon color={item.color} size={23} strokeWidth={2.7} />
               </View>
-              <View style={styles.flex}>
-                <Text style={styles.quickStartTitle}>{item.title}</Text>
-                <Text style={styles.quickStartBody} numberOfLines={2}>{item.body}</Text>
-              </View>
-              <View style={[styles.quickStartAction, { backgroundColor: item.bg }]}>
-                <Text style={[styles.quickStartActionText, { color: item.color }]}>{item.action}</Text>
-              </View>
+              <Text style={styles.quickStartTitle} numberOfLines={1}>{item.title}</Text>
+              <View style={[styles.quickStartAccent, { backgroundColor: item.color }]} />
             </Pressable>
           );
         })}
@@ -2545,6 +2549,13 @@ function HomeScreen({
         </LinearGradient>
       </View>
 
+      <HomeQuickStart
+        guestMode={guestMode}
+        onStartFind={onStartFind}
+        onStartRegister={onStartRegister}
+        onBrowseQuietRooms={onBrowseQuietRooms}
+      />
+
       <View style={styles.searchBox}>
         <Search color={colors.muted} size={18} />
         <TextInput
@@ -2581,13 +2592,6 @@ function HomeScreen({
           onOpenRoom={onOpenCurrentSeatRoom}
         />
       ) : null}
-
-      <HomeQuickStart
-        guestMode={guestMode}
-        onStartFind={onStartFind}
-        onStartRegister={onStartRegister}
-        onBrowseQuietRooms={onBrowseQuietRooms}
-      />
 
       {guestMode ? null : <HomeFlowDisclosure open={flowOpen} onToggle={() => setFlowOpen((value) => !value)} />}
 
@@ -3497,9 +3501,10 @@ function AreaFilterDropdown({
   return (
     <View style={styles.areaFilter}>
       <Pressable style={styles.areaFilterButton} onPress={onToggle}>
-        <View>
-          <Text style={styles.smallLabel}>{copy.areaFilter}</Text>
-          <Text style={styles.areaFilterValue}>{label}</Text>
+        <View style={styles.areaFilterLabelRow}>
+          <MapPinned color={colors.primary} size={16} strokeWidth={2.5} />
+          <Text style={styles.areaFilterPrefix}>{copy.areaFilter}</Text>
+          <Text style={styles.areaFilterValue} numberOfLines={1}>{label}</Text>
         </View>
         <ChevronDown color={colors.primary} size={20} />
       </Pressable>
@@ -3584,10 +3589,9 @@ function SortControls({
             : copy.sortNearest
           : copy.sortDefault;
   return (
-    <View style={styles.sortPanel}>
+    <View accessibilityLabel={`${copy.sortByPeople}: ${activeLabel}`} style={styles.sortPanel}>
       <View style={styles.sortTextBlock}>
-        <Text style={styles.smallLabel}>{value === 'nearest' ? copy.locationSorting : copy.sortByPeople}</Text>
-        <Text style={styles.sortValue}>{activeLabel}</Text>
+        <Text style={styles.sortControlTitle}>{copy.sortControlTitle}</Text>
         {value === 'nearest' && locationError ? <Text style={styles.sortHint}>{locationError}</Text> : null}
       </View>
       <View style={styles.sortButtonRow}>
@@ -4264,7 +4268,7 @@ function createStyles(theme: StitchTheme) {
     borderColor: theme.dark ? 'rgba(246, 200, 59, 0.18)' : 'rgba(0, 95, 184, 0.12)',
     borderRadius: 10,
     borderWidth: 1,
-    minHeight: 178,
+    minHeight: 154,
     overflow: 'hidden',
     position: 'relative',
     ...cardShadow,
@@ -4290,7 +4294,7 @@ function createStyles(theme: StitchTheme) {
     zIndex: 1,
   },
   heroImage: {
-    height: 178,
+    height: 154,
     opacity: 0.96,
     position: 'absolute',
     width: '100%',
@@ -4298,8 +4302,8 @@ function createStyles(theme: StitchTheme) {
   heroText: {
     flex: 1,
     justifyContent: 'flex-end',
-    minHeight: 178,
-    padding: 18,
+    minHeight: 154,
+    padding: 16,
     position: 'relative',
     zIndex: 2,
   },
@@ -4307,7 +4311,7 @@ function createStyles(theme: StitchTheme) {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginBottom: 30,
+    marginBottom: 18,
   },
   heroMiniPill: {
     alignItems: 'center',
@@ -4327,58 +4331,55 @@ function createStyles(theme: StitchTheme) {
   },
   homeHeroTitle: {
     color: '#FFFFFF',
-    fontSize: 25,
+    fontSize: 24,
     fontWeight: '900',
     letterSpacing: 0,
   },
   homeHeroSubtitle: {
     color: '#F7F9FF',
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
   insightGrid: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   insightCard: {
+    alignItems: 'center',
     backgroundColor: colors.surface,
     borderColor: colors.outlineSoft,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
+    flexDirection: 'row',
     flex: 1,
-    gap: 5,
-    minHeight: 116,
-    padding: 11,
+    gap: 7,
+    minHeight: 54,
+    paddingHorizontal: 9,
+    paddingVertical: 8,
     ...cardShadow,
   },
   insightIcon: {
     alignItems: 'center',
-    borderRadius: 14,
-    height: 36,
+    borderRadius: 999,
+    height: 34,
     justifyContent: 'center',
-    marginBottom: 2,
-    width: 36,
+    width: 34,
+  },
+  insightTextBlock: {
+    flex: 1,
+    minWidth: 0,
   },
   insightValue: {
     color: colors.text,
-    fontSize: 21,
+    fontSize: 18,
     fontWeight: '900',
+    lineHeight: 20,
   },
   insightLabel: {
     color: colors.muted,
-    fontSize: 11,
-    fontWeight: '900',
-    minHeight: 28,
-  },
-  insightPill: {
-    borderRadius: 999,
-    marginTop: 'auto',
-    paddingHorizontal: 7,
-    paddingVertical: 4,
-  },
-  insightPillText: {
     fontSize: 10,
     fontWeight: '900',
+    lineHeight: 13,
   },
   activeSeatCard: {
     borderRadius: 16,
@@ -4481,58 +4482,57 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '900',
   },
   quickStartBlock: {
+    gap: 9,
+  },
+  quickStartHeaderRow: {
+    alignItems: 'baseline',
+    flexDirection: 'row',
     gap: 10,
+    justifyContent: 'space-between',
   },
   quickStartSubtitle: {
     color: colors.muted,
-    fontSize: 13,
+    flex: 1,
+    fontSize: 11,
     fontWeight: '700',
-    lineHeight: 18,
-    marginTop: 3,
+    lineHeight: 15,
+    textAlign: 'right',
   },
   quickStartGrid: {
-    gap: 9,
+    flexDirection: 'row',
+    gap: 8,
   },
   quickStartCard: {
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderColor: colors.outlineSoft,
-    borderRadius: 13,
+    borderRadius: 18,
     borderWidth: 1,
-    flexDirection: 'row',
-    gap: 11,
-    minHeight: 96,
-    padding: 12,
+    flex: 1,
+    gap: 8,
+    justifyContent: 'space-between',
+    minHeight: 106,
+    padding: 10,
     ...cardShadow,
   },
   quickStartIcon: {
     alignItems: 'center',
-    borderRadius: 16,
-    height: 42,
+    borderRadius: 18,
+    height: 50,
     justifyContent: 'center',
-    width: 42,
+    width: 50,
   },
   quickStartTitle: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: '900',
+    textAlign: 'center',
   },
-  quickStartBody: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: '700',
-    lineHeight: 17,
-    marginTop: 2,
-  },
-  quickStartAction: {
+  quickStartAccent: {
     borderRadius: 999,
-    flexShrink: 0,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-  },
-  quickStartActionText: {
-    fontSize: 11,
-    fontWeight: '900',
+    height: 4,
+    opacity: 0.75,
+    width: 34,
   },
   flowBlock: {
     gap: 8,
@@ -4683,19 +4683,31 @@ function createStyles(theme: StitchTheme) {
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderColor: colors.outlineSoft,
-    borderRadius: 10,
+    borderRadius: 999,
     borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    minHeight: 54,
+    minHeight: 46,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 7,
+  },
+  areaFilterLabelRow: {
+    alignItems: 'center',
+    flex: 1,
+    flexDirection: 'row',
+    gap: 7,
+    minWidth: 0,
+  },
+  areaFilterPrefix: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '900',
   },
   areaFilterValue: {
     color: colors.primary,
-    fontSize: 16,
+    flex: 1,
+    fontSize: 14,
     fontWeight: '900',
-    marginTop: 2,
   },
   areaFilterMenu: {
     backgroundColor: colors.surface,
@@ -4741,23 +4753,23 @@ function createStyles(theme: StitchTheme) {
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderColor: colors.outlineSoft,
-    borderRadius: 10,
+    borderRadius: 999,
     borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    minHeight: 54,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    minHeight: 46,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   sortTextBlock: {
     flex: 1,
-    paddingRight: 10,
+    paddingLeft: 2,
+    paddingRight: 8,
   },
-  sortValue: {
-    color: colors.primary,
-    fontSize: 15,
+  sortControlTitle: {
+    color: colors.muted,
+    fontSize: 12,
     fontWeight: '900',
-    marginTop: 2,
   },
   sortHint: {
     color: colors.warning,
