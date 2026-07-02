@@ -70,7 +70,7 @@ npm run android
 
 `npm run android` launches Expo Go instead of building a custom native APK. It
 uses Metro port `8082`; by default the app talks to the Japan VPS backend at
-`https://auvps.ccwu.cc/easystudy-api/api`. Expo Go is suitable for UI smoke
+`https://aulama.org/easystudy-api/api`. Expo Go is suitable for UI smoke
 checks, but it cannot load the native Google Sign-In module. Use
 `npm run android:native` when testing Firebase Google Sign-In or the Android
 AICore verifier.

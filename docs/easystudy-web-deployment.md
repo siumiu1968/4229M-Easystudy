@@ -1,8 +1,8 @@
 # EasyStudy Web Deployment
 
-This deploys the Expo web build at `https://auvps.ccwu.cc/easystudy` and
+This deploys the Expo web build at `https://aulama.org/easystudy` and
 proxies API calls to the FastAPI backend through
-`https://auvps.ccwu.cc/easystudy-api/api`.
+`https://aulama.org/easystudy-api/api`.
 
 ## Build Web Assets
 
@@ -17,7 +17,7 @@ Defaults:
 ```bash
 EASYSTUDY_WEB_BASE_PATH=/easystudy
 EASYSTUDY_WEB_OUTPUT_DIR=mobile/dist
-EXPO_PUBLIC_API_URL=https://auvps.ccwu.cc/easystudy-api/api
+EXPO_PUBLIC_API_URL=https://aulama.org/easystudy-api/api
 ```
 
 The build script runs `expo export -p web` and rewrites Expo's root-relative
@@ -26,7 +26,7 @@ root.
 
 ## Nginx Routes
 
-Add these routes to the `auvps.ccwu.cc` server block:
+Add these routes to the `aulama.org` server block:
 
 ```nginx
 location = /easystudy {
@@ -139,7 +139,7 @@ curl http://127.0.0.1:8016/api/health
 In Firebase Console:
 
 1. Authentication -> Sign-in method: enable Email/Password and Google.
-2. Authentication -> Settings -> Authorized domains: add `auvps.ccwu.cc`.
+2. Authentication -> Settings -> Authorized domains: add `aulama.org` and `www.aulama.org`.
 3. Project settings -> General -> Web app: confirm the web API key matches
    `mobile/src/firebase/config.ts` and the backend `FIREBASE_WEB_API_KEY`.
 

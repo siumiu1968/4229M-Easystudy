@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MOBILE_DIR="$ROOT_DIR/mobile"
 OUTPUT_DIR="${EASYSTUDY_WEB_OUTPUT_DIR:-$MOBILE_DIR/dist}"
 BASE_PATH="${EASYSTUDY_WEB_BASE_PATH:-/easystudy}"
-API_URL="${EXPO_PUBLIC_API_URL:-https://auvps.ccwu.cc/easystudy-api/api}"
+API_URL="${EXPO_PUBLIC_API_URL:-https://aulama.org/easystudy-api/api}"
 
 rm -rf "$OUTPUT_DIR"
 

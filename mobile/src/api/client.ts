@@ -19,7 +19,7 @@ declare const process: {
   env?: Record<string, string | undefined>;
 };
 
-const VPS_API_BASE = 'https://auvps.ccwu.cc/easystudy-api/api';
+const VPS_API_BASE = 'https://aulama.org/easystudy-api/api';
 
 const defaultBase = VPS_API_BASE;
 
