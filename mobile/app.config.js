@@ -48,12 +48,13 @@ module.exports = {
       supportsTablet: true,
       infoPlist: {
         NSLocationWhenInUseUsageDescription: 'EasyStudy uses your location only to sort nearby study rooms.',
+        NSCameraUsageDescription: 'EasyStudy uses the camera only for seat and student-card verification photos.',
       },
       ...(googleServiceInfoPlist ? { googleServicesFile: googleServiceInfoPlist } : {}),
     },
     android: {
       package: process.env.EXPO_ANDROID_PACKAGE || 'com.easystudy.app',
-      permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
+      permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'CAMERA'],
       ...(googleServicesFile ? { googleServicesFile } : {}),
       adaptiveIcon: {
         backgroundColor: '#E6F4FE',

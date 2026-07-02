@@ -173,6 +173,8 @@ export const api = {
     seat_number: number;
     photo_hint?: string;
     local_verification?: LocalVerificationPayload;
+    image_base64?: string;
+    image_mime_type?: string;
   }): Promise<{ session: SeatSession; room: Room }> {
     return request<{ session: SeatSession; room: Room }>('/seat-sessions', {
       method: 'POST',
@@ -225,6 +227,8 @@ export const api = {
     student_id?: string;
     photo_hint?: string;
     local_verification?: LocalVerificationPayload;
+    image_base64?: string;
+    image_mime_type?: string;
   }): Promise<{ user: AppUser; verification: Verification }> {
     return request<{ user: AppUser; verification: Verification }>(`/users/${userId}/student-verification`, {
       method: 'POST',

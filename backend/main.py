@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -15,6 +17,7 @@ from pathlib import Path
 from typing import Any, Literal
 from uuid import uuid4
 
+import httpx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
@@ -37,6 +40,20 @@ def load_local_env() -> None:
 
 load_local_env()
 
+
+def read_secret_env(env_name: str, file_env_name: str) -> str:
+    value = os.getenv(env_name, "").strip()
+    if value:
+        return value
+    secret_path = os.getenv(file_env_name, "").strip()
+    if not secret_path:
+        return ""
+    try:
+        return Path(secret_path).expanduser().read_text(encoding="utf-8").strip()
+    except OSError as err:
+        raise RuntimeError(f"Unable to read configured secret file: {file_env_name}") from err
+
+
 SCHEMA_VERSION = 3
 DATA_FILE = Path(__file__).with_name("data").joinpath("easystudy_state.json")
 FIREBASE_CLI_CLIENT_ID = os.getenv("FIREBASE_CLIENT_ID", "")
@@ -47,8 +64,18 @@ FIRESTORE_SCOPES = [
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 FIREBASE_WEB_API_KEY = os.getenv("FIREBASE_WEB_API_KEY", "")
 FIREBASE_AUTH_LOOKUP_URL = "https://identitytoolkit.googleapis.com/v1/accounts:lookup"
+DASHSCOPE_API_KEY = read_secret_env("DASHSCOPE_API_KEY", "DASHSCOPE_API_KEY_FILE")
+DASHSCOPE_BASE_URL = os.getenv(
+    "DASHSCOPE_BASE_URL",
+    "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+).rstrip("/")
+DASHSCOPE_VISION_MODEL = os.getenv("DASHSCOPE_VISION_MODEL", "qwen3-vl-plus")
+DASHSCOPE_TIMEOUT_SECONDS = float(os.getenv("DASHSCOPE_TIMEOUT_SECONDS", "30"))
+DASHSCOPE_REQUIRE_AI = os.getenv("DASHSCOPE_REQUIRE_AI", "").strip().lower() in {"1", "true", "yes", "on"}
+AI_IMAGE_MAX_BYTES = int(os.getenv("EASYSTUDY_AI_IMAGE_MAX_BYTES", str(4 * 1024 * 1024)))
 DEMO_SEED_FIRESTORE_OVERRIDE_ENV = "EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET"
 TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
+ALLOWED_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 OccupancyLevel = Literal["low", "medium", "high", "no_data"]
 SessionStatus = Literal["active", "releasing", "handover_pending", "completed", "cancelled"]
@@ -321,6 +348,8 @@ class SeatSessionRequest(BaseModel):
     seat_number: int = Field(ge=1, le=170)
     photo_hint: str | None = "study room desk chair seat"
     local_verification: LocalVerificationRequest | None = None
+    image_base64: str | None = Field(default=None, max_length=6_000_000)
+    image_mime_type: str | None = Field(default=None, max_length=80)
 
 
 class ReleaseSeatRequest(BaseModel):
@@ -344,6 +373,8 @@ class StudentVerificationRequest(BaseModel):
     student_id: str | None = None
     photo_hint: str | None = "student card school id"
     local_verification: LocalVerificationRequest | None = None
+    image_base64: str | None = Field(default=None, max_length=6_000_000)
+    image_mime_type: str | None = Field(default=None, max_length=80)
 
 
 class HandoverReportRequest(BaseModel):
@@ -452,11 +483,168 @@ def make_verification(photo_hint: str | None, student_card: bool = False) -> Ver
     )
 
 
+def image_data_url(image_base64: str, image_mime_type: str | None) -> str:
+    mime_type = (image_mime_type or "image/jpeg").strip().lower()
+    if mime_type not in ALLOWED_IMAGE_MIME_TYPES:
+        raise HTTPException(status_code=422, detail="Unsupported image type for AI verification")
+
+    compact = "".join(image_base64.split())
+    if compact.startswith("data:"):
+        try:
+            header, compact = compact.split(",", 1)
+        except ValueError as err:
+            raise HTTPException(status_code=422, detail="Invalid image data URL") from err
+        if ";base64" not in header:
+            raise HTTPException(status_code=422, detail="Image data URL must be base64 encoded")
+        mime_type = header.removeprefix("data:").split(";", 1)[0].lower() or mime_type
+        if mime_type not in ALLOWED_IMAGE_MIME_TYPES:
+            raise HTTPException(status_code=422, detail="Unsupported image type for AI verification")
+
+    try:
+        decoded = base64.b64decode(compact, validate=True)
+    except (binascii.Error, ValueError) as err:
+        raise HTTPException(status_code=422, detail="Invalid base64 image payload") from err
+    if not decoded:
+        raise HTTPException(status_code=422, detail="Empty image payload")
+    if len(decoded) > AI_IMAGE_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Image is too large for AI verification")
+
+    return f"data:{mime_type};base64,{compact}"
+
+
+def ai_verification_prompt(student_card: bool) -> str:
+    if student_card:
+        return (
+            "You verify an EasyStudy student-card upload. "
+            "Look only at whether the image clearly appears to be a real student ID/card, "
+            "school card, university card, or college card. Do not extract, transcribe, "
+            "or return personal information. Reject screenshots, unrelated photos, "
+            "blurred/cropped cards, drawings, and non-card images. "
+            "Return only compact JSON with keys: status ('verified' or 'needs_retake'), "
+            "confidence (0-100 integer), reason (short safe explanation)."
+        )
+    return (
+        "You verify an EasyStudy study-room seat upload. "
+        "Look only at whether the image clearly shows a library or study-room desk, chair, "
+        "seat, table, or study area where a student could sit. Reject selfies, unrelated "
+        "objects, screenshots, blank images, drawings, unsafe images, or photos that are too "
+        "blurred/cropped to confirm a seat. Return only compact JSON with keys: status "
+        "('verified' or 'needs_retake'), confidence (0-100 integer), reason (short safe explanation)."
+    )
+
+
+def parse_ai_verdict(content: str) -> tuple[VerificationStatus, int, str]:
+    cleaned = content.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?", "", cleaned, flags=re.IGNORECASE).strip()
+        cleaned = re.sub(r"```$", "", cleaned).strip()
+    match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+    if match:
+        cleaned = match.group(0)
+    try:
+        data = json.loads(cleaned)
+    except json.JSONDecodeError as err:
+        raise RuntimeError("AI verifier returned non-JSON content") from err
+
+    raw_status = str(data.get("status", "")).strip().lower()
+    status: VerificationStatus = "verified" if raw_status == "verified" else "needs_retake"
+    raw_confidence = data.get("confidence", 0)
+    try:
+        confidence = int(raw_confidence)
+    except (TypeError, ValueError):
+        confidence = 0
+    confidence = max(0, min(confidence, 100))
+    reason = str(data.get("reason") or "No reason provided by AI verifier.").strip()
+    return status, confidence, reason[:500]
+
+
+def verify_image_with_dashscope(
+    image_base64: str,
+    image_mime_type: str | None,
+    *,
+    student_card: bool = False,
+) -> Verification:
+    if not DASHSCOPE_API_KEY:
+        raise RuntimeError("DashScope API key is not configured")
+
+    endpoint = f"{DASHSCOPE_BASE_URL}/chat/completions"
+    payload = {
+        "model": DASHSCOPE_VISION_MODEL,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": ai_verification_prompt(student_card)},
+                    {"type": "image_url", "image_url": {"url": image_data_url(image_base64, image_mime_type)}},
+                ],
+            }
+        ],
+        "temperature": 0,
+        "max_tokens": 180,
+    }
+    try:
+        response = httpx.post(
+            endpoint,
+            headers={
+                "Authorization": f"Bearer {DASHSCOPE_API_KEY}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=DASHSCOPE_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as err:
+        raise RuntimeError(f"DashScope AI verification request failed: {err}") from err
+
+    data = response.json()
+    content = first_text(
+        data.get("choices", [{}])[0].get("message", {}).get("content")
+        if data.get("choices")
+        else None
+    )
+    if not content:
+        raise RuntimeError("DashScope AI verification returned no content")
+    status, confidence, reason = parse_ai_verdict(content)
+    return Verification(
+        verification_id=f"ver_{uuid4().hex[:8]}",
+        status=status,
+        confidence=confidence,
+        checked_at=iso(now()),
+        message=f"AI verification via {DASHSCOPE_VISION_MODEL}: {reason}",
+    )
+
+
 def verification_from_request(
     local_verification: LocalVerificationRequest | None,
     photo_hint: str | None,
     student_card: bool = False,
+    image_base64: str | None = None,
+    image_mime_type: str | None = None,
 ) -> Verification:
+    if DASHSCOPE_REQUIRE_AI and not image_base64:
+        return Verification(
+            verification_id=f"ver_{uuid4().hex[:8]}",
+            status="needs_retake",
+            confidence=0,
+            checked_at=iso(now()),
+            message="AI verification requires an image payload.",
+        )
+
+    if image_base64 and DASHSCOPE_API_KEY:
+        try:
+            return verify_image_with_dashscope(image_base64, image_mime_type, student_card=student_card)
+        except HTTPException:
+            raise
+        except Exception as err:
+            if DASHSCOPE_REQUIRE_AI:
+                return Verification(
+                    verification_id=f"ver_{uuid4().hex[:8]}",
+                    status="needs_retake",
+                    confidence=0,
+                    checked_at=iso(now()),
+                    message=f"AI verification unavailable: {err}",
+                )
+
     if not local_verification or local_verification.status == "unsupported":
         return make_verification(photo_hint, student_card=student_card)
 
@@ -1276,7 +1464,12 @@ def create_seat_session(request: SeatSessionRequest) -> dict[str, Any]:
     if user.is_student_verified:
         verification_status = "waived"
     else:
-        verification = verification_from_request(request.local_verification, request.photo_hint)
+        verification = verification_from_request(
+            request.local_verification,
+            request.photo_hint,
+            image_base64=request.image_base64,
+            image_mime_type=request.image_mime_type,
+        )
         if verification.status != "verified":
             raise HTTPException(status_code=409, detail="Photo verification requires a clearer seat photo")
         verification_status = verification.status
@@ -1534,7 +1727,13 @@ def verify_student(user_id: str, request: StudentVerificationRequest) -> dict[st
     user = require_user(user_id, allow_blocked=True)
     if request.user_id != user_id:
         raise HTTPException(status_code=403, detail="User mismatch")
-    verification = verification_from_request(request.local_verification, request.photo_hint, student_card=True)
+    verification = verification_from_request(
+        request.local_verification,
+        request.photo_hint,
+        student_card=True,
+        image_base64=request.image_base64,
+        image_mime_type=request.image_mime_type,
+    )
     if request.student_id:
         user.student_id = request.student_id
     user.student_verification_status = "verified" if verification.status == "verified" else "pending"

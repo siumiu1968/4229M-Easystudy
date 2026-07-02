@@ -345,10 +345,13 @@ const APP_COPY = {
     avatarChangeAction: '更換頭像',
     avatarRemoveAction: '移除頭像',
     avatarPermissionError: '需要相簿權限才可選擇頭像。',
+    cameraPermissionError: '需要相機權限才可拍照驗證。',
     avatarUpdated: '頭像已更新。',
     avatarRemoved: '頭像已移除。',
     photoSelected: '已選擇相片，準備驗證。',
-    photoPickPrompt: '請先由相簿選擇一張清晰相片。',
+    photoPickPrompt: '請拍攝或選擇一張清晰相片。',
+    photoCameraAction: '拍照',
+    photoLibraryAction: '相簿',
     opening: '開啟中',
     reselect: '重選',
     upload: '上傳',
@@ -614,10 +617,13 @@ const APP_COPY = {
     avatarChangeAction: 'Change avatar',
     avatarRemoveAction: 'Remove avatar',
     avatarPermissionError: 'Photo library permission is required to choose an avatar.',
+    cameraPermissionError: 'Camera permission is required for photo verification.',
     avatarUpdated: 'Avatar updated.',
     avatarRemoved: 'Avatar removed.',
     photoSelected: 'Photo selected and ready for verification.',
-    photoPickPrompt: 'Choose a clear photo from your album first.',
+    photoPickPrompt: 'Take or choose a clear photo for verification.',
+    photoCameraAction: 'Camera',
+    photoLibraryAction: 'Album',
     opening: 'Opening',
     reselect: 'Change',
     upload: 'Upload',
@@ -1049,7 +1055,11 @@ export default function App() {
   const [seatMap, setSeatMap] = useState<SeatChoice[]>([]);
   const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
   const [seatPhotoUri, setSeatPhotoUri] = useState<string | null>(null);
+  const [seatPhotoBase64, setSeatPhotoBase64] = useState<string | null>(null);
+  const [seatPhotoMimeType, setSeatPhotoMimeType] = useState<string | null>(null);
   const [studentCardUri, setStudentCardUri] = useState<string | null>(null);
+  const [studentCardBase64, setStudentCardBase64] = useState<string | null>(null);
+  const [studentCardMimeType, setStudentCardMimeType] = useState<string | null>(null);
   const [releases, setReleases] = useState<ReleaseOffer[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -1407,6 +1417,8 @@ export default function App() {
     setRoomMode('register');
     setSelectedSeat(null);
     setSeatPhotoUri(null);
+    setSeatPhotoBase64(null);
+    setSeatPhotoMimeType(null);
     if (currentUser) {
       await loadRoomSideData(room.room_id, currentUser);
     }
@@ -1429,6 +1441,8 @@ export default function App() {
     setTab('room');
     setSelectedSeat(null);
     setSeatPhotoUri(null);
+    setSeatPhotoBase64(null);
+    setSeatPhotoMimeType(null);
     await loadRoomSideData(room.room_id, currentUser);
   }
 
@@ -1448,21 +1462,33 @@ export default function App() {
     await loadRoomSideData(roomId, currentUser);
   }
 
-  async function pickVerificationImage(kind: 'seat' | 'student') {
-    await run(`pick-${kind}`, async () => {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  async function pickVerificationImage(kind: 'seat' | 'student', source: 'camera' | 'library') {
+    await run(`${source === 'camera' ? 'capture' : 'pick'}-${kind}`, async () => {
+      const permission = source === 'camera'
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        throw new Error('需要相簿權限才可上傳驗證相片。');
+        throw new Error(source === 'camera' ? copy.cameraPermissionError : '需要相簿權限才可上傳驗證相片。');
       }
-      const result = await ImagePicker.launchImageLibraryAsync({
+      const pickerOptions: ImagePicker.ImagePickerOptions = {
         mediaTypes: ['images'],
-        quality: 0.8,
-      });
-      if (result.canceled || !result.assets[0]?.uri) return;
+        quality: 0.55,
+        base64: true,
+      };
+      const result = source === 'camera'
+        ? await ImagePicker.launchCameraAsync(pickerOptions)
+        : await ImagePicker.launchImageLibraryAsync(pickerOptions);
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      if (!asset?.uri) return;
       if (kind === 'seat') {
-        setSeatPhotoUri(result.assets[0].uri);
+        setSeatPhotoUri(asset.uri);
+        setSeatPhotoBase64(asset.base64 ?? null);
+        setSeatPhotoMimeType(asset.mimeType ?? 'image/jpeg');
       } else {
-        setStudentCardUri(result.assets[0].uri);
+        setStudentCardUri(asset.uri);
+        setStudentCardBase64(asset.base64 ?? null);
+        setStudentCardMimeType(asset.mimeType ?? 'image/jpeg');
       }
     });
   }
@@ -1544,8 +1570,12 @@ export default function App() {
             ? 'on-device verified study room desk chair seat photo'
             : `uploaded study room desk chair seat photo ${seatPhotoUri}`,
         local_verification: localVerification ?? undefined,
+        image_base64: !user.is_student_verified ? seatPhotoBase64 ?? undefined : undefined,
+        image_mime_type: !user.is_student_verified ? seatPhotoMimeType ?? undefined : undefined,
       });
       setSeatPhotoUri(null);
+      setSeatPhotoBase64(null);
+      setSeatPhotoMimeType(null);
       setMessage(
         response.session.verification_status === 'waived'
           ? '學生驗證用戶已豁免座位相片驗證，座位已登記。'
@@ -1631,8 +1661,12 @@ export default function App() {
           ? 'on-device verified student card school id photo'
           : `uploaded student card school id photo ${studentCardUri}`,
         local_verification: localVerification ?? undefined,
+        image_base64: studentCardBase64 ?? undefined,
+        image_mime_type: studentCardMimeType ?? undefined,
       });
       setStudentCardUri(null);
+      setStudentCardBase64(null);
+      setStudentCardMimeType(null);
       await setUserAndPersist(response.user);
       await refreshUserData(response.user);
       setMessage(
@@ -1785,7 +1819,8 @@ export default function App() {
         onMode={setRoomMode}
         onSelectRoom={selectRoom}
         onSelectSeat={setSelectedSeat}
-        onPickSeatPhoto={() => pickVerificationImage('seat')}
+        onPickSeatPhoto={() => pickVerificationImage('seat', 'library')}
+        onCaptureSeatPhoto={() => pickVerificationImage('seat', 'camera')}
         onRegisterSeat={registerSeat}
         onReportOccupancy={reportOccupancy}
         onQueue={queueRelease}
@@ -1845,7 +1880,8 @@ export default function App() {
         onReleaseSeat={releaseMySeat}
         onPickAvatar={pickProfileAvatar}
         onRemoveAvatar={removeProfileAvatar}
-        onPickStudentCard={() => pickVerificationImage('student')}
+        onPickStudentCard={() => pickVerificationImage('student', 'library')}
+        onCaptureStudentCard={() => pickVerificationImage('student', 'camera')}
         onVerifyStudent={verifyStudent}
         onConfirm={confirmHandover}
         onReportRecord={reportRecord}
@@ -2683,6 +2719,7 @@ function RoomScreen({
   onSelectRoom,
   onSelectSeat,
   onPickSeatPhoto,
+  onCaptureSeatPhoto,
   onRegisterSeat,
   onReportOccupancy,
   onQueue,
@@ -2703,6 +2740,7 @@ function RoomScreen({
   onSelectRoom: (room: Room) => void;
   onSelectSeat: (seat: number) => void;
   onPickSeatPhoto: () => void;
+  onCaptureSeatPhoto: () => void;
   onRegisterSeat: () => void;
   onReportOccupancy: (level: Level) => void;
   onQueue: (release: ReleaseOffer) => void;
@@ -2777,8 +2815,9 @@ function RoomScreen({
             <UploadBox
               title={copy.seatPhoto}
               value={seatPhotoUri}
-              busy={busy === 'pick-seat'}
-              onPress={onPickSeatPhoto}
+              busy={busy === 'pick-seat' || busy === 'capture-seat'}
+              onPick={onPickSeatPhoto}
+              onCapture={onCaptureSeatPhoto}
             />
           ) : null}
           <PrimaryAction
@@ -2974,6 +3013,7 @@ function ProfileScreen({
   onPickAvatar,
   onRemoveAvatar,
   onPickStudentCard,
+  onCaptureStudentCard,
   onVerifyStudent,
   onConfirm,
   onReportRecord,
@@ -2997,6 +3037,7 @@ function ProfileScreen({
   onPickAvatar: () => void;
   onRemoveAvatar: () => void;
   onPickStudentCard: () => void;
+  onCaptureStudentCard: () => void;
   onVerifyStudent: () => void;
   onConfirm: (release: ReleaseOffer) => void;
   onReportRecord: (record: HandoverRecord, targetUserId: string) => void;
@@ -3082,8 +3123,9 @@ function ProfileScreen({
           <UploadBox
             title={copy.studentCardPhoto}
             value={studentCardUri}
-            busy={busy === 'pick-student'}
-            onPress={onPickStudentCard}
+            busy={busy === 'pick-student' || busy === 'capture-student'}
+            onPick={onPickStudentCard}
+            onCapture={onCaptureStudentCard}
           />
         ) : null}
         <PrimaryAction
@@ -3961,12 +4003,14 @@ function UploadBox({
   title,
   value,
   busy,
-  onPress,
+  onPick,
+  onCapture,
 }: {
   title: string;
   value: string | null;
   busy: boolean;
-  onPress: () => void;
+  onPick: () => void;
+  onCapture: () => void;
 }) {
   const { styles } = useDesign();
   const { copy } = useI18n();
@@ -3976,7 +4020,10 @@ function UploadBox({
         <Text style={styles.inputLabel}>{title}</Text>
         <Text style={styles.mutedText}>{value ? copy.photoSelected : copy.photoPickPrompt}</Text>
       </View>
-      <SmallAction label={busy ? copy.opening : value ? copy.reselect : copy.upload} onPress={onPress} />
+      <View style={styles.uploadActions}>
+        <SmallAction label={busy ? copy.opening : copy.photoCameraAction} disabled={busy} onPress={onCapture} />
+        <SmallAction label={value ? copy.reselect : copy.photoLibraryAction} tone="ghost" disabled={busy} onPress={onPick} />
+      </View>
     </View>
   );
 }
@@ -5902,6 +5949,12 @@ function createStyles(theme: StitchTheme) {
     flexDirection: 'row',
     gap: 10,
     padding: 12,
+  },
+  uploadActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    justifyContent: 'flex-end',
   },
   inputWrap: {
     gap: 6,

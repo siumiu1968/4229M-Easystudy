@@ -131,6 +131,88 @@ def test_firebase_lookup_preserves_provider_photo_url(monkeypatch: pytest.Monkey
     assert account["photo_url"] == "https://example.com/google-photo.jpg"
 
 
+def test_backend_ai_image_payload_verifies_seat(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    user = _register(client, "ai.seat@stu.vtc.edu.hk", "AI Seat", "S10001")
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "test-key")
+
+    def fake_verify_image_with_dashscope(
+        image_base64: str,
+        image_mime_type: str | None,
+        *,
+        student_card: bool = False,
+    ) -> main.Verification:
+        assert image_base64 == "aW1hZ2U="
+        assert image_mime_type == "image/jpeg"
+        assert student_card is False
+        return main.Verification(
+            verification_id="ver_ai_seat",
+            status="verified",
+            confidence=91,
+            checked_at="2026-06-26T00:00:00+00:00",
+            message="AI verification via qwen3-vl-plus: seat detected",
+        )
+
+    monkeypatch.setattr(main, "verify_image_with_dashscope", fake_verify_image_with_dashscope)
+
+    response = _json(
+        client.post(
+            "/api/seat-sessions",
+            json={
+                "user_id": user["user_id"],
+                "room_id": "kowloon-public-library-study-room",
+                "seat_number": 31,
+                "image_base64": "aW1hZ2U=",
+                "image_mime_type": "image/jpeg",
+            },
+        )
+    )
+
+    assert response["session"]["verification_status"] == "verified"
+    assert response["session"]["verification"]["confidence"] == 91
+    assert response["session"]["verification"]["message"].startswith("AI verification via")
+
+
+def test_backend_ai_image_payload_verifies_student_card(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    user = _register(client, "ai.student@stu.vtc.edu.hk", "AI Student", "S20002")
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "test-key")
+
+    def fake_verify_image_with_dashscope(
+        image_base64: str,
+        image_mime_type: str | None,
+        *,
+        student_card: bool = False,
+    ) -> main.Verification:
+        assert image_base64 == "c3R1ZGVudA=="
+        assert image_mime_type == "image/png"
+        assert student_card is True
+        return main.Verification(
+            verification_id="ver_ai_student",
+            status="verified",
+            confidence=94,
+            checked_at="2026-06-26T00:00:00+00:00",
+            message="AI verification via qwen3-vl-plus: student card detected",
+        )
+
+    monkeypatch.setattr(main, "verify_image_with_dashscope", fake_verify_image_with_dashscope)
+
+    response = _json(
+        client.post(
+            f"/api/users/{user['user_id']}/student-verification",
+            json={
+                "user_id": user["user_id"],
+                "student_id": "S20002",
+                "image_base64": "c3R1ZGVudA==",
+                "image_mime_type": "image/png",
+            },
+        )
+    )
+
+    assert response["user"]["is_student_verified"] is True
+    assert response["user"]["student_verification_status"] == "verified"
+    assert response["verification"]["confidence"] == 94
+    assert response["verification"]["message"].startswith("AI verification via")
+
+
 def test_manual_full_seat_handover_flow(client: TestClient) -> None:
     occupant = _verify_student(
         client,
