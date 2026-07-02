@@ -187,14 +187,14 @@ const APP_COPY = {
     toggleLight: '切換淺色模式',
     toggleDark: '切換深色模式',
     logout: '登出',
-    authSubtitle: '香港公共圖書館自修室座位交接',
-    authHeroEyebrow: '香港自修室即時座位助手',
-    authHeroHeadline: '先看座位，再登入。',
-    authHeroBody: '先查看各區自修室佔用情況；需要登記、輪候或交接時再登入。',
+    authSubtitle: '自修室座位交接',
+    authHeroEyebrow: '搵位・登記・交接',
+    authHeroHeadline: '自修室座位助手',
+    authHeroBody: '',
     authHeroFindChip: '尋找低佔用自修室',
     authHeroQueueChip: '輪候即將釋出的座位',
     authHeroTrustChip: '雙方確認交接',
-    authActionPrompt: '選擇登入或註冊後，系統才會展開帳號資料。',
+    authActionPrompt: '',
     processing: '處理中...',
     email: '電郵',
     emailPlaceholder: 'student@stu.vtc.edu.hk',
@@ -221,7 +221,7 @@ const APP_COPY = {
     firebaseOnlyNote: '正式環境使用雲端帳號登入。',
     demoPreparing: '準備 Demo...',
     demoLoad: '建立 / 載入交接 Demo',
-    guestOnly: '以訪客模式查看佔用情況',
+    guestOnly: '訪客模式',
     traditionalChinese: '繁體中文',
     english: 'English',
     homeHeroTitle: '尋找自修室',
@@ -473,14 +473,14 @@ const APP_COPY = {
     toggleLight: 'Switch to light mode',
     toggleDark: 'Switch to dark mode',
     logout: 'Sign out',
-    authSubtitle: 'Study room seat handover for Hong Kong public libraries',
-    authHeroEyebrow: 'Hong Kong study-room seat companion',
-    authHeroHeadline: 'Check seats before signing in.',
-    authHeroBody: 'View study-room occupancy first. Sign in only when you need registration, queues, or handover records.',
+    authSubtitle: 'Study room handover',
+    authHeroEyebrow: 'Find ・ Register ・ Handover',
+    authHeroHeadline: 'Study room seat helper',
+    authHeroBody: '',
     authHeroFindChip: 'Find quieter rooms',
     authHeroQueueChip: 'Queue releasing seats',
     authHeroTrustChip: 'Confirm handovers',
-    authActionPrompt: 'Choose Sign in or Register to expand account details.',
+    authActionPrompt: '',
     processing: 'Processing...',
     email: 'Email',
     emailPlaceholder: 'student@stu.vtc.edu.hk',
@@ -507,7 +507,7 @@ const APP_COPY = {
     firebaseOnlyNote: 'Production sign-in uses cloud account authentication. Sign in with email/password, or continue with a Google account.',
     demoPreparing: 'Preparing demo...',
     demoLoad: 'Create / load handover demo',
-    guestOnly: 'Continue as guest to view occupancy',
+    guestOnly: 'Guest mode',
     traditionalChinese: '繁體中文',
     english: 'English',
     homeHeroTitle: 'Find a study room',
@@ -2005,8 +2005,6 @@ function AuthScreen({
   const showDemoSeed = isDemoSeedEnabled();
   const demoSeedBusy = busy === 'demoSeed';
   const creatingAccount = authMode === 'register';
-  const authTitle = creatingAccount ? copy.authRegisterTitle : copy.authSignInTitle;
-  const authBody = creatingAccount ? copy.authRegisterBody : copy.authSignInBody;
   const authSwitchHint = creatingAccount ? copy.authSignInSwitchHint : copy.authRegisterSwitchHint;
   const authPrimaryLabel = creatingAccount ? copy.createFirebaseAccount : copy.accountPasswordLogin;
   const googleRequirement = Platform.OS === 'web' ? googleWebRequirement(language) : copy.authGoogleRequirement;
@@ -2181,50 +2179,17 @@ function AuthScreen({
             </View>
           </View>
           <Text style={styles.authHeroHeadline}>{copy.authHeroHeadline}</Text>
-          <Text style={styles.authHeroBody} numberOfLines={authPanelOpen ? 1 : 2}>{copy.authHeroBody}</Text>
-          {authPanelOpen ? null : (
-            <View style={styles.authHeroChipRow}>
-              <View style={styles.authHeroChip}>
-                <Search color={colors.secondary} size={15} strokeWidth={2.5} />
-                <Text style={styles.authHeroChipText}>{copy.authHeroFindChip}</Text>
-              </View>
-              <View style={styles.authHeroChip}>
-                <Bell color={colors.success} size={15} strokeWidth={2.5} />
-                <Text style={styles.authHeroChipText}>{copy.authHeroQueueChip}</Text>
-              </View>
-              <View style={styles.authHeroChip}>
-                <ShieldCheck color={colors.primary} size={15} strokeWidth={2.5} />
-                <Text style={styles.authHeroChipText}>{copy.authHeroTrustChip}</Text>
-              </View>
-            </View>
-          )}
         </Animated.View>
 
         <View style={styles.authActionDock}>
-          <Text style={styles.authSubtitle}>{copy.authSubtitle}</Text>
           <View style={styles.segment}>
             <SegmentButton active={!creatingAccount} label={copy.authModeSignIn} onPress={() => selectAuthMode('signIn')} />
             <SegmentButton active={creatingAccount} label={copy.authModeRegister} onPress={() => selectAuthMode('register')} />
           </View>
-          {authPanelOpen ? null : <Text style={styles.authActionPrompt}>{copy.authActionPrompt}</Text>}
         </View>
 
         {authPanelOpen ? (
           <Animated.View style={[styles.authFormReveal, formRevealStyle]}>
-            <View style={styles.authModeSummary}>
-              <View style={styles.authModeIcon}>
-                {creatingAccount ? (
-                  <ShieldCheck color={colors.primary} size={20} strokeWidth={2.5} />
-                ) : (
-                  <LogIn color={colors.primary} size={20} strokeWidth={2.5} />
-                )}
-              </View>
-              <View style={styles.flex}>
-                <Text style={styles.authModeTitle}>{authTitle}</Text>
-                <Text style={styles.authModeBody} numberOfLines={1}>{authBody}</Text>
-              </View>
-            </View>
-
             <View style={styles.authMethodCard}>
               <Text style={styles.smallLabel}>{copy.authEmailSectionTitle}</Text>
               <Input
@@ -4349,12 +4314,12 @@ function createStyles(theme: StitchTheme) {
   },
   authPage: {
     alignSelf: 'center',
-    gap: 10,
+    gap: 18,
     justifyContent: 'flex-start',
     maxWidth: 480,
     paddingHorizontal: 22,
     paddingBottom: 24,
-    paddingTop: 18,
+    paddingTop: 26,
     width: '100%',
   },
   authTopActions: {
@@ -4372,32 +4337,29 @@ function createStyles(theme: StitchTheme) {
     ...cardShadow,
   },
   authHeroCard: {
-    backgroundColor: theme.dark ? 'rgba(12, 31, 45, 0.88)' : 'rgba(255, 255, 255, 0.92)',
-    borderColor: theme.dark ? 'rgba(111, 229, 208, 0.20)' : 'rgba(8, 122, 141, 0.18)',
-    borderRadius: 28,
-    borderWidth: 1,
-    gap: 12,
-    padding: 18,
-    ...cardShadow,
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingTop: 18,
+    paddingBottom: 10,
   },
   authHeroCardCompact: {
-    gap: 8,
-    paddingBottom: 14,
-    paddingTop: 14,
+    gap: 6,
+    paddingBottom: 6,
+    paddingTop: 8,
   },
   authHeroHeader: {
     alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
+    gap: 8,
   },
   authHeroLogo: {
-    height: 50,
+    height: 72,
     resizeMode: 'contain',
-    width: 50,
+    width: 72,
   },
   authHeroTitleBlock: {
-    flex: 1,
-    gap: 2,
+    alignItems: 'center',
+    gap: 3,
   },
   authLogo: {
     alignSelf: 'center',
@@ -4407,9 +4369,9 @@ function createStyles(theme: StitchTheme) {
   },
   authTitle: {
     color: colors.primary,
-    fontSize: 29,
-    fontWeight: '800',
-    letterSpacing: 0,
+    fontSize: 42,
+    fontWeight: '900',
+    letterSpacing: -1.2,
     textAlign: 'center',
   },
   authSubtitle: {
@@ -4419,17 +4381,17 @@ function createStyles(theme: StitchTheme) {
   },
   authHeroEyebrow: {
     color: colors.secondary,
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '900',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
+    letterSpacing: 1.2,
   },
   authHeroHeadline: {
-    color: colors.text,
-    fontSize: 21,
+    color: colors.muted,
+    fontSize: 16,
     fontWeight: '900',
-    letterSpacing: -0.45,
-    lineHeight: 27,
+    letterSpacing: 0,
+    lineHeight: 22,
+    textAlign: 'center',
   },
   authHeroBody: {
     color: colors.muted,
@@ -4459,12 +4421,8 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '900',
   },
   authActionDock: {
-    backgroundColor: theme.dark ? 'rgba(13, 26, 39, 0.70)' : 'rgba(255, 255, 255, 0.74)',
-    borderColor: colors.outlineSoft,
-    borderRadius: 24,
-    borderWidth: 1,
-    gap: 9,
-    padding: 12,
+    gap: 12,
+    paddingHorizontal: 8,
   },
   authActionPrompt: {
     color: colors.muted,
