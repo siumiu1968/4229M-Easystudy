@@ -12,6 +12,7 @@ import {
   Image,
   DimensionValue,
   LogBox,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -37,6 +38,7 @@ import {
   CircleGauge,
   Home,
   Flame,
+  Download,
   Leaf,
   Library,
   LogIn,
@@ -87,6 +89,7 @@ const AUTH_STORAGE_KEY = 'easystudy.auth.v2';
 const THEME_STORAGE_KEY = 'easystudy.theme.v1';
 const LANGUAGE_STORAGE_KEY = 'easystudy.language.v1';
 const AVATAR_STORAGE_KEY = 'easystudy.avatar.v1';
+const ANDROID_APK_DOWNLOAD_URL = 'https://aulama.org/easystudy/downloads/EasyStudy-aulama-release.apk';
 type GradientStops = readonly [string, string, ...string[]];
 const LIGHT_SCREEN_GRADIENT = ['#F3F8FF', '#EFFAF8', '#FFFFFF'] as const;
 const NIGHT_SCREEN_GRADIENT = ['#07111F', '#0B1E2E', '#071E22'] as const;
@@ -308,6 +311,10 @@ const APP_COPY = {
     guestProfileTitle: '訪客瀏覽中',
     guestProfileBody: '你可以繼續查看各自修室佔用情況。登入 Firebase 後可收藏自修室、登記座位、輪候釋出座位和完成學生驗證。',
     guestProfileSignIn: '返回登入頁',
+    downloadAppTitle: '下載 Android App',
+    downloadAppBody: '安裝 APK 後可使用原生 Google 登入、相片驗證和完整手機體驗。',
+    downloadAppHint: '檔案由 aulama.org/easystudy 提供；下載後請在 Android 手機開啟安裝。',
+    downloadAppAction: '下載 APK',
     trustScore: '信用分',
     studentVerificationTitle: '學生驗證',
     studentVerificationBody: '完成學生證驗證後，可豁免登記座位相片驗證，亦會比普通用戶早約 1 分鐘收到收藏自修室的釋出通知。',
@@ -580,6 +587,10 @@ const APP_COPY = {
     guestProfileTitle: 'Browsing as guest',
     guestProfileBody: 'You can keep checking study-room occupancy. Sign in with Firebase to favourite rooms, register seats, queue for releases, and verify student status.',
     guestProfileSignIn: 'Back to sign in',
+    downloadAppTitle: 'Download Android App',
+    downloadAppBody: 'Install the APK for native Google sign-in, photo verification, and the full mobile experience.',
+    downloadAppHint: 'Hosted by aulama.org/easystudy. Download it and open the file on your Android phone to install.',
+    downloadAppAction: 'Download APK',
     trustScore: 'Trust score',
     studentVerificationTitle: 'Student verification',
     studentVerificationBody: 'After student card verification, seat photo verification can be waived and favourite study-room release notifications arrive about 1 minute earlier.',
@@ -730,6 +741,12 @@ function googleWebRequirement(language: AppLanguage) {
     return 'Web opens a Google sign-in popup. Allow pop-ups if the browser blocks it.';
   }
   return '網頁版會開啟 Google 登入視窗；如被瀏覽器攔截，請允許彈出視窗。';
+}
+
+function openAndroidAppDownload() {
+  void Linking.openURL(ANDROID_APK_DOWNLOAD_URL).catch((error) => {
+    console.warn('Failed to open Android APK download URL', error);
+  });
 }
 
 type OccupancyMeta = Record<OccupancyLevel, { zh: string; color: string; bg: string }>;
@@ -3071,7 +3088,7 @@ function ProfileScreen({
 }) {
   const { colors, styles } = useDesign();
   const { copy, language } = useI18n();
-  if (guestMode) return <GuestProfileScreen onExitGuest={onExitGuest} />;
+  if (guestMode) return <GuestProfileScreen onExitGuest={onExitGuest} onDownloadApp={openAndroidAppDownload} />;
   if (!currentUser || !profile) return <EmptyState text={copy.profileLoading} />;
   const active = profile.active_session;
   const activeRelease = profile.active_release;
@@ -3135,6 +3152,8 @@ function ProfileScreen({
           tone="tomato"
         />
       </View>
+
+      <DownloadAppCard onDownload={openAndroidAppDownload} />
 
       {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
 
@@ -3427,7 +3446,26 @@ function ProfileStatCard({
   );
 }
 
-function GuestProfileScreen({ onExitGuest }: { onExitGuest: () => void | Promise<void> }) {
+function DownloadAppCard({ onDownload }: { onDownload: () => void }) {
+  const { styles } = useDesign();
+  const { copy } = useI18n();
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{copy.downloadAppTitle}</Text>
+      <Text style={styles.cardText}>{copy.downloadAppBody}</Text>
+      <InfoStrip text={copy.downloadAppHint} />
+      <PrimaryAction icon={Download} label={copy.downloadAppAction} onPress={onDownload} />
+    </View>
+  );
+}
+
+function GuestProfileScreen({
+  onExitGuest,
+  onDownloadApp,
+}: {
+  onExitGuest: () => void | Promise<void>;
+  onDownloadApp: () => void;
+}) {
   const { brandGradient, colors, styles } = useDesign();
   const { copy } = useI18n();
   return (
@@ -3445,6 +3483,8 @@ function GuestProfileScreen({ onExitGuest }: { onExitGuest: () => void | Promise
         <ProfileStatCard icon={ShieldCheck} value={copy.studentNotVerified} label={copy.studentVerificationTitle} tone="green" />
         <ProfileStatCard icon={UsersRound} value={copy.notSet} label={copy.currentSeatTitle} tone="tomato" />
       </View>
+
+      <DownloadAppCard onDownload={onDownloadApp} />
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>{copy.accountTitle}</Text>
