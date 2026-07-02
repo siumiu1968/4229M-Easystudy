@@ -197,18 +197,21 @@ const APP_COPY = {
     authSignInTitle: '登入 EasyStudy',
     authRegisterTitle: '建立 EasyStudy 帳戶',
     authSignInBody: '使用登記、收藏、輪候與交接功能。',
-    authRegisterBody: '以電郵建立 Firebase 帳戶並同步個人資料。',
+    authRegisterBody: '以電郵建立帳號並同步個人資料。',
     authEmailSectionTitle: '電郵帳戶',
     authGoogleSectionTitle: '快速登入',
     authGoogleRequirement: 'Google 登入需要 APK / development build，並先在裝置登入 Google 帳號。',
-    authRegisterSwitchHint: '未有帳戶？切換到「註冊」建立 Firebase 帳戶。',
+    authRegisterSwitchHint: '未有帳戶？切換到「註冊」建立帳號。',
     authSignInSwitchHint: '已有帳戶？切換到「登入」即可繼續。',
     accountPasswordLogin: '登入',
-    createFirebaseAccount: '建立 Firebase 帳戶',
+    createFirebaseAccount: '建立帳號',
     emailPasswordRequired: '請輸入電郵和密碼。',
+    confirmPassword: '確認密碼',
+    confirmPasswordRequired: '請再次輸入密碼。',
+    passwordMismatch: '兩次輸入的密碼不一致。',
     orUseGoogle: '或',
     googleLogin: '使用 Google 登入',
-    firebaseOnlyNote: '正式環境使用 Firebase Auth。',
+    firebaseOnlyNote: '正式環境使用雲端帳號登入。',
     demoPreparing: '準備 Demo...',
     demoLoad: '建立 / 載入交接 Demo',
     guestOnly: '以訪客模式查看佔用情況',
@@ -309,7 +312,7 @@ const APP_COPY = {
     releaseEmptyQueue: '有人釋出後加入隊列',
     profileLoading: '載入個人資料中...',
     guestProfileTitle: '訪客瀏覽中',
-    guestProfileBody: '你可以繼續查看各自修室佔用情況。登入 Firebase 後可收藏自修室、登記座位、輪候釋出座位和完成學生驗證。',
+    guestProfileBody: '你可以繼續查看各自修室佔用情況。登入後可收藏自修室、登記座位、輪候釋出座位和完成學生驗證。',
     guestProfileSignIn: '返回登入頁',
     downloadAppTitle: '下載 Android App',
     downloadAppBody: '安裝 APK 後可使用原生 Google 登入、相片驗證和完整手機體驗。',
@@ -473,18 +476,21 @@ const APP_COPY = {
     authSignInTitle: 'Sign in to EasyStudy',
     authRegisterTitle: 'Create an EasyStudy account',
     authSignInBody: 'Use registration, favourites, queues, and handovers.',
-    authRegisterBody: 'Create a Firebase account and sync your EasyStudy profile.',
+    authRegisterBody: 'Create an account and sync your EasyStudy profile.',
     authEmailSectionTitle: 'Email account',
     authGoogleSectionTitle: 'Quick sign-in',
     authGoogleRequirement: 'Requires the Android APK / development build; the emulator or phone must also be signed into Google.',
-    authRegisterSwitchHint: 'No account yet? Switch to Register to create a Firebase account.',
+    authRegisterSwitchHint: 'No account yet? Switch to Register to create an account.',
     authSignInSwitchHint: 'Already have an account? Switch to Sign in to continue.',
     accountPasswordLogin: 'Sign in',
-    createFirebaseAccount: 'Create Firebase account',
+    createFirebaseAccount: 'Create account',
     emailPasswordRequired: 'Enter email and password.',
+    confirmPassword: 'Confirm password',
+    confirmPasswordRequired: 'Enter the password again.',
+    passwordMismatch: 'The two passwords do not match.',
     orUseGoogle: 'or',
     googleLogin: 'Sign in with Google',
-    firebaseOnlyNote: 'Production sign-in uses Firebase Auth. Sign in with email/password, or continue with a Google account.',
+    firebaseOnlyNote: 'Production sign-in uses cloud account authentication. Sign in with email/password, or continue with a Google account.',
     demoPreparing: 'Preparing demo...',
     demoLoad: 'Create / load handover demo',
     guestOnly: 'Continue as guest to view occupancy',
@@ -585,7 +591,7 @@ const APP_COPY = {
     releaseEmptyQueue: 'Queue appears after release',
     profileLoading: 'Loading profile...',
     guestProfileTitle: 'Browsing as guest',
-    guestProfileBody: 'You can keep checking study-room occupancy. Sign in with Firebase to favourite rooms, register seats, queue for releases, and verify student status.',
+    guestProfileBody: 'You can keep checking study-room occupancy. Sign in to favourite rooms, register seats, queue for releases, and verify student status.',
     guestProfileSignIn: 'Back to sign in',
     downloadAppTitle: 'Download Android App',
     downloadAppBody: 'Install the APK for native Google sign-in, photo verification, and the full mobile experience.',
@@ -1974,6 +1980,7 @@ function AuthScreen({
   const [authMode, setAuthMode] = useState<AuthMode>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const authBusy = Boolean(busy) || submitting;
@@ -1989,12 +1996,21 @@ function AuthScreen({
   function selectAuthMode(nextMode: AuthMode) {
     setAuthMode(nextMode);
     setLocalError(null);
+    setConfirmPassword('');
   }
 
   async function submitEmailPassword() {
     setLocalError(null);
     if (!email.trim() || !password) {
       setLocalError(copy.emailPasswordRequired);
+      return;
+    }
+    if (creatingAccount && !confirmPassword) {
+      setLocalError(copy.confirmPasswordRequired);
+      return;
+    }
+    if (creatingAccount && password !== confirmPassword) {
+      setLocalError(copy.passwordMismatch);
       return;
     }
 
@@ -2125,6 +2141,9 @@ function AuthScreen({
             keyboardType="email-address"
           />
           <Input label={copy.password} value={password} onChangeText={setPassword} secureTextEntry />
+          {creatingAccount ? (
+            <Input label={copy.confirmPassword} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
+          ) : null}
           {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
           <PrimaryAction
             icon={LogIn}
