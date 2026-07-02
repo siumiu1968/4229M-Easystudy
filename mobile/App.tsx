@@ -56,6 +56,7 @@ import {
   Star,
   Sun,
   Timer,
+  TriangleAlert,
   UserRound,
   UsersRound,
   VolumeX,
@@ -290,6 +291,8 @@ const APP_COPY = {
     reportedOccupancy: '現場回報',
     releasesCount: '個釋出',
     readonlyGuest: '訪客模式只可查看佔用率',
+    guestReadOnlyBanner: '訪客模式只可查看佔用率',
+    openMap: '查看地圖',
     notSet: '未設定',
     switchRoom: '切換自修室',
     registerSeat: '登記座位',
@@ -582,6 +585,8 @@ const APP_COPY = {
     reportedOccupancy: 'Field report',
     releasesCount: 'releases',
     readonlyGuest: 'Guest mode only shows occupancy',
+    guestReadOnlyBanner: 'Guest mode only shows occupancy',
+    openMap: 'Map',
     notSet: 'Not set',
     switchRoom: 'Switch study room',
     registerSeat: 'Register seat',
@@ -780,6 +785,17 @@ function googleWebRequirement(language: AppLanguage) {
 function openAndroidAppDownload() {
   void Linking.openURL(ANDROID_APK_DOWNLOAD_URL).catch((error) => {
     console.warn('Failed to open Android APK download URL', error);
+  });
+}
+
+function openRoomMap(room: Room) {
+  const coordinates = ROOM_COORDINATES[room.room_id];
+  const query = encodeURIComponent(`${room.name_zh} ${room.address}`);
+  const url = coordinates
+    ? `https://www.openstreetmap.org/?mlat=${coordinates.latitude}&mlon=${coordinates.longitude}#map=17/${coordinates.latitude}/${coordinates.longitude}`
+    : `https://www.openstreetmap.org/search?query=${query}`;
+  void Linking.openURL(url).catch((error) => {
+    console.warn('Failed to open room map URL', error);
   });
 }
 
@@ -2759,6 +2775,19 @@ function HomeQuickStart({
   );
 }
 
+function GuestReadOnlyBanner() {
+  const { colors, styles } = useDesign();
+  const { copy } = useI18n();
+  return (
+    <View style={styles.guestReadOnlyBanner}>
+      <View style={styles.guestReadOnlyIcon}>
+        <TriangleAlert color={colors.warning} size={18} strokeWidth={2.8} />
+      </View>
+      <Text style={styles.guestReadOnlyText}>{copy.guestReadOnlyBanner}</Text>
+    </View>
+  );
+}
+
 function HomeScreen({
   rooms,
   totalRooms,
@@ -2869,7 +2898,7 @@ function HomeScreen({
 
       <SortControls value={sortMode} locationBusy={locationBusy} locationError={locationError} onChange={onSortMode} />
 
-      {!hasSearch ? (
+      {!hasSearch && !guestMode ? (
         <HomeQuickStart
           guestMode={guestMode}
           onStartFind={onStartFind}
@@ -2878,7 +2907,7 @@ function HomeScreen({
         />
       ) : null}
 
-      {!hasSearch ? (
+      {!hasSearch && !guestMode ? (
         <View style={styles.insightGrid}>
           <HomeInsightCard icon={Library} value={`${totalRooms}`} label={copy.rooms} detail={copy.allAreas} tone="blue" />
           <HomeInsightCard icon={MapPinned} value={`${areaGroups.length}`} label={copy.areaFilter} detail={areaFilterLabel} tone="green" />
@@ -2894,6 +2923,8 @@ function HomeScreen({
           onOpenRoom={onOpenCurrentSeatRoom}
         />
       ) : null}
+
+      {guestMode ? <GuestReadOnlyBanner /> : null}
 
       {guestMode || hasSearch ? null : <HomeFlowDisclosure open={flowOpen} onToggle={() => setFlowOpen((value) => !value)} />}
 
@@ -3804,8 +3835,12 @@ function RoomCard({
   const { colors, levelCopy, surfaceGradient, styles } = useDesign();
   const { copy, language } = useI18n();
   const occupancyMeta = levelCopy[room.summary.app_occupancy_level];
+  function handleOpenMap(event: { stopPropagation?: () => void }) {
+    event.stopPropagation?.();
+    openRoomMap(room);
+  }
   return (
-    <Pressable disabled={guestMode} style={[styles.roomCard, guestMode && styles.roomCardReadonly]} onPress={onPress}>
+    <Pressable style={[styles.roomCard, guestMode && styles.roomCardReadonly]} onPress={guestMode ? undefined : onPress}>
       <LinearGradient colors={surfaceGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.roomCardGradient}>
         <View style={[styles.roomCardAccent, { backgroundColor: occupancyMeta.color }]} />
         <View style={styles.roomCardTop}>
@@ -3825,10 +3860,15 @@ function RoomCard({
             </Pressable>
           )}
         </View>
-        <View style={styles.metaLine}>
+        <Pressable
+          accessibilityLabel={`${copy.openMap}: ${room.district_zh} ${room.address}`}
+          style={styles.metaLine}
+          onPress={handleOpenMap}
+        >
           <MapPin color={colors.muted} size={16} />
-          <Text style={styles.metaText}>{room.district_zh} · {room.address}{distanceText ? ` · ${distanceText}` : ''}</Text>
-        </View>
+          <Text style={styles.metaText} numberOfLines={2}>{room.district_zh} · {room.address}{distanceText ? ` · ${distanceText}` : ''}</Text>
+          <Text style={styles.mapLinkText}>{copy.openMap}</Text>
+        </Pressable>
         <View style={styles.chipRow}>
           <OccupancyChip label={copy.appUserOccupancy} level={room.summary.app_occupancy_level} />
           <OccupancyChip label={copy.reportedOccupancy} level={room.summary.reported_occupancy_level} />
@@ -3837,7 +3877,6 @@ function RoomCard({
             <Text style={styles.releaseChipText}>{room.summary.release_count} {copy.releasesCount}</Text>
           </View>
         </View>
-        {guestMode ? <Text style={styles.readonlyNote}>{copy.readonlyGuest}</Text> : null}
       </LinearGradient>
     </Pressable>
   );
@@ -5085,6 +5124,32 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '700',
     marginTop: 2,
   },
+  guestReadOnlyBanner: {
+    alignItems: 'center',
+    backgroundColor: colors.warningContainer,
+    borderColor: colors.warning,
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+  },
+  guestReadOnlyIcon: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(255, 196, 87, 0.14)' : 'rgba(255, 255, 255, 0.72)',
+    borderRadius: 999,
+    height: 34,
+    justifyContent: 'center',
+    width: 34,
+  },
+  guestReadOnlyText: {
+    color: colors.warning,
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '900',
+    lineHeight: 19,
+  },
   quickStartCard: {
     alignItems: 'center',
     backgroundColor: colors.surface,
@@ -5460,6 +5525,11 @@ function createStyles(theme: StitchTheme) {
     color: colors.muted,
     flex: 1,
     fontSize: 13,
+  },
+  mapLinkText: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '900',
   },
   chipRow: {
     flexDirection: 'row',
