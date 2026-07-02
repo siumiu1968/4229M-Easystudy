@@ -3017,7 +3017,7 @@ function RoomScreen({
             style={[styles.roomSwitchChip, item.room_id === room.room_id && styles.roomSwitchChipActive]}
             onPress={() => onSelectRoom(item)}
           >
-            <Text style={[styles.roomSwitchText, item.room_id === room.room_id && styles.roomSwitchTextActive]}>
+            <Text style={[styles.roomSwitchText, styles.libraryNameText, item.room_id === room.room_id && styles.roomSwitchTextActive]}>
               {language === 'en' ? item.name : item.name_zh}
             </Text>
           </Pressable>
@@ -4035,8 +4035,8 @@ function RoomIntro({ room }: { room: Room }) {
   const { copy, language } = useI18n();
   return (
     <View style={styles.card}>
-      <Text style={styles.screenTitle}>{language === 'en' ? room.name : room.name_zh}</Text>
-      <Text style={styles.screenSubtitle}>{language === 'en' ? room.name_zh : room.name}</Text>
+      <Text style={[styles.screenTitle, styles.libraryNameText]}>{language === 'en' ? room.name : room.name_zh}</Text>
+      <Text style={[styles.screenSubtitle, styles.libraryNameText]}>{language === 'en' ? room.name_zh : room.name}</Text>
       <View style={styles.metaLine}>
         <MapPin color={colors.muted} size={16} />
         <Text style={styles.metaText}>{room.address}</Text>
@@ -4087,7 +4087,7 @@ function ReleaseCard({
           <UsersRound color={statusColor} size={22} strokeWidth={2.5} />
         </View>
         <View style={styles.flex}>
-          <Text style={styles.cardTitle}>{language === 'en' ? release.room_name : release.room_name_zh}</Text>
+          <Text style={[styles.cardTitle, styles.libraryNameText]}>{language === 'en' ? release.room_name : release.room_name_zh}</Text>
           <Text style={styles.cardText}>
             {seatLabel} · {formatTime(release.expected_release_at, language)}
           </Text>
@@ -4525,7 +4525,6 @@ function createStyles(theme: StitchTheme) {
     width: 52,
   },
   authTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     fontSize: 42,
     fontWeight: '900',
@@ -4533,20 +4532,17 @@ function createStyles(theme: StitchTheme) {
     textAlign: 'center',
   },
   authSubtitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 13,
     textAlign: 'center',
   },
   authHeroEyebrow: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.secondary,
     fontSize: 13,
     fontWeight: '900',
     letterSpacing: 1.2,
   },
   authHeroHeadline: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 16,
     fontWeight: '900',
@@ -4570,7 +4566,6 @@ function createStyles(theme: StitchTheme) {
     opacity: 0,
   },
   authHeroBody: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 13,
     fontWeight: '700',
@@ -4593,7 +4588,6 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 7,
   },
   authHeroChipText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 11,
     fontWeight: '900',
@@ -4603,7 +4597,6 @@ function createStyles(theme: StitchTheme) {
     paddingHorizontal: 8,
   },
   authActionPrompt: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 12,
     fontWeight: '800',
@@ -4614,7 +4607,6 @@ function createStyles(theme: StitchTheme) {
     gap: 10,
   },
   authDividerText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 13,
     fontWeight: '800',
@@ -4641,14 +4633,12 @@ function createStyles(theme: StitchTheme) {
     width: 42,
   },
   authModeTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 17,
     fontWeight: '900',
     textAlign: 'left',
   },
   authModeBody: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 13,
     lineHeight: 18,
@@ -4664,7 +4654,6 @@ function createStyles(theme: StitchTheme) {
     ...cardShadow,
   },
   authSwitchHint: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 12,
     fontWeight: '700',
@@ -4725,7 +4714,6 @@ function createStyles(theme: StitchTheme) {
 	    width: 36,
 	  },
 	  headerAvatarText: {
-	    fontFamily: AULAMA_READ_FONT,
 	    color: activeAccentText,
 	    fontSize: 13,
 	    fontWeight: '900',
@@ -4745,7 +4733,6 @@ function createStyles(theme: StitchTheme) {
 	    ...cardShadow,
 	  },
 	  headerMenuTitle: {
-	    fontFamily: AULAMA_READ_FONT,
 	    color: colors.muted,
 	    fontSize: 11,
 	    fontWeight: '900',
@@ -4771,13 +4758,11 @@ function createStyles(theme: StitchTheme) {
 	    width: 34,
 	  },
 	  headerMenuLabel: {
-	    fontFamily: AULAMA_READ_FONT,
 	    color: colors.text,
 	    fontSize: 14,
 	    fontWeight: '900',
 	  },
 	  headerMenuDetail: {
-	    fontFamily: AULAMA_READ_FONT,
 	    color: colors.muted,
 	    fontSize: 11,
 	    fontWeight: '700',
@@ -4791,7 +4776,6 @@ function createStyles(theme: StitchTheme) {
 	    paddingVertical: 4,
 	  },
 	  headerMenuBadgeText: {
-	    fontFamily: AULAMA_READ_FONT,
 	    color: '#FFFFFF',
 	    fontSize: 10,
 	    fontWeight: '900',
@@ -4813,13 +4797,11 @@ function createStyles(theme: StitchTheme) {
     width: 38,
   },
   appTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     fontSize: 20,
     fontWeight: '800',
   },
   headerSub: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 12,
   },
@@ -4890,20 +4872,17 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 6,
   },
   heroMiniPillText: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '900',
   },
   homeHeroTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#FFFFFF',
     fontSize: 22,
     fontWeight: '900',
     letterSpacing: 0,
   },
   homeHeroSubtitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#F7F9FF',
     fontSize: 12,
     lineHeight: 17,
@@ -4938,14 +4917,12 @@ function createStyles(theme: StitchTheme) {
     minWidth: 0,
   },
   insightValue: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 18,
     fontWeight: '900',
     lineHeight: 20,
   },
   insightLabel: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 10,
     fontWeight: '900',
@@ -4992,27 +4969,24 @@ function createStyles(theme: StitchTheme) {
     width: 46,
   },
   activeSeatTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '900',
   },
   activeSeatRoom: {
-    fontFamily: AULAMA_READ_FONT,
     color: 'rgba(255, 255, 255, 0.82)',
+    fontFamily: AULAMA_READ_FONT,
     fontSize: 12,
     fontWeight: '800',
     marginTop: 2,
   },
   activeSeatBody: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '900',
     zIndex: 2,
   },
   activeSeatMeta: {
-    fontFamily: AULAMA_READ_FONT,
     color: 'rgba(255, 255, 255, 0.86)',
     fontSize: 13,
     fontWeight: '700',
@@ -5035,7 +5009,6 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 9,
   },
   activeSeatButtonText: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#0C6B8F',
     fontSize: 13,
     fontWeight: '900',
@@ -5052,7 +5025,6 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 9,
   },
   activeSeatGhostText: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '900',
@@ -5067,7 +5039,6 @@ function createStyles(theme: StitchTheme) {
     justifyContent: 'space-between',
   },
   quickStartSubtitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     flex: 1,
     fontSize: 11,
@@ -5103,13 +5074,11 @@ function createStyles(theme: StitchTheme) {
     width: 48,
   },
   quickPrimaryTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '900',
   },
   quickPrimaryBody: {
-    fontFamily: AULAMA_READ_FONT,
     color: 'rgba(255, 255, 255, 0.82)',
     fontSize: 12,
     fontWeight: '800',
@@ -5122,7 +5091,6 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 7,
   },
   quickPrimaryPillText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     fontSize: 12,
     fontWeight: '900',
@@ -5152,13 +5120,11 @@ function createStyles(theme: StitchTheme) {
     width: 40,
   },
   quickSecondaryTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 13,
     fontWeight: '900',
   },
   quickSecondaryBody: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 10,
     fontWeight: '700',
@@ -5184,7 +5150,6 @@ function createStyles(theme: StitchTheme) {
     width: 34,
   },
   guestReadOnlyText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.warning,
     flex: 1,
     fontSize: 14,
@@ -5212,7 +5177,6 @@ function createStyles(theme: StitchTheme) {
     width: 50,
   },
   quickStartTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 13,
     fontWeight: '900',
@@ -5250,13 +5214,11 @@ function createStyles(theme: StitchTheme) {
     width: 36,
   },
   flowTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 14,
     fontWeight: '900',
   },
 	  flowBody: {
-	    fontFamily: AULAMA_READ_FONT,
 	    color: colors.muted,
 	    fontSize: 11,
 	    fontWeight: '700',
@@ -5285,13 +5247,11 @@ function createStyles(theme: StitchTheme) {
 	    width: 42,
 	  },
 	  flowDisclosureTitle: {
-	    fontFamily: AULAMA_READ_FONT,
 	    color: colors.text,
 	    fontSize: 15,
 	    fontWeight: '900',
 	  },
 	  flowDisclosureBody: {
-	    fontFamily: AULAMA_READ_FONT,
 	    color: colors.muted,
 	    fontSize: 12,
 	    fontWeight: '700',
@@ -5308,7 +5268,6 @@ function createStyles(theme: StitchTheme) {
 	    paddingVertical: 7,
 	  },
 	  flowDisclosureActionText: {
-	    fontFamily: AULAMA_READ_FONT,
 	    color: activeAccentText,
 	    fontSize: 11,
 	    fontWeight: '900',
@@ -5340,20 +5299,17 @@ function createStyles(theme: StitchTheme) {
     top: -4,
   },
   badgeText: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '800',
   },
   screenTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     fontSize: 25,
     fontWeight: '800',
     letterSpacing: 0,
   },
   screenSubtitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 14,
     lineHeight: 20,
@@ -5369,7 +5325,6 @@ function createStyles(theme: StitchTheme) {
     paddingHorizontal: 12,
   },
   searchInput: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     flex: 1,
     fontSize: 15,
@@ -5398,13 +5353,11 @@ function createStyles(theme: StitchTheme) {
     minWidth: 0,
   },
   areaFilterPrefix: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 12,
     fontWeight: '900',
   },
   areaFilterValue: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     flex: 1,
     fontSize: 14,
@@ -5438,13 +5391,11 @@ function createStyles(theme: StitchTheme) {
     backgroundColor: activeAccentBg,
   },
   areaOptionText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 14,
     fontWeight: '800',
   },
   areaOptionCount: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 12,
     fontWeight: '800',
@@ -5470,20 +5421,17 @@ function createStyles(theme: StitchTheme) {
     paddingRight: 8,
   },
   sortControlTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 12,
     fontWeight: '900',
   },
   sortActiveLabel: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 13,
     fontWeight: '900',
     marginTop: 1,
   },
   sortHint: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.warning,
     fontSize: 11,
     fontWeight: '700',
@@ -5514,7 +5462,6 @@ function createStyles(theme: StitchTheme) {
     justifyContent: 'space-between',
   },
   sectionTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     fontSize: 18,
     fontWeight: '800',
@@ -5558,14 +5505,14 @@ function createStyles(theme: StitchTheme) {
     width: 44,
   },
   roomName: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
+    fontFamily: AULAMA_READ_FONT,
     fontSize: 17,
     fontWeight: '800',
   },
   roomEnglish: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
+    fontFamily: AULAMA_READ_FONT,
     fontSize: 13,
     marginTop: 2,
   },
@@ -5583,13 +5530,11 @@ function createStyles(theme: StitchTheme) {
     gap: 6,
   },
   metaText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     flex: 1,
     fontSize: 13,
   },
   mapLinkText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     fontSize: 12,
     fontWeight: '900',
@@ -5612,12 +5557,10 @@ function createStyles(theme: StitchTheme) {
     gap: 5,
   },
   occupancyLabel: {
-    fontFamily: AULAMA_READ_FONT,
     fontSize: 11,
     fontWeight: '700',
   },
   occupancyValue: {
-    fontFamily: AULAMA_READ_FONT,
     fontSize: 17,
     fontWeight: '900',
   },
@@ -5631,13 +5574,11 @@ function createStyles(theme: StitchTheme) {
     paddingHorizontal: 10,
   },
   releaseChipText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     fontSize: 12,
     fontWeight: '800',
   },
   readonlyNote: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 12,
     fontWeight: '700',
@@ -5661,13 +5602,11 @@ function createStyles(theme: StitchTheme) {
     ...cardShadow,
   },
   cardTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 18,
     fontWeight: '800',
   },
 	  cardText: {
-	    fontFamily: AULAMA_READ_FONT,
 	    color: colors.muted,
 	    fontSize: 14,
 	    lineHeight: 20,
@@ -5689,7 +5628,6 @@ function createStyles(theme: StitchTheme) {
 	    paddingVertical: 7,
 	  },
 	  pomodoroChipText: {
-	    fontFamily: AULAMA_READ_FONT,
 	    fontSize: 12,
 	    fontWeight: '900',
 	  },
@@ -5746,7 +5684,6 @@ function createStyles(theme: StitchTheme) {
     borderColor: colors.primaryContainer,
   },
   timerStateText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     fontSize: 12,
     fontWeight: '900',
@@ -5755,7 +5692,6 @@ function createStyles(theme: StitchTheme) {
     color: '#FFFFFF',
   },
   timerModeLabel: {
-    fontFamily: AULAMA_READ_FONT,
     color: activeAccentText,
     flexShrink: 1,
     fontSize: 12,
@@ -5764,7 +5700,6 @@ function createStyles(theme: StitchTheme) {
     textTransform: 'uppercase',
   },
   timerValue: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     fontSize: 48,
     fontWeight: '900',
@@ -5814,7 +5749,6 @@ function createStyles(theme: StitchTheme) {
     width: 18,
   },
   tomatoTimerValue: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#FFFFFF',
     fontSize: 31,
     fontWeight: '900',
@@ -5822,7 +5756,6 @@ function createStyles(theme: StitchTheme) {
     marginTop: 2,
   },
   tomatoTimerHint: {
-    fontFamily: AULAMA_READ_FONT,
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 1.4,
@@ -5842,7 +5775,6 @@ function createStyles(theme: StitchTheme) {
     height: '100%',
   },
   timerStatus: {
-    fontFamily: AULAMA_READ_FONT,
     color: activeAccentText,
     fontSize: 15,
     fontWeight: '900',
@@ -5863,7 +5795,6 @@ function createStyles(theme: StitchTheme) {
     backgroundColor: colors.surface,
   },
   segmentText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 14,
     fontWeight: '800',
@@ -5890,13 +5821,11 @@ function createStyles(theme: StitchTheme) {
     width: 44,
   },
   modeGuideTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 15,
     fontWeight: '900',
   },
   modeGuideBody: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 11,
     fontWeight: '700',
@@ -5928,7 +5857,6 @@ function createStyles(theme: StitchTheme) {
     width: 22,
   },
   modeGuideChipText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 10,
     fontWeight: '800',
@@ -5953,13 +5881,11 @@ function createStyles(theme: StitchTheme) {
     width: 42,
   },
   findShortcutTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 15,
     fontWeight: '900',
   },
   findShortcutBody: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 11,
     fontWeight: '700',
@@ -5974,7 +5900,6 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 6,
   },
   findShortcutBadgeText: {
-    fontFamily: AULAMA_READ_FONT,
     color: activeAccentText,
     fontSize: 12,
     fontWeight: '900',
@@ -6023,7 +5948,6 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 4,
   },
   settingsOptionBadgeText: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '900',
@@ -6033,7 +5957,6 @@ function createStyles(theme: StitchTheme) {
     borderColor: activeAccentBorder,
   },
   settingsOptionTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 14,
     fontWeight: '900',
@@ -6042,7 +5965,6 @@ function createStyles(theme: StitchTheme) {
     color: activeAccentText,
   },
   settingsOptionSubtitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 12,
     fontWeight: '800',
@@ -6064,8 +5986,8 @@ function createStyles(theme: StitchTheme) {
     borderColor: colors.primary,
   },
   roomSwitchText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
+    fontFamily: AULAMA_READ_FONT,
     fontSize: 13,
     fontWeight: '700',
   },
@@ -6073,7 +5995,6 @@ function createStyles(theme: StitchTheme) {
     color: colors.primary,
   },
   smallLabel: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 12,
     fontWeight: '800',
@@ -6103,7 +6024,6 @@ function createStyles(theme: StitchTheme) {
     borderColor: colors.success,
   },
   seatText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 13,
     fontWeight: '800',
@@ -6123,7 +6043,6 @@ function createStyles(theme: StitchTheme) {
     backgroundColor: colors.warningContainer,
   },
   infoText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     flex: 1,
     fontSize: 13,
@@ -6143,7 +6062,6 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 12,
   },
   levelText: {
-    fontFamily: AULAMA_READ_FONT,
     fontSize: 16,
     fontWeight: '900',
   },
@@ -6215,13 +6133,11 @@ function createStyles(theme: StitchTheme) {
     width: 48,
   },
   releaseEmptyTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 17,
     fontWeight: '900',
   },
   releaseEmptyBody: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 13,
     fontWeight: '700',
@@ -6253,7 +6169,6 @@ function createStyles(theme: StitchTheme) {
     width: 28,
   },
   releaseEmptyItemText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 12,
     fontWeight: '800',
@@ -6276,7 +6191,6 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 5,
   },
   queuePillText: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '800',
@@ -6296,7 +6210,6 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 9,
   },
   smallActionText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.onPrimary,
     fontSize: 13,
     fontWeight: '800',
@@ -6363,13 +6276,11 @@ function createStyles(theme: StitchTheme) {
     width: 34,
   },
   profileStatValue: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 14,
     fontWeight: '900',
   },
   profileStatLabel: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 10,
     fontWeight: '800',
@@ -6391,13 +6302,11 @@ function createStyles(theme: StitchTheme) {
     width: 52,
   },
   guestProfileTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#FFFFFF',
     fontSize: 28,
     fontWeight: '900',
   },
   guestProfileBody: {
-    fontFamily: AULAMA_READ_FONT,
     color: 'rgba(255, 255, 255, 0.88)',
     fontSize: 15,
     fontWeight: '700',
@@ -6415,7 +6324,6 @@ function createStyles(theme: StitchTheme) {
 	    width: 52,
 	  },
 	  avatarText: {
-	    fontFamily: AULAMA_READ_FONT,
 	    color: activeAccentText,
 	    fontSize: 16,
 	    fontWeight: '900',
@@ -6437,13 +6345,11 @@ function createStyles(theme: StitchTheme) {
     backgroundColor: colors.errorContainer,
   },
   scoreValue: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 20,
     fontWeight: '900',
   },
   scoreLabel: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 11,
     fontWeight: '700',
@@ -6457,7 +6363,6 @@ function createStyles(theme: StitchTheme) {
     paddingTop: 10,
   },
   recordTitle: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 14,
     fontWeight: '800',
@@ -6469,7 +6374,6 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 8,
   },
   smallDangerText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.error,
     fontSize: 12,
     fontWeight: '800',
@@ -6506,13 +6410,11 @@ function createStyles(theme: StitchTheme) {
     gap: 6,
   },
   inputLabel: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.text,
     fontSize: 13,
     fontWeight: '800',
   },
   input: {
-    fontFamily: AULAMA_READ_FONT,
     backgroundColor: colors.surface,
     borderColor: colors.outlineSoft,
     borderRadius: 8,
@@ -6545,7 +6447,6 @@ function createStyles(theme: StitchTheme) {
     opacity: 0.55,
   },
   primaryButtonText: {
-    fontFamily: AULAMA_READ_FONT,
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '900',
@@ -6579,7 +6480,6 @@ function createStyles(theme: StitchTheme) {
     width: 20,
   },
   googleButtonText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     fontSize: 15,
     fontWeight: '900',
@@ -6589,7 +6489,6 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 10,
   },
   ghostText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.primary,
     fontSize: 14,
     fontWeight: '800',
@@ -6629,7 +6528,6 @@ function createStyles(theme: StitchTheme) {
     backgroundColor: activeNavBg,
   },
   navText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 12,
     fontWeight: '800',
@@ -6650,7 +6548,6 @@ function createStyles(theme: StitchTheme) {
     backgroundColor: colors.errorContainer,
   },
   bannerText: {
-    fontFamily: AULAMA_READ_FONT,
     fontSize: 13,
     fontWeight: '800',
   },
@@ -6661,13 +6558,11 @@ function createStyles(theme: StitchTheme) {
     color: colors.error,
   },
   errorText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.error,
     fontSize: 13,
     fontWeight: '700',
   },
   mutedText: {
-    fontFamily: AULAMA_READ_FONT,
     color: colors.muted,
     fontSize: 13,
   },
@@ -6681,6 +6576,9 @@ function createStyles(theme: StitchTheme) {
   },
   flex: {
     flex: 1,
+  },
+  libraryNameText: {
+    fontFamily: AULAMA_READ_FONT,
   },
   stack: {
     gap: 14,
