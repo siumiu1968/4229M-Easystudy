@@ -2249,13 +2249,15 @@ function AuthScreen({
         ) : null}
 
         <Animated.View style={[styles.authHeroCard, authPanelOpen && styles.authHeroCardCompact, heroIntroStyle]}>
-          <View style={[styles.authWelcomeImageFrame, authPanelOpen && styles.authWelcomeImageFrameCompact]}>
-            <Image
-              source={authWelcomeImage}
-              style={styles.authWelcomeImage}
-              accessibilityLabel={copy.authHeroHeadline}
-            />
-          </View>
+          {!authPanelOpen ? (
+            <View style={styles.authWelcomeImageFrame}>
+              <Image
+                source={authWelcomeImage}
+                style={styles.authWelcomeImage}
+                accessibilityLabel={copy.authHeroHeadline}
+              />
+            </View>
+          ) : null}
           <View style={styles.authHeroHeader}>
             <Image source={logo} style={styles.authHeroLogo} />
             <View style={styles.authHeroTitleBlock}>
@@ -6390,6 +6392,7 @@ function createStyles(theme: StitchTheme) {
     borderWidth: 1,
     height: 28,
     justifyContent: 'center',
+    overflow: 'hidden',
     width: 28,
   },
   googleLogoImage: {
