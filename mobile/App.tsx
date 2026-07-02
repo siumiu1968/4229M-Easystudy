@@ -188,6 +188,13 @@ const APP_COPY = {
     toggleDark: '切換深色模式',
     logout: '登出',
     authSubtitle: '香港公共圖書館自修室座位交接',
+    authHeroEyebrow: '香港自修室即時座位助手',
+    authHeroHeadline: '先看座位，再登入。',
+    authHeroBody: '先查看各區自修室佔用情況；需要登記、輪候或交接時再登入。',
+    authHeroFindChip: '尋找低佔用自修室',
+    authHeroQueueChip: '輪候即將釋出的座位',
+    authHeroTrustChip: '雙方確認交接',
+    authActionPrompt: '選擇登入或註冊後，系統才會展開帳號資料。',
     processing: '處理中...',
     email: '電郵',
     emailPlaceholder: 'student@stu.vtc.edu.hk',
@@ -467,6 +474,13 @@ const APP_COPY = {
     toggleDark: 'Switch to dark mode',
     logout: 'Sign out',
     authSubtitle: 'Study room seat handover for Hong Kong public libraries',
+    authHeroEyebrow: 'Hong Kong study-room seat companion',
+    authHeroHeadline: 'Check seats before signing in.',
+    authHeroBody: 'View study-room occupancy first. Sign in only when you need registration, queues, or handover records.',
+    authHeroFindChip: 'Find quieter rooms',
+    authHeroQueueChip: 'Queue releasing seats',
+    authHeroTrustChip: 'Confirm handovers',
+    authActionPrompt: 'Choose Sign in or Register to expand account details.',
     processing: 'Processing...',
     email: 'Email',
     emailPlaceholder: 'student@stu.vtc.edu.hk',
@@ -1982,7 +1996,11 @@ function AuthScreen({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
+  const [authPanelOpen, setAuthPanelOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const heroOpacity = useRef(new Animated.Value(0)).current;
+  const heroLift = useRef(new Animated.Value(16)).current;
+  const formReveal = useRef(new Animated.Value(0)).current;
   const authBusy = Boolean(busy) || submitting;
   const showDemoSeed = isDemoSeedEnabled();
   const demoSeedBusy = busy === 'demoSeed';
@@ -1992,11 +2010,58 @@ function AuthScreen({
   const authSwitchHint = creatingAccount ? copy.authSignInSwitchHint : copy.authRegisterSwitchHint;
   const authPrimaryLabel = creatingAccount ? copy.createFirebaseAccount : copy.accountPasswordLogin;
   const googleRequirement = Platform.OS === 'web' ? googleWebRequirement(language) : copy.authGoogleRequirement;
+  const heroIntroStyle = {
+    opacity: heroOpacity,
+    transform: [{ translateY: heroLift }],
+  };
+  const formRevealStyle = {
+    opacity: formReveal,
+    transform: [
+      {
+        translateY: formReveal.interpolate({
+          inputRange: [0, 1],
+          outputRange: [26, 0],
+        }),
+      },
+    ],
+  };
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(heroOpacity, {
+        toValue: 1,
+        duration: 260,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(heroLift, {
+        toValue: 0,
+        duration: 260,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [heroLift, heroOpacity]);
+
+  useEffect(() => {
+    if (!authPanelOpen) {
+      formReveal.setValue(0);
+      return;
+    }
+    formReveal.setValue(0);
+    Animated.timing(formReveal, {
+      toValue: 1,
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [authPanelOpen, formReveal]);
 
   function selectAuthMode(nextMode: AuthMode) {
     setAuthMode(nextMode);
     setLocalError(null);
     setConfirmPassword('');
+    setAuthPanelOpen(true);
   }
 
   async function submitEmailPassword() {
@@ -2107,69 +2172,101 @@ function AuthScreen({
           </View>
         ) : null}
 
-        <Image source={logo} style={styles.authLogo} />
-        <Text style={styles.authTitle}>EasyStudy</Text>
-        <Text style={styles.authSubtitle}>{copy.authSubtitle}</Text>
-
-        <View style={styles.segment}>
-          <SegmentButton active={!creatingAccount} label={copy.authModeSignIn} onPress={() => selectAuthMode('signIn')} />
-          <SegmentButton active={creatingAccount} label={copy.authModeRegister} onPress={() => selectAuthMode('register')} />
-        </View>
-
-        <View style={styles.authModeSummary}>
-          <View style={styles.authModeIcon}>
-            {creatingAccount ? (
-              <ShieldCheck color={colors.primary} size={20} strokeWidth={2.5} />
-            ) : (
-              <LogIn color={colors.primary} size={20} strokeWidth={2.5} />
-            )}
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.authModeTitle}>{authTitle}</Text>
-            <Text style={styles.authModeBody} numberOfLines={1}>{authBody}</Text>
-          </View>
-        </View>
-
-        <View style={styles.authMethodCard}>
-          <Text style={styles.smallLabel}>{copy.authEmailSectionTitle}</Text>
-          <Input
-            label={copy.email}
-            value={email}
-            onChangeText={setEmail}
-            placeholder={copy.emailPlaceholder}
-            autoCapitalize="none"
-            keyboardType="email-address"
-          />
-          <Input label={copy.password} value={password} onChangeText={setPassword} secureTextEntry />
-          {creatingAccount ? (
-            <Input label={copy.confirmPassword} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
-          ) : null}
-          {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
-          <PrimaryAction
-            icon={LogIn}
-            label={authBusy ? copy.processing : authPrimaryLabel}
-            disabled={authBusy}
-            onPress={submitEmailPassword}
-          />
-          <Text style={styles.authSwitchHint} numberOfLines={1}>{authSwitchHint}</Text>
-        </View>
-
-        <View style={styles.authMethodCard}>
-          <Text style={styles.smallLabel}>{copy.authGoogleSectionTitle}</Text>
-          <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitGoogle}>
-            <View style={styles.googleLogoMark}>
-              <Text style={styles.googleLogoText}>G</Text>
+        <Animated.View style={[styles.authHeroCard, authPanelOpen && styles.authHeroCardCompact, heroIntroStyle]}>
+          <View style={styles.authHeroHeader}>
+            <Image source={logo} style={styles.authHeroLogo} />
+            <View style={styles.authHeroTitleBlock}>
+              <Text style={styles.authHeroEyebrow}>{copy.authHeroEyebrow}</Text>
+              <Text style={styles.authTitle}>EasyStudy</Text>
             </View>
-            <Text style={styles.googleButtonText}>{authBusy ? copy.processing : copy.googleLogin}</Text>
-          </Pressable>
-          <Text style={styles.authSwitchHint} numberOfLines={2}>{googleRequirement}</Text>
+          </View>
+          <Text style={styles.authHeroHeadline}>{copy.authHeroHeadline}</Text>
+          <Text style={styles.authHeroBody} numberOfLines={authPanelOpen ? 1 : 2}>{copy.authHeroBody}</Text>
+          {authPanelOpen ? null : (
+            <View style={styles.authHeroChipRow}>
+              <View style={styles.authHeroChip}>
+                <Search color={colors.secondary} size={15} strokeWidth={2.5} />
+                <Text style={styles.authHeroChipText}>{copy.authHeroFindChip}</Text>
+              </View>
+              <View style={styles.authHeroChip}>
+                <Bell color={colors.success} size={15} strokeWidth={2.5} />
+                <Text style={styles.authHeroChipText}>{copy.authHeroQueueChip}</Text>
+              </View>
+              <View style={styles.authHeroChip}>
+                <ShieldCheck color={colors.primary} size={15} strokeWidth={2.5} />
+                <Text style={styles.authHeroChipText}>{copy.authHeroTrustChip}</Text>
+              </View>
+            </View>
+          )}
+        </Animated.View>
+
+        <View style={styles.authActionDock}>
+          <Text style={styles.authSubtitle}>{copy.authSubtitle}</Text>
+          <View style={styles.segment}>
+            <SegmentButton active={!creatingAccount} label={copy.authModeSignIn} onPress={() => selectAuthMode('signIn')} />
+            <SegmentButton active={creatingAccount} label={copy.authModeRegister} onPress={() => selectAuthMode('register')} />
+          </View>
+          {authPanelOpen ? null : <Text style={styles.authActionPrompt}>{copy.authActionPrompt}</Text>}
         </View>
 
-        {showDemoSeed ? (
-          <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitDemoSeed}>
-            <UsersRound color={colors.primary} size={19} />
-            <Text style={styles.googleButtonText}>{demoSeedBusy ? copy.demoPreparing : copy.demoLoad}</Text>
-          </Pressable>
+        {authPanelOpen ? (
+          <Animated.View style={[styles.authFormReveal, formRevealStyle]}>
+            <View style={styles.authModeSummary}>
+              <View style={styles.authModeIcon}>
+                {creatingAccount ? (
+                  <ShieldCheck color={colors.primary} size={20} strokeWidth={2.5} />
+                ) : (
+                  <LogIn color={colors.primary} size={20} strokeWidth={2.5} />
+                )}
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.authModeTitle}>{authTitle}</Text>
+                <Text style={styles.authModeBody} numberOfLines={1}>{authBody}</Text>
+              </View>
+            </View>
+
+            <View style={styles.authMethodCard}>
+              <Text style={styles.smallLabel}>{copy.authEmailSectionTitle}</Text>
+              <Input
+                label={copy.email}
+                value={email}
+                onChangeText={setEmail}
+                placeholder={copy.emailPlaceholder}
+                autoCapitalize="none"
+                keyboardType="email-address"
+              />
+              <Input label={copy.password} value={password} onChangeText={setPassword} secureTextEntry />
+              {creatingAccount ? (
+                <Input label={copy.confirmPassword} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
+              ) : null}
+              {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
+              <PrimaryAction
+                icon={LogIn}
+                label={authBusy ? copy.processing : authPrimaryLabel}
+                disabled={authBusy}
+                onPress={submitEmailPassword}
+              />
+              <Text style={styles.authSwitchHint} numberOfLines={1}>{authSwitchHint}</Text>
+            </View>
+
+            <View style={styles.authMethodCard}>
+              <Text style={styles.smallLabel}>{copy.authGoogleSectionTitle}</Text>
+              <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitGoogle}>
+                <View style={styles.googleLogoMark}>
+                  <Text style={styles.googleLogoText}>G</Text>
+                </View>
+                <Text style={styles.googleButtonText}>{authBusy ? copy.processing : copy.googleLogin}</Text>
+              </Pressable>
+              <Text style={styles.authSwitchHint} numberOfLines={2}>{googleRequirement}</Text>
+            </View>
+
+            {showDemoSeed ? (
+              <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitDemoSeed}>
+                <UsersRound color={colors.primary} size={19} />
+                <Text style={styles.googleButtonText}>{demoSeedBusy ? copy.demoPreparing : copy.demoLoad}</Text>
+              </Pressable>
+            ) : null}
+          </Animated.View>
         ) : null}
         <Pressable style={styles.ghostButton} onPress={onGuest}>
           <Text style={styles.ghostText}>{copy.guestOnly}</Text>
@@ -4053,7 +4150,12 @@ function BottomNav({ active, onSelect }: { active: MainTab; onSelect: (tab: Main
 function SegmentButton({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
   const { styles } = useDesign();
   return (
-    <Pressable style={[styles.segmentButton, active && styles.segmentButtonActive]} onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      style={[styles.segmentButton, active && styles.segmentButtonActive]}
+      onPress={onPress}
+    >
       <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -4269,6 +4371,34 @@ function createStyles(theme: StitchTheme) {
     padding: 14,
     ...cardShadow,
   },
+  authHeroCard: {
+    backgroundColor: theme.dark ? 'rgba(12, 31, 45, 0.88)' : 'rgba(255, 255, 255, 0.92)',
+    borderColor: theme.dark ? 'rgba(111, 229, 208, 0.20)' : 'rgba(8, 122, 141, 0.18)',
+    borderRadius: 28,
+    borderWidth: 1,
+    gap: 12,
+    padding: 18,
+    ...cardShadow,
+  },
+  authHeroCardCompact: {
+    gap: 8,
+    paddingBottom: 14,
+    paddingTop: 14,
+  },
+  authHeroHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+  },
+  authHeroLogo: {
+    height: 50,
+    resizeMode: 'contain',
+    width: 50,
+  },
+  authHeroTitleBlock: {
+    flex: 1,
+    gap: 2,
+  },
   authLogo: {
     alignSelf: 'center',
     height: 52,
@@ -4286,6 +4416,65 @@ function createStyles(theme: StitchTheme) {
     color: colors.muted,
     fontSize: 13,
     textAlign: 'center',
+  },
+  authHeroEyebrow: {
+    color: colors.secondary,
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
+  authHeroHeadline: {
+    color: colors.text,
+    fontSize: 21,
+    fontWeight: '900',
+    letterSpacing: -0.45,
+    lineHeight: 27,
+  },
+  authHeroBody: {
+    color: colors.muted,
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 19,
+  },
+  authHeroChipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  authHeroChip: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(143, 215, 255, 0.09)' : 'rgba(232, 244, 248, 0.88)',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.14)' : 'rgba(8, 122, 141, 0.16)',
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  authHeroChipText: {
+    color: colors.text,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  authActionDock: {
+    backgroundColor: theme.dark ? 'rgba(13, 26, 39, 0.70)' : 'rgba(255, 255, 255, 0.74)',
+    borderColor: colors.outlineSoft,
+    borderRadius: 24,
+    borderWidth: 1,
+    gap: 9,
+    padding: 12,
+  },
+  authActionPrompt: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '800',
+    lineHeight: 17,
+    textAlign: 'center',
+  },
+  authFormReveal: {
+    gap: 10,
   },
   authDividerText: {
     color: colors.muted,
