@@ -2020,7 +2020,7 @@ function AuthScreen({
       const authResult = await api.loginWithFirebase({ id_token: result.idToken });
       await onAuth(authResult.user);
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Firebase 登入失敗');
+      setLocalError(err instanceof Error ? err.message : '登入失敗，請稍後再試。');
     } finally {
       setSubmitting(false);
     }

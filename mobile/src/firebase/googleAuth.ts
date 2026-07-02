@@ -207,18 +207,18 @@ function firebaseEmailAuthErrorMessage(error: unknown, creatingAccount: boolean)
   if (code === 'auth/invalid-email') return '電郵格式不正確。';
   if (code === 'auth/missing-password') return '請輸入密碼。';
   if (code === 'auth/weak-password') return '密碼至少需要 6 個字元。';
-  if (code === 'auth/email-already-in-use') return '此電郵已經建立 Firebase 帳戶，請直接登入。';
+  if (code === 'auth/email-already-in-use') return '此電郵已經註冊，請直接登入。';
   if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
     return creatingAccount
-      ? 'Firebase 未能建立帳戶，請檢查電郵及密碼。'
-      : 'Firebase 帳戶或密碼不正確。';
+      ? '未能建立帳戶，請檢查電郵及密碼。'
+      : '帳號或密碼不正確。';
   }
   if (code === 'auth/operation-not-allowed') {
     return 'Firebase Authentication 未啟用 Email/Password 登入。請到 Firebase Console 啟用。';
   }
   if (code === 'auth/too-many-requests') return '登入嘗試太多，請稍後再試。';
   if (message) return message;
-  return creatingAccount ? 'Firebase 建立帳戶失敗。' : 'Firebase 帳戶登入失敗。';
+  return creatingAccount ? '建立帳戶失敗。' : '帳號登入失敗。';
 }
 
 function assertGoogleWebClientIdReady(webClientId: string) {
