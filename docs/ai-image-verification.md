@@ -47,6 +47,13 @@ For Alibaba Cloud regions with workspace-specific endpoints, replace
 `DASHSCOPE_BASE_URL` with the workspace endpoint from Model Studio, for example
 `https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1`.
 
+Do not use a Coding Plan key that starts with `sk-sp-` for the production app
+backend. Alibaba Cloud documents Coding Plan keys as plan-specific keys for
+interactive coding tools, with dedicated `coding-intl.dashscope.aliyuncs.com`
+base URLs and usage restrictions. For EasyStudy backend verification, use a
+regular Model Studio pay-as-you-go API key or a workspace API key with the
+matching regional OpenAI-compatible endpoint.
+
 ## VPS Secret Handling
 
 Prefer a systemd/Docker secret file and point the backend at it:
