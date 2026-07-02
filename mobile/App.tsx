@@ -82,6 +82,7 @@ declare const process: {
 };
 
 const logo = require('./assets/easystudy-logo.png');
+const authWelcomeImage = require('./assets/auth-welcome-illustration.png');
 const roomImage = require('./assets/study-room.png');
 const libraryAmbienceSound = require('./assets/audio/library-ambience.wav');
 const rainFocusSound = require('./assets/audio/rain-focus.wav');
@@ -2247,6 +2248,13 @@ function AuthScreen({
         ) : null}
 
         <Animated.View style={[styles.authHeroCard, authPanelOpen && styles.authHeroCardCompact, heroIntroStyle]}>
+          <View style={[styles.authWelcomeImageFrame, authPanelOpen && styles.authWelcomeImageFrameCompact]}>
+            <Image
+              source={authWelcomeImage}
+              style={styles.authWelcomeImage}
+              accessibilityLabel={copy.authHeroHeadline}
+            />
+          </View>
           <View style={styles.authHeroHeader}>
             <Image source={logo} style={styles.authHeroLogo} />
             <View style={styles.authHeroTitleBlock}>
@@ -4429,6 +4437,27 @@ function createStyles(theme: StitchTheme) {
     paddingBottom: 6,
     paddingTop: 8,
   },
+  authWelcomeImageFrame: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(245, 251, 255, 0.96)' : 'rgba(255, 255, 255, 0.74)',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.20)' : 'rgba(8, 122, 141, 0.14)',
+    borderRadius: 24,
+    borderWidth: 1,
+    height: 228,
+    justifyContent: 'center',
+    overflow: 'hidden',
+    width: '100%',
+    ...cardShadow,
+  },
+  authWelcomeImageFrameCompact: {
+    height: 118,
+    borderRadius: 18,
+  },
+  authWelcomeImage: {
+    height: '100%',
+    resizeMode: 'cover',
+    width: '100%',
+  },
   authHeroHeader: {
     alignItems: 'center',
     gap: 8,
@@ -4452,7 +4481,7 @@ function createStyles(theme: StitchTheme) {
     color: colors.primary,
     fontSize: 42,
     fontWeight: '900',
-    letterSpacing: -1.2,
+    letterSpacing: 0,
     textAlign: 'center',
   },
   authSubtitle: {
