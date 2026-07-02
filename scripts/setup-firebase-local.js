@@ -10,6 +10,7 @@ const projectId = process.env.FIREBASE_PROJECT_ID || 'auvps-670b7';
 const androidPackage = process.env.EXPO_ANDROID_PACKAGE || 'com.easystudy.app';
 const webAppId = process.env.FIREBASE_WEB_APP_ID || '1:801580337664:web:8d53a7ae296111940426e5';
 const androidAppId = process.env.FIREBASE_ANDROID_APP_ID || '1:801580337664:android:ada1e8a81ada32af0426e5';
+const apiUrl = process.env.EASYSTUDY_API_URL || process.env.EXPO_PUBLIC_API_URL || 'https://auvps.ccwu.cc/easystudy-api/api';
 const configDir = process.env.EASYSTUDY_FIREBASE_CONFIG_DIR || join(homedir(), '.config', 'easystudy', 'firebase');
 const webConfigPath = join(configDir, 'firebase-web-config.json');
 const googleServicesPath = join(configDir, 'google-services.json');
@@ -53,7 +54,7 @@ if (!webOauthClient) {
 
 writeEnvFile(join(repoRoot, 'mobile', '.env.local'), [
   '# Generated locally by scripts/setup-firebase-local.js. Do not commit.',
-  'EXPO_PUBLIC_API_URL=http://10.0.2.2:8016/api',
+  `EXPO_PUBLIC_API_URL=${apiUrl}`,
   'EXPO_PUBLIC_LOCAL_VERIFIER=0',
   'EXPO_PUBLIC_SHOW_DEMO_SEED=0',
   `EXPO_PUBLIC_FIREBASE_API_KEY=${firebaseConfig.apiKey || ''}`,
@@ -83,6 +84,7 @@ console.log(
       androidPackage,
       mobileEnv: 'mobile/.env.local',
       backendEnv: 'backend/.env',
+      apiUrl,
       googleServicesPath,
       hasFirebaseWebApiKey: Boolean(firebaseConfig.apiKey),
       hasGoogleWebClientId: Boolean(webOauthClient.client_id),

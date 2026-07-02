@@ -1,5 +1,3 @@
-import { Platform } from 'react-native';
-
 import {
   AppUser,
   AuthResponse,
@@ -21,12 +19,9 @@ declare const process: {
   env?: Record<string, string | undefined>;
 };
 
-const defaultBase =
-  Platform.OS === 'android'
-    ? 'http://10.0.2.2:8016/api'
-    : Platform.OS === 'web'
-      ? '/easystudy-api/api'
-      : 'http://localhost:8016/api';
+const VPS_API_BASE = 'https://auvps.ccwu.cc/easystudy-api/api';
+
+const defaultBase = VPS_API_BASE;
 
 const configuredBase = process.env?.EXPO_PUBLIC_API_URL?.trim().replace(/\/$/, '');
 const API_BASE = configuredBase || defaultBase;
@@ -54,7 +49,7 @@ function timeoutSeconds(timeoutMs: number) {
 function apiNetworkErrorMessage(path: string, error: unknown, timedOut: boolean) {
   const url = `${API_BASE}${path}`;
   if (timedOut || (error instanceof Error && error.name === 'AbortError')) {
-    return `EasyStudy API 在 ${timeoutSeconds(API_TIMEOUT_MS)} 秒內沒有回應：${url}。Android emulator 需要使用 10.0.2.2 指向 Mac；如果後端改跑其他 port，請同步設定 EXPO_PUBLIC_API_URL。`;
+    return `EasyStudy API 在 ${timeoutSeconds(API_TIMEOUT_MS)} 秒內沒有回應：${url}。請確認日本 VPS API 正常，或使用 EXPO_PUBLIC_API_URL 指向指定後端。`;
   }
   if (error instanceof Error && error.message) {
     return `無法連線到 EasyStudy API：${url}。${error.message}`;

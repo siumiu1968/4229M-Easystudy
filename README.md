@@ -69,19 +69,22 @@ npm run android
 ```
 
 `npm run android` launches Expo Go instead of building a custom native APK. It
-uses Metro port `8082` and `10.0.2.2` so the Android emulator can reach the Mac
-backend. Expo Go is suitable for UI smoke checks, but it cannot load the native
-Google Sign-In module. Use `npm run android:native` when testing Firebase Google
-Sign-In or the Android AICore verifier.
+uses Metro port `8082`; by default the app talks to the Japan VPS backend at
+`https://auvps.ccwu.cc/easystudy-api/api`. Expo Go is suitable for UI smoke
+checks, but it cannot load the native Google Sign-In module. Use
+`npm run android:native` when testing Firebase Google Sign-In or the Android
+AICore verifier.
 
 Mobile web preview:
 
 ```bash
 cd mobile
-EXPO_PUBLIC_API_URL=http://localhost:8016/api npm run web
+npm run web
 ```
 
-`10.0.2.2` is the Android emulator route back to the Mac backend. For a physical phone, replace the host with the Mac's local network IP.
+Local-only backend testing is still available with `npm run android:local` or
+`npm run web:local`. `10.0.2.2` is only the Android emulator route back to a Mac
+backend and should not be used for physical-phone demo builds.
 
 ## Optional Android On-Device Verification
 
@@ -151,12 +154,12 @@ set `EXPO_GOOGLE_SERVICES_JSON`. For iOS, set
 `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`, or
 provide `EXPO_GOOGLE_SERVICES_PLIST`.
 
-Backend and mobile must point at the same Firebase project. If the Android
-emulator uses a backend running on a non-default local port, set the API URL
-explicitly, for example:
+Backend and mobile must point at the same Firebase project. App and web builds
+default to the Japan VPS API. If the Android emulator must use a local FastAPI
+backend, run:
 
 ```bash
-EXPO_PUBLIC_API_URL=http://10.0.2.2:8016/api npm run android
+npm run android:local
 ```
 
 Real Firebase Google sign-in is not verified until a person completes the Google

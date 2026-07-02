@@ -37,7 +37,7 @@ Group 1:
    curl -X POST http://127.0.0.1:8016/api/admin/reset
    ```
 
-Firebase storage is enabled when `FIREBASE_CREDENTIALS` points to a Firebase service-account JSON, or when `FIREBASE_AUTH_MODE=cli` is set with the Firebase CLI login plus `FIREBASE_CLIENT_ID` and `FIREBASE_CLIENT_SECRET` for Firestore REST access. Without either option, the API uses `backend/data/easystudy_state.json` for local testing. The Android emulator must use `http://10.0.2.2:8016/api` because `127.0.0.1` inside Android points at the emulator, not the Mac.
+Firebase storage is enabled when `FIREBASE_CREDENTIALS` points to a Firebase service-account JSON, or when `FIREBASE_AUTH_MODE=cli` is set with the Firebase CLI login plus `FIREBASE_CLIENT_ID` and `FIREBASE_CLIENT_SECRET` for Firestore REST access. Without either option, the API uses `backend/data/easystudy_state.json` for local testing. Production/demo mobile and web builds should point at the Japan VPS API: `https://auvps.ccwu.cc/easystudy-api/api`. Use `http://10.0.2.2:8016/api` only when an Android emulator must reach a FastAPI backend running on the Mac.
 
 ## Automated Local Verification
 
@@ -57,10 +57,10 @@ use `docs/submission-evidence-checklist.md`.
 
 ## Expo Go UI / Guest Path
 
-1. Check `mobile/.env.local` or the launch environment points at:
+1. Check `mobile/.env.local` or the launch environment points at the Japan VPS API:
 
    ```bash
-   EXPO_PUBLIC_API_URL=http://10.0.2.2:8016/api
+   EXPO_PUBLIC_API_URL=https://auvps.ccwu.cc/easystudy-api/api
    ```
 
 2. Start the app in Expo Go:
@@ -143,10 +143,10 @@ If the emulator stops at Google account setup, treat it as a Google Play Service
 
 4231 evidence:
 
-- Mobile cloud/backend API: the app talks to FastAPI over `http://10.0.2.2:8016/api` from Android and `http://127.0.0.1:8016/api` from the Mac.
+- Mobile cloud/backend API: the app talks to the FastAPI backend through `https://auvps.ccwu.cc/easystudy-api/api` for shared mobile/web demo data. `http://10.0.2.2:8016/api` is a local-only emulator override.
 - API functionality: auth, study-room endpoints, seat sessions, releases, queues, handovers, reports, notifications, and reset are observable through the demo.
 - Firebase login boundary: the app now routes sign-in through Firebase Auth using email/password or Google. Real Firebase Google login still needs the configured Firebase project, package, matching SHA fingerprints, Web OAuth client ID, and a real Google account. The current native emulator proof reaches Google Play Services account setup, but token exchange is still unproven until a real account is completed.
-- Storage boundary: local JSON is valid for local testing; Firebase storage requires credentials and should be identified separately in evidence.
+- Storage boundary: the current deployed shared state is on the VPS backend; local JSON is valid for local testing, while Firestore storage requires credentials and should be identified separately in evidence.
 
 4213 evidence:
 
