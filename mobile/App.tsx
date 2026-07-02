@@ -188,8 +188,14 @@ const APP_COPY = {
     toggleDark: '切換深色模式',
     logout: '登出',
     authSubtitle: '自修室座位交接',
-    authHeroEyebrow: '搵位・登記・交接',
+    authHeroEyebrow: '尋位・登記・交接',
     authHeroHeadline: '自修室座位助手',
+    authHeroTypingPhrases: [
+      '找較少人的自修室',
+      '登記目前座位',
+      '輪候即將釋出的座位',
+      '收藏常去地點',
+    ],
     authHeroBody: '',
     authHeroFindChip: '尋找低佔用自修室',
     authHeroQueueChip: '輪候即將釋出的座位',
@@ -476,6 +482,12 @@ const APP_COPY = {
     authSubtitle: 'Study room handover',
     authHeroEyebrow: 'Find ・ Register ・ Handover',
     authHeroHeadline: 'Study room seat helper',
+    authHeroTypingPhrases: [
+      'Find quieter study rooms',
+      'Register your current seat',
+      'Queue releasing seats',
+      'Save regular rooms',
+    ],
     authHeroBody: '',
     authHeroFindChip: 'Find quieter rooms',
     authHeroQueueChip: 'Queue releasing seats',
@@ -952,6 +964,15 @@ function seatSessionStatusLabel(status: NonNullable<UserProfile['active_session'
     default:
       return status;
   }
+}
+
+function authTypingDelay(char: string, index: number, mode: 'type' | 'erase') {
+  const code = char.charCodeAt(0) || 0;
+  if (mode === 'erase') return 24 + ((index * 7 + code) % 18);
+  let delay = 48 + ((index * 11 + code) % 38);
+  if (/[，。！？,.!?]/.test(char)) delay += 90;
+  if (/\s/.test(char)) delay += 16;
+  return delay;
 }
 
 function matchesRoom(room: Room, keyword: string) {
@@ -1997,6 +2018,10 @@ function AuthScreen({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
   const [authPanelOpen, setAuthPanelOpen] = useState(false);
+  const [typingPhraseIndex, setTypingPhraseIndex] = useState(0);
+  const [typingCharCount, setTypingCharCount] = useState(0);
+  const [typingDeleting, setTypingDeleting] = useState(false);
+  const [typingCursorVisible, setTypingCursorVisible] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const heroOpacity = useRef(new Animated.Value(0)).current;
   const heroLift = useRef(new Animated.Value(16)).current;
@@ -2008,6 +2033,12 @@ function AuthScreen({
   const authSwitchHint = creatingAccount ? copy.authSignInSwitchHint : copy.authRegisterSwitchHint;
   const authPrimaryLabel = creatingAccount ? copy.createFirebaseAccount : copy.accountPasswordLogin;
   const googleRequirement = Platform.OS === 'web' ? googleWebRequirement(language) : copy.authGoogleRequirement;
+  const typingPhrases = copy.authHeroTypingPhrases;
+  const activeTypingPhrase = typingPhrases.length
+    ? typingPhrases[typingPhraseIndex % typingPhrases.length]
+    : copy.authHeroHeadline;
+  const activeTypingChars = Array.from(activeTypingPhrase);
+  const typedHeroText = activeTypingChars.slice(0, Math.min(typingCharCount, activeTypingChars.length)).join('');
   const heroIntroStyle = {
     opacity: heroOpacity,
     transform: [{ translateY: heroLift }],
@@ -2054,6 +2085,51 @@ function AuthScreen({
       useNativeDriver: true,
     }).start();
   }, [authPanelOpen, formReveal]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setTypingCursorVisible((visible) => !visible), 520);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    setTypingPhraseIndex(0);
+    setTypingCharCount(0);
+    setTypingDeleting(false);
+  }, [language]);
+
+  useEffect(() => {
+    const chars = Array.from(activeTypingPhrase);
+    const maxLength = chars.length;
+    if (!maxLength) return undefined;
+
+    const atEnd = typingCharCount >= maxLength;
+    const atStart = typingCharCount <= 0;
+    const mode = typingDeleting ? 'erase' : 'type';
+    const charIndex = typingDeleting ? Math.max(0, typingCharCount - 1) : Math.min(typingCharCount, maxLength - 1);
+    const nextDelay = !typingDeleting && atEnd
+      ? 1450
+      : typingDeleting && atStart
+        ? 260
+        : authTypingDelay(chars[charIndex] ?? '', charIndex, mode);
+
+    const timer = setTimeout(() => {
+      if (!typingDeleting && atEnd) {
+        setTypingDeleting(true);
+        return;
+      }
+      if (typingDeleting && atStart) {
+        setTypingDeleting(false);
+        setTypingPhraseIndex((value) => (value + 1) % Math.max(typingPhrases.length, 1));
+        return;
+      }
+      setTypingCharCount((value) => {
+        const nextValue = value + (typingDeleting ? -1 : 1);
+        return Math.max(0, Math.min(maxLength, nextValue));
+      });
+    }, nextDelay);
+
+    return () => clearTimeout(timer);
+  }, [activeTypingPhrase, typingCharCount, typingDeleting, typingPhrases.length]);
 
   function selectAuthMode(nextMode: AuthMode) {
     setAuthMode(nextMode);
@@ -2178,7 +2254,12 @@ function AuthScreen({
               <Text style={styles.authTitle}>EasyStudy</Text>
             </View>
           </View>
-          <Text style={styles.authHeroHeadline}>{copy.authHeroHeadline}</Text>
+          <View style={styles.authTypingLine}>
+            <Text style={styles.authHeroHeadline} accessibilityLabel={`${copy.authHeroHeadline}: ${activeTypingPhrase}`} numberOfLines={2}>
+              {typedHeroText || '\u00A0'}
+              <Text style={[styles.authTypingCursor, !typingCursorVisible && styles.authTypingCursorHidden]}>▍</Text>
+            </Text>
+          </View>
         </Animated.View>
 
         <View style={styles.authActionDock}>
@@ -4391,7 +4472,22 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '900',
     letterSpacing: 0,
     lineHeight: 22,
+    minHeight: 44,
     textAlign: 'center',
+  },
+  authTypingLine: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
+    paddingHorizontal: 10,
+    width: '100%',
+  },
+  authTypingCursor: {
+    color: colors.secondary,
+    fontWeight: '900',
+  },
+  authTypingCursorHidden: {
+    opacity: 0,
   },
   authHeroBody: {
     color: colors.muted,
