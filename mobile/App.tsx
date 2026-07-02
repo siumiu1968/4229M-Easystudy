@@ -83,6 +83,7 @@ declare const process: {
 
 const logo = require('./assets/easystudy-logo.png');
 const authWelcomeImage = require('./assets/auth-welcome-illustration.png');
+const googleLogo = require('./assets/google-g-logo.png');
 const roomImage = require('./assets/study-room.png');
 const libraryAmbienceSound = require('./assets/audio/library-ambience.wav');
 const rainFocusSound = require('./assets/audio/rain-focus.wav');
@@ -2307,7 +2308,7 @@ function AuthScreen({
               <Text style={styles.smallLabel}>{copy.authGoogleSectionTitle}</Text>
               <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitGoogle}>
                 <View style={styles.googleLogoMark}>
-                  <Text style={styles.googleLogoText}>G</Text>
+                  <Image source={googleLogo} style={styles.googleLogoImage} />
                 </View>
                 <Text style={styles.googleButtonText}>{authBusy ? copy.processing : copy.googleLogin}</Text>
               </Pressable>
@@ -6391,10 +6392,10 @@ function createStyles(theme: StitchTheme) {
     justifyContent: 'center',
     width: 28,
   },
-  googleLogoText: {
-    color: '#4285F4',
-    fontSize: 16,
-    fontWeight: '900',
+  googleLogoImage: {
+    height: 20,
+    resizeMode: 'contain',
+    width: 20,
   },
   googleButtonText: {
     color: colors.primary,
