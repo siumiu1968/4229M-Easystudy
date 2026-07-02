@@ -213,6 +213,65 @@ def test_backend_ai_image_payload_verifies_student_card(client: TestClient, monk
     assert response["verification"]["message"].startswith("AI verification via")
 
 
+def test_dashscope_payload_uses_guarded_json_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, object] = {}
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setattr(main, "DASHSCOPE_BASE_URL", "https://dashscope.example.test/v1")
+
+    class FakeResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, object]:
+            return {
+                "choices": [
+                    {
+                        "message": {
+                            "content": '{"status":"verified","confidence":88,"reason":"A study seat is clearly visible."}'
+                        }
+                    }
+                ]
+            }
+
+    def fake_post(url: str, headers: dict[str, str], json: dict[str, object], timeout: float) -> FakeResponse:
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["payload"] = json
+        captured["timeout"] = timeout
+        return FakeResponse()
+
+    monkeypatch.setattr(main.httpx, "post", fake_post)
+
+    verification = main.verify_image_with_dashscope("aW1hZ2U=", "image/jpeg")
+
+    assert verification.status == "verified"
+    assert captured["url"] == "https://dashscope.example.test/v1/chat/completions"
+    payload = captured["payload"]
+    assert isinstance(payload, dict)
+    messages = payload["messages"]
+    assert isinstance(messages, list)
+    assert messages[0]["role"] == "system"
+    assert "Never identify people" in messages[0]["content"]
+    assert "Return only valid JSON" in messages[0]["content"]
+    assert messages[1]["role"] == "user"
+    content = messages[1]["content"]
+    assert content[0]["type"] == "text"
+    assert "study-room seat upload" in content[0]["text"]
+    assert "If uncertain, choose needs_retake" in content[0]["text"]
+    assert content[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+
+
+def test_student_card_prompt_forbids_personal_data_extraction() -> None:
+    system_prompt = main.AI_VERIFIER_SYSTEM_PROMPT
+    task_prompt = main.ai_verification_prompt(student_card=True)
+
+    assert "Never identify people" in system_prompt
+    assert "never extract names" in system_prompt
+    assert "Do not OCR" in task_prompt
+    assert "student ID" in task_prompt
+    assert "If uncertain, choose needs_retake" in task_prompt
+
+
 def test_manual_full_seat_handover_flow(client: TestClient) -> None:
     occupant = _verify_student(
         client,

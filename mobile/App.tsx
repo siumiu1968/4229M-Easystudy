@@ -12,6 +12,7 @@ import {
   Image,
   DimensionValue,
   LogBox,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -192,8 +193,8 @@ const APP_COPY = {
     authModeRegister: '註冊',
     authSignInTitle: '登入 EasyStudy',
     authRegisterTitle: '建立 EasyStudy 帳戶',
-    authSignInBody: '登入後可使用登記、收藏與輪候功能。',
-    authRegisterBody: '使用電郵和密碼建立帳戶，系統會同步建立用戶資料。',
+    authSignInBody: '使用登記、收藏、輪候與交接功能。',
+    authRegisterBody: '以電郵建立 Firebase 帳戶並同步個人資料。',
     authEmailSectionTitle: '電郵帳戶',
     authGoogleSectionTitle: '快速登入',
     authGoogleRequirement: 'Google 登入需要 APK / development build，並先在裝置登入 Google 帳號。',
@@ -207,7 +208,7 @@ const APP_COPY = {
     firebaseOnlyNote: '正式環境使用 Firebase Auth。',
     demoPreparing: '準備 Demo...',
     demoLoad: '建立 / 載入交接 Demo',
-    guestOnly: '訪客模式：只查看各自修室佔用情況',
+    guestOnly: '以訪客模式查看佔用情況',
     traditionalChinese: '繁體中文',
     english: 'English',
     homeHeroTitle: '尋找自修室',
@@ -464,8 +465,8 @@ const APP_COPY = {
     authModeRegister: 'Register',
     authSignInTitle: 'Sign in to EasyStudy',
     authRegisterTitle: 'Create an EasyStudy account',
-    authSignInBody: 'Signing in unlocks seat registration, favourites, and release queues.',
-    authRegisterBody: 'Create a Firebase account with email and password. EasyStudy will create the matching profile automatically.',
+    authSignInBody: 'Use registration, favourites, queues, and handovers.',
+    authRegisterBody: 'Create a Firebase account and sync your EasyStudy profile.',
     authEmailSectionTitle: 'Email account',
     authGoogleSectionTitle: 'Quick sign-in',
     authGoogleRequirement: 'Requires the Android APK / development build; the emulator or phone must also be signed into Google.',
@@ -479,7 +480,7 @@ const APP_COPY = {
     firebaseOnlyNote: 'Production sign-in uses Firebase Auth. Sign in with email/password, or continue with a Google account.',
     demoPreparing: 'Preparing demo...',
     demoLoad: 'Create / load handover demo',
-    guestOnly: 'Guest mode, view study room occupancy only',
+    guestOnly: 'Continue as guest to view occupancy',
     traditionalChinese: '繁體中文',
     english: 'English',
     homeHeroTitle: 'Find a study room',
@@ -722,6 +723,13 @@ type AppCopy = (typeof APP_COPY)[AppLanguage];
 
 function isDemoSeedEnabled() {
   return DEV_DEMO_SEED_VALUES.has((process.env?.EXPO_PUBLIC_SHOW_DEMO_SEED ?? '').toLowerCase());
+}
+
+function googleWebRequirement(language: AppLanguage) {
+  if (language === 'en') {
+    return 'Web opens a Google sign-in popup. Allow pop-ups if the browser blocks it.';
+  }
+  return '網頁版會開啟 Google 登入視窗；如被瀏覽器攔截，請允許彈出視窗。';
 }
 
 type OccupancyMeta = Record<OccupancyLevel, { zh: string; color: string; bg: string }>;
@@ -1959,6 +1967,7 @@ function AuthScreen({
   const authBody = creatingAccount ? copy.authRegisterBody : copy.authSignInBody;
   const authSwitchHint = creatingAccount ? copy.authSignInSwitchHint : copy.authRegisterSwitchHint;
   const authPrimaryLabel = creatingAccount ? copy.createFirebaseAccount : copy.accountPasswordLogin;
+  const googleRequirement = Platform.OS === 'web' ? googleWebRequirement(language) : copy.authGoogleRequirement;
 
   function selectAuthMode(nextMode: AuthMode) {
     setAuthMode(nextMode);
@@ -2075,8 +2084,17 @@ function AuthScreen({
         </View>
 
         <View style={styles.authModeSummary}>
-          <Text style={styles.authModeTitle}>{authTitle}</Text>
-          <Text style={styles.authModeBody} numberOfLines={1}>{authBody}</Text>
+          <View style={styles.authModeIcon}>
+            {creatingAccount ? (
+              <ShieldCheck color={colors.primary} size={20} strokeWidth={2.5} />
+            ) : (
+              <LogIn color={colors.primary} size={20} strokeWidth={2.5} />
+            )}
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.authModeTitle}>{authTitle}</Text>
+            <Text style={styles.authModeBody} numberOfLines={1}>{authBody}</Text>
+          </View>
         </View>
 
         <View style={styles.authMethodCard}>
@@ -2108,7 +2126,7 @@ function AuthScreen({
             </View>
             <Text style={styles.googleButtonText}>{authBusy ? copy.processing : copy.googleLogin}</Text>
           </Pressable>
-          <Text style={styles.authSwitchHint} numberOfLines={2}>{copy.authGoogleRequirement}</Text>
+          <Text style={styles.authSwitchHint} numberOfLines={2}>{googleRequirement}</Text>
         </View>
 
         {showDemoSeed ? (
@@ -2265,6 +2283,7 @@ function FloatingAccent({
   const scale = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
     const animation = Animated.sequence([
       Animated.delay(delay),
       Animated.timing(scale, {
@@ -2283,6 +2302,10 @@ function FloatingAccent({
     animation.start();
     return () => animation.stop();
   }, [delay, duration, scale]);
+
+  if (Platform.OS === 'web') {
+    return <View pointerEvents="none" style={style} />;
+  }
 
   return (
     <Animated.View
@@ -4165,17 +4188,17 @@ function createStyles(theme: StitchTheme) {
   },
   authPage: {
     alignSelf: 'center',
-    gap: 12,
+    gap: 10,
     justifyContent: 'flex-start',
-    maxWidth: 520,
-    paddingHorizontal: 24,
+    maxWidth: 480,
+    paddingHorizontal: 22,
     paddingBottom: 24,
-    paddingTop: 14,
+    paddingTop: 18,
     width: '100%',
   },
   authTopActions: {
-    alignItems: 'flex-start',
-    minHeight: 34,
+    alignItems: 'flex-end',
+    minHeight: 30,
     width: '100%',
   },
   authSettingsPanel: {
@@ -4189,20 +4212,20 @@ function createStyles(theme: StitchTheme) {
   },
   authLogo: {
     alignSelf: 'center',
-    height: 60,
+    height: 52,
     resizeMode: 'contain',
-    width: 60,
+    width: 52,
   },
   authTitle: {
     color: colors.primary,
-    fontSize: 31,
+    fontSize: 29,
     fontWeight: '800',
     letterSpacing: 0,
     textAlign: 'center',
   },
   authSubtitle: {
     color: colors.muted,
-    fontSize: 15,
+    fontSize: 13,
     textAlign: 'center',
   },
   authDividerText: {
@@ -4214,28 +4237,42 @@ function createStyles(theme: StitchTheme) {
   },
   authModeSummary: {
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
+    backgroundColor: theme.dark ? 'rgba(24, 45, 62, 0.78)' : 'rgba(255, 255, 255, 0.82)',
+    borderColor: colors.outlineSoft,
+    borderRadius: 18,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 11,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  authModeIcon: {
+    alignItems: 'center',
+    backgroundColor: softPrimaryBg,
+    borderRadius: 999,
+    height: 42,
+    justifyContent: 'center',
+    width: 42,
   },
   authModeTitle: {
     color: colors.text,
-    fontSize: 20,
+    fontSize: 17,
     fontWeight: '900',
-    textAlign: 'center',
+    textAlign: 'left',
   },
   authModeBody: {
     color: colors.muted,
     fontSize: 13,
     lineHeight: 18,
-    textAlign: 'center',
+    textAlign: 'left',
   },
   authMethodCard: {
     backgroundColor: colors.surface,
     borderColor: colors.outlineSoft,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     gap: 10,
-    padding: 12,
+    padding: 14,
     ...cardShadow,
   },
   authSwitchHint: {

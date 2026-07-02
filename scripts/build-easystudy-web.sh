@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MOBILE_DIR="$ROOT_DIR/mobile"
+OUTPUT_DIR="${EASYSTUDY_WEB_OUTPUT_DIR:-$MOBILE_DIR/dist}"
+BASE_PATH="${EASYSTUDY_WEB_BASE_PATH:-/easystudy}"
+API_URL="${EXPO_PUBLIC_API_URL:-https://auvps.ccwu.cc/easystudy-api/api}"
+
+rm -rf "$OUTPUT_DIR"
+
+(
+  cd "$MOBILE_DIR"
+  EXPO_PUBLIC_API_URL="$API_URL" npx expo export --clear -p web --output-dir "$OUTPUT_DIR"
+)
+
+python3 - "$OUTPUT_DIR" "$BASE_PATH" <<'PY'
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+output_dir = Path(sys.argv[1]).resolve()
+base_path = "/" + sys.argv[2].strip("/")
+if base_path == "/":
+    raise SystemExit(0)
+
+text_suffixes = {".html", ".js", ".css"}
+
+replacements = {
+    'href="/favicon.ico"': f'href="{base_path}/favicon.ico"',
+    'src="/_expo/': f'src="{base_path}/_expo/',
+    'href="/_expo/': f'href="{base_path}/_expo/',
+    '"/_expo/': f'"{base_path}/_expo/',
+    "'/_expo/": f"'{base_path}/_expo/",
+    '"/assets/': f'"{base_path}/assets/',
+    "'/assets/": f"'{base_path}/assets/",
+    'url(/assets/': f'url({base_path}/assets/',
+    'url("/assets/': f'url("{base_path}/assets/',
+    "url('/assets/": f"url('{base_path}/assets/",
+}
+
+for path in output_dir.rglob("*"):
+    if not path.is_file() or path.suffix not in text_suffixes:
+        continue
+    content = path.read_text(encoding="utf-8")
+    updated = content
+    for old, new in replacements.items():
+        updated = updated.replace(old, new)
+    if updated != content:
+        path.write_text(updated, encoding="utf-8")
+
+print(f"Built EasyStudy web app at {output_dir} for base path {base_path}")
+PY

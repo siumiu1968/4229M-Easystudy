@@ -15,6 +15,20 @@ Model Studio / DashScope Qwen-VL from the FastAPI backend.
 5. If no API key is configured, local coursework demos continue using the
    existing deterministic fallback unless `DASHSCOPE_REQUIRE_AI=1`.
 
+## AI Verifier Contract
+
+The backend sends a system prompt plus a task-specific prompt.
+
+- Seat verification accepts only clear real-world study-room/library seating
+  photos and rejects screenshots, screen photos, selfies, unrelated objects,
+  generated images, unsafe images, and unclear photos.
+- Student-card verification accepts only a clear real physical student card or
+  student ID. It explicitly forbids OCR, transcription, or returning names,
+  student numbers, school names, QR codes, barcodes, or any other personal data.
+- Ambiguous cases must return `needs_retake`; the app should never treat
+  uncertain AI output as verified.
+- The model must return only JSON with `status`, `confidence`, and `reason`.
+
 ## Environment Variables
 
 Never commit real API keys. Configure them through a private environment file,

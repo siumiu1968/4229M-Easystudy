@@ -76,6 +76,18 @@ AI_IMAGE_MAX_BYTES = int(os.getenv("EASYSTUDY_AI_IMAGE_MAX_BYTES", str(4 * 1024 
 DEMO_SEED_FIRESTORE_OVERRIDE_ENV = "EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET"
 TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
 ALLOWED_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
+AI_VERIFIER_SYSTEM_PROMPT = (
+    "You are EasyStudy's safety-focused image verifier. Decide only whether the "
+    "uploaded image is acceptable for the requested verification task. Never "
+    "identify people, never extract names, student numbers, school names, QR "
+    "codes, barcodes, addresses, or any other personal data, and never include "
+    "private data in the reason. If the image is ambiguous, cropped, too blurry, "
+    "a screenshot, a photo of a screen, generated artwork, a drawing, unrelated, "
+    "or unsafe, return needs_retake. Return only valid JSON with exactly these "
+    "keys: status, confidence, reason. status must be verified or needs_retake; "
+    "confidence must be an integer from 0 to 100; reason must be one short safe "
+    "sentence."
+)
 
 OccupancyLevel = Literal["low", "medium", "high", "no_data"]
 SessionStatus = Literal["active", "releasing", "handover_pending", "completed", "cancelled"]
@@ -515,21 +527,20 @@ def image_data_url(image_base64: str, image_mime_type: str | None) -> str:
 def ai_verification_prompt(student_card: bool) -> str:
     if student_card:
         return (
-            "You verify an EasyStudy student-card upload. "
-            "Look only at whether the image clearly appears to be a real student ID/card, "
-            "school card, university card, or college card. Do not extract, transcribe, "
-            "or return personal information. Reject screenshots, unrelated photos, "
-            "blurred/cropped cards, drawings, and non-card images. "
-            "Return only compact JSON with keys: status ('verified' or 'needs_retake'), "
-            "confidence (0-100 integer), reason (short safe explanation)."
+            "Task: verify an EasyStudy student-card upload. Accept only when the "
+            "image clearly shows a real physical student ID, school card, university "
+            "card, or college card. Do not OCR, transcribe, summarize, or return "
+            "any readable card details. Reject screenshots, screen photos, unrelated "
+            "photos, blurred or cropped cards, drawings, generated images, and "
+            "non-card images. If uncertain, choose needs_retake."
         )
     return (
-        "You verify an EasyStudy study-room seat upload. "
-        "Look only at whether the image clearly shows a library or study-room desk, chair, "
-        "seat, table, or study area where a student could sit. Reject selfies, unrelated "
-        "objects, screenshots, blank images, drawings, unsafe images, or photos that are too "
-        "blurred/cropped to confirm a seat. Return only compact JSON with keys: status "
-        "('verified' or 'needs_retake'), confidence (0-100 integer), reason (short safe explanation)."
+        "Task: verify an EasyStudy study-room seat upload. Accept only when the "
+        "image clearly shows a real library or study-room desk, chair, seat, table, "
+        "or study area where a student could sit. Reject selfies, unrelated objects, "
+        "screenshots, screen photos, blank images, drawings, generated images, unsafe "
+        "images, or photos that are too blurred or cropped to confirm a seat. If "
+        "uncertain, choose needs_retake."
     )
 
 
@@ -571,6 +582,10 @@ def verify_image_with_dashscope(
     payload = {
         "model": DASHSCOPE_VISION_MODEL,
         "messages": [
+            {
+                "role": "system",
+                "content": AI_VERIFIER_SYSTEM_PROMPT,
+            },
             {
                 "role": "user",
                 "content": [

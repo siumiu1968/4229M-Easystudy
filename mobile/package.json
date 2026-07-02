@@ -33,7 +33,8 @@
     "android": "EASYSTUDY_EXPO_GO=1 REACT_NATIVE_PACKAGER_HOSTNAME=10.0.2.2 expo start --go --android --port 8082",
     "android:native": "expo run:android",
     "ios": "EASYSTUDY_EXPO_GO=1 expo start --go --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "web:export:easystudy": "cd .. && bash scripts/build-easystudy-web.sh"
   },
   "private": true
 }

@@ -22,7 +22,11 @@ declare const process: {
 };
 
 const defaultBase =
-  Platform.OS === 'android' ? 'http://10.0.2.2:8016/api' : 'http://localhost:8016/api';
+  Platform.OS === 'android'
+    ? 'http://10.0.2.2:8016/api'
+    : Platform.OS === 'web'
+      ? '/easystudy-api/api'
+      : 'http://localhost:8016/api';
 
 const configuredBase = process.env?.EXPO_PUBLIC_API_URL?.trim().replace(/\/$/, '');
 const API_BASE = configuredBase || defaultBase;
