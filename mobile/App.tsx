@@ -269,6 +269,8 @@ const APP_COPY = {
     authEmailSectionTitle: '電郵帳戶',
     authGoogleSectionTitle: '快速登入',
     authGoogleRequirement: 'Google 登入需要 APK / development build，並先在裝置登入 Google 帳號。',
+    aulamaIdLogin: '使用 Aulama ID 登入',
+    aulamaIdLoginHint: '與 Aulama CHAT 使用同一帳戶；網頁版已登入時會自動同步。',
     authRegisterSwitchHint: '未有帳戶？切換到「註冊」建立帳號。',
     authSignInSwitchHint: '已有帳戶？切換到「登入」即可繼續。',
     accountPasswordLogin: '登入',
@@ -345,6 +347,7 @@ const APP_COPY = {
     bottomHome: '首頁',
     bottomRoom: '自修室',
     bottomReleases: '釋出',
+    bottomAskAi: 'ASK AI',
     bottomFocus: '專注',
     bottomProfile: '我的',
     appOccupancy: 'App 佔用',
@@ -519,8 +522,8 @@ const APP_COPY = {
     soundPaused: '已停止',
     soundError: '音訊暫時未能播放，請重試。',
     aulamaChatTitle: 'Aulama CHAT 學習助手',
-    aulamaChatBody: '由 Aulama CHAT 提供，只限已完成學生證驗證的用戶使用。',
-    aulamaChatBadge: '學生限定',
+    aulamaChatBody: '由 Aulama CHAT 提供，使用同一個 Aulama ID；學生身份會自動套用。',
+    aulamaChatBadge: 'Aulama ID',
     aulamaChatAction: '開啟 Aulama CHAT',
     adminTitle: '管理後台',
     adminSubtitle: '管理用戶、學生身份、投訴與申訴。',
@@ -651,6 +654,8 @@ const APP_COPY = {
     authEmailSectionTitle: 'Email account',
     authGoogleSectionTitle: 'Quick sign-in',
     authGoogleRequirement: 'Requires the Android APK / development build; the emulator or phone must also be signed into Google.',
+    aulamaIdLogin: 'Sign in with Aulama ID',
+    aulamaIdLoginHint: 'Uses the same account as Aulama CHAT. Web sessions sync automatically.',
     authRegisterSwitchHint: 'No account yet? Switch to Register to create an account.',
     authSignInSwitchHint: 'Already have an account? Switch to Sign in to continue.',
     accountPasswordLogin: 'Sign in',
@@ -727,6 +732,7 @@ const APP_COPY = {
     bottomHome: 'Home',
     bottomRoom: 'Study room',
     bottomReleases: 'Release',
+    bottomAskAi: 'ASK AI',
     bottomFocus: 'Focus',
     bottomProfile: 'Me',
     appOccupancy: 'App occupancy',
@@ -901,8 +907,8 @@ const APP_COPY = {
     soundPaused: 'Stopped',
     soundError: 'Audio is temporarily unavailable. Please try again.',
     aulamaChatTitle: 'Aulama CHAT study assistant',
-    aulamaChatBody: 'Provided by Aulama CHAT. Available only to users with verified student status.',
-    aulamaChatBadge: 'Verified students',
+    aulamaChatBody: 'Provided by Aulama CHAT with the same Aulama ID. Student status is applied automatically.',
+    aulamaChatBadge: 'Aulama ID',
     aulamaChatAction: 'Open Aulama CHAT',
     adminTitle: 'Admin dashboard',
     adminSubtitle: 'Manage users, student status, reports, and appeals.',
@@ -1696,6 +1702,16 @@ export default function App() {
           const saved = JSON.parse(raw) as AppUser;
           setCurrentUser(saved);
           await refreshUserData(saved);
+        } else if (IS_WEB) {
+          try {
+            const response = await api.loginWithAulamaSession();
+            setGuestMode(false);
+            setCurrentUser(response.user);
+            await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(response.user));
+            await refreshUserData(response.user);
+          } catch {
+            await loadRooms(undefined);
+          }
         } else {
           await loadRooms(undefined);
         }
@@ -1766,6 +1782,28 @@ export default function App() {
     setTab('home');
     await setUserAndPersist(null);
     await loadRooms(undefined);
+  }
+
+  async function loginWithAulamaId() {
+    await run('aulama-auth', async () => {
+      if (IS_WEB) {
+        try {
+          const response = await api.loginWithAulamaSession();
+          await setUserAndPersist(response.user);
+          setGuestMode(false);
+          await refreshUserData(response.user);
+          return;
+        } catch {
+          const webLocation = (globalThis as typeof globalThis & { location?: { href: string } }).location;
+          if (webLocation) {
+            webLocation.href = `https://aulama.org/login.html?next=${encodeURIComponent('/easystudy/')}`;
+            return;
+          }
+        }
+      }
+
+      await Linking.openURL(`https://aulama.org/login.html?next=${encodeURIComponent('/chat/')}`);
+    });
   }
 
   async function selectThemePreference(nextPreference: ThemePreference) {
@@ -2324,6 +2362,7 @@ export default function App() {
             onThemePreference={selectThemePreference}
             onGuest={enterGuestMode}
             onDemoSeed={seedDemoAndLogin}
+            onAulamaId={loginWithAulamaId}
             onAuth={(user) => run('auth', async () => {
               await setUserAndPersist(user);
               setGuestMode(false);
@@ -2500,7 +2539,7 @@ export default function App() {
             {message ? <Banner tone="success" text={message} onDismiss={() => setMessage(null)} /> : null}
             {error ? <Banner tone="error" text={error} onDismiss={() => setError(null)} /> : null}
             <View style={styles.content}>{appContent}</View>
-            {guestMode ? null : <BottomNav active={activeTab} onSelect={selectMainTab} />}
+            {guestMode ? null : <BottomNav active={activeTab} onSelect={selectMainTab} onAskAi={openAulamaChat} />}
             <StudentVerificationDialog
               result={studentVerificationDialog}
               onDismiss={() => setStudentVerificationDialog(null)}
@@ -2532,6 +2571,7 @@ function AuthScreen({
   onThemePreference,
   onGuest,
   onDemoSeed,
+  onAulamaId,
   onAuth,
 }: {
   busy: string | null;
@@ -2542,6 +2582,7 @@ function AuthScreen({
   onThemePreference: (theme: ThemePreference) => void | Promise<void>;
   onGuest: () => void;
   onDemoSeed: () => void | Promise<void>;
+  onAulamaId: () => void | Promise<void>;
   onAuth: (user: AppUser) => void | Promise<void>;
 }) {
   const { colors, screenGradient, styles } = useDesign();
@@ -2717,6 +2758,19 @@ function AuthScreen({
     }
   }
 
+  async function submitAulamaId() {
+    if (authBusy) return;
+    setLocalError(null);
+    setSubmitting(true);
+    try {
+      await onAulamaId();
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Aulama ID 登入失敗');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function submitDemoSeed() {
     setLocalError(null);
     setSubmitting(true);
@@ -2880,6 +2934,11 @@ function AuthScreen({
 
             <View style={styles.authMethodCard}>
               <Text style={styles.smallLabel}>{copy.authGoogleSectionTitle}</Text>
+              <Pressable style={[styles.aulamaIdButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitAulamaId}>
+                <Sparkles color={colors.onPrimary} size={19} strokeWidth={2.6} />
+                <Text style={styles.aulamaIdButtonText}>{authBusy ? copy.processing : copy.aulamaIdLogin}</Text>
+              </Pressable>
+              <Text style={styles.authSwitchHint} numberOfLines={2}>{copy.aulamaIdLoginHint}</Text>
               <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitGoogle}>
                 <View style={styles.googleLogoMark}>
                   <Image source={googleLogo} style={styles.googleLogoImage} />
@@ -4232,7 +4291,7 @@ function FocusToolsScreen({
     { key: 'rain', title: copy.soundRainTitle, subtitle: copy.soundRainSubtitle, icon: CloudRain },
     { key: 'whiteNoise', title: copy.soundWhiteNoiseTitle, subtitle: copy.soundWhiteNoiseSubtitle, icon: Coffee },
   ];
-  const canUseAulamaChat = Boolean(currentUser?.is_student_verified);
+  const canUseAulamaChat = Boolean(currentUser);
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
@@ -5245,27 +5304,46 @@ function OccupancyChip({ label, level }: { label: string; level: OccupancyLevel 
   );
 }
 
-function BottomNav({ active, onSelect }: { active: MainTab; onSelect: (tab: MainTab) => void }) {
-  const { colors, navGradient, styles } = useDesign();
+function BottomNav({ active, onSelect, onAskAi }: { active: MainTab; onSelect: (tab: MainTab) => void; onAskAi: () => void }) {
+  const { brandGradient, colors, navGradient, styles } = useDesign();
   const { copy } = useI18n();
-  const items: Array<{ key: MainTab; label: string; icon: typeof Home }> = [
+  const leftItems: Array<{ key: MainTab; label: string; icon: typeof Home }> = [
     { key: 'home', label: copy.bottomHome, icon: Home },
     { key: 'releases', label: copy.bottomReleases, icon: UsersRound },
+  ];
+  const rightItems: Array<{ key: MainTab; label: string; icon: typeof Home }> = [
     { key: 'focus', label: copy.bottomFocus, icon: Timer },
     { key: 'profile', label: copy.bottomProfile, icon: UserRound },
   ];
+  const renderItem = (item: { key: MainTab; label: string; icon: typeof Home }) => {
+    const Icon = item.icon;
+    const selected = active === item.key;
+    return (
+      <Pressable
+        key={item.key}
+        accessibilityRole="tab"
+        accessibilityState={{ selected }}
+        style={[styles.navItem, selected && styles.navItemActive]}
+        onPress={() => onSelect(item.key)}
+      >
+        <Icon color={selected ? colors.secondary : colors.muted} size={20} />
+        <Text style={[styles.navText, selected && styles.navTextActive]}>{item.label}</Text>
+      </Pressable>
+    );
+  };
+
   return (
     <LinearGradient colors={navGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bottomNav}>
-      {items.map((item) => {
-        const Icon = item.icon;
-        const selected = active === item.key;
-        return (
-          <Pressable key={item.key} style={[styles.navItem, selected && styles.navItemActive]} onPress={() => onSelect(item.key)}>
-            <Icon color={selected ? colors.secondary : colors.muted} size={20} />
-            <Text style={[styles.navText, selected && styles.navTextActive]}>{item.label}</Text>
-          </Pressable>
-        );
-      })}
+      {leftItems.map(renderItem)}
+      <View style={styles.navAskAiSlot}>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.aulamaChatAction} style={styles.navAskAiButton} onPress={onAskAi}>
+          <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.navAskAiGradient}>
+            <Sparkles color={colors.onPrimary} size={20} strokeWidth={2.7} />
+            <Text style={styles.navAskAiText}>{copy.bottomAskAi}</Text>
+          </LinearGradient>
+        </Pressable>
+      </View>
+      {rightItems.map(renderItem)}
     </LinearGradient>
   );
 }
@@ -8016,6 +8094,21 @@ function createStyles(theme: StitchTheme) {
     minHeight: 48,
     paddingHorizontal: 14,
   },
+  aulamaIdButton: {
+    alignItems: 'center',
+    backgroundColor: colors.primaryContainer,
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'center',
+    minHeight: 48,
+    paddingHorizontal: 14,
+  },
+  aulamaIdButtonText: {
+    color: colors.onPrimary,
+    fontSize: 15,
+    fontWeight: '900',
+  },
   googleLogoMark: {
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
@@ -8063,6 +8156,7 @@ function createStyles(theme: StitchTheme) {
     bottom: 0,
     flexDirection: 'row',
     left: 0,
+    overflow: 'visible',
     paddingBottom: IS_WEB ? 10 : 24,
     paddingHorizontal: 10,
     paddingTop: IS_WEB ? 6 : 8,
@@ -8079,6 +8173,35 @@ function createStyles(theme: StitchTheme) {
   },
   navItemActive: {
     backgroundColor: activeNavBg,
+  },
+  navAskAiSlot: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 58,
+  },
+  navAskAiButton: {
+    borderColor: colors.nav,
+    borderRadius: 999,
+    borderWidth: 4,
+    height: 68,
+    marginTop: -34,
+    overflow: 'hidden',
+    width: 68,
+    ...cardShadow,
+  },
+  navAskAiGradient: {
+    alignItems: 'center',
+    flex: 1,
+    gap: 2,
+    justifyContent: 'center',
+    paddingTop: 2,
+  },
+  navAskAiText: {
+    color: colors.onPrimary,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.2,
   },
   navText: {
     color: colors.muted,

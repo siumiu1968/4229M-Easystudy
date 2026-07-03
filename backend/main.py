@@ -113,6 +113,14 @@ ADMIN_USER_IDS = {
 }
 AULAMA_AUTH_ME_URL = os.getenv("AULAMA_AUTH_ME_URL", "https://127.0.0.1:4443/hermes-auth/me")
 AULAMA_AUTH_VERIFY_TLS = os.getenv("AULAMA_AUTH_VERIFY_TLS", "").strip().lower() in {"1", "true", "yes", "on"}
+AULAMA_USER_SYNC_URL = os.getenv(
+    "AULAMA_USER_SYNC_URL",
+    "https://127.0.0.1:4443/hermes-auth/integrations/easystudy/user-role",
+).strip()
+AULAMA_USER_SYNC_VERIFY_TLS = os.getenv("AULAMA_USER_SYNC_VERIFY_TLS", "").strip().lower() in {"1", "true", "yes", "on"}
+AULAMA_INTEGRATION_TOKEN = read_secret_env("AULAMA_INTEGRATION_TOKEN", "AULAMA_INTEGRATION_TOKEN_FILE")
+AULAMA_FREE_DAILY_LIMIT = int(os.getenv("AULAMA_FREE_DAILY_LIMIT", "20"))
+AULAMA_STUDENT_DAILY_LIMIT = int(os.getenv("AULAMA_STUDENT_DAILY_LIMIT", "30"))
 DEMO_SEED_FIRESTORE_OVERRIDE_ENV = "EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET"
 TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
 ALLOWED_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -1978,7 +1986,7 @@ def user_from_firebase_account(account: dict[str, Any]) -> User:
     return user
 
 
-def aulama_admin_session(cookie_header: str | None) -> dict[str, Any] | None:
+def aulama_session(cookie_header: str | None) -> dict[str, Any] | None:
     if not cookie_header:
         return None
     try:
@@ -1997,9 +2005,16 @@ def aulama_admin_session(cookie_header: str | None) -> dict[str, Any] | None:
     except ValueError:
         return None
     session_email = str(session.get("email") or "").strip().lower()
-    if not session.get("is_admin") or not session_email:
+    if not session_email:
         return None
     session["email"] = session_email
+    return session
+
+
+def aulama_admin_session(cookie_header: str | None) -> dict[str, Any] | None:
+    session = aulama_session(cookie_header)
+    if not session or not session.get("is_admin"):
+        return None
     return session
 
 
@@ -2011,7 +2026,7 @@ def aulama_session_is_admin(cookie_header: str | None, expected_email: str) -> b
 def user_from_aulama_session(session: dict[str, Any]) -> User:
     email = str(session.get("email") or "").strip().lower()
     if not email:
-        raise HTTPException(status_code=401, detail="Aulama admin session has no email")
+        raise HTTPException(status_code=401, detail="Aulama session has no email")
 
     user = find_user_by_email(email)
     display_name = first_text(
@@ -2037,6 +2052,34 @@ def user_from_aulama_session(session: dict[str, Any]) -> User:
         if photo_url and user.photo_url != photo_url:
             user.photo_url = photo_url
     return user
+
+
+def sync_aulama_student_role(user: User) -> None:
+    if not user.email or not AULAMA_USER_SYNC_URL or not AULAMA_INTEGRATION_TOKEN:
+        return
+    target_role = "student" if user.is_student_verified else "free"
+    payload = {
+        "email": user.email.strip().lower(),
+        "display_name": user.display_name,
+        "photo_url": user.photo_url,
+        "role": target_role,
+        "daily_limit": AULAMA_STUDENT_DAILY_LIMIT if target_role == "student" else AULAMA_FREE_DAILY_LIMIT,
+        "source": "easystudy",
+        "student_verified": user.is_student_verified,
+        "student_verification_status": user.student_verification_status,
+    }
+    try:
+        response = httpx.post(
+            AULAMA_USER_SYNC_URL,
+            headers={"X-Aulama-Integration-Token": AULAMA_INTEGRATION_TOKEN},
+            json=payload,
+            timeout=5,
+            verify=AULAMA_USER_SYNC_VERIFY_TLS,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError:
+        # EasyStudy remains usable if Aulama Chat role sync is temporarily down.
+        return
 
 
 def admin_user_from_bearer(authorization: str | None, cookie_header: str | None = None) -> User:
@@ -2628,6 +2671,8 @@ def login(request: LoginRequest) -> AuthResponse:
         raise HTTPException(status_code=401, detail="Invalid email or password")
     token = secrets.token_urlsafe(32)
     tokens[token] = user.user_id
+    if user.is_student_verified:
+        sync_aulama_student_role(user)
     return AuthResponse(user=user, token=token, storage_backend=store.backend)
 
 
@@ -2635,6 +2680,8 @@ def auth_response_from_firebase_account(account: dict[str, Any]) -> AuthResponse
     user = user_from_firebase_account(account)
     token = secrets.token_urlsafe(32)
     tokens[token] = user.user_id
+    if user.is_student_verified:
+        sync_aulama_student_role(user)
     save_state()
     return AuthResponse(user=user, token=token, storage_backend=store.backend)
 
@@ -2649,6 +2696,20 @@ def login_with_firebase(request: FirebaseLoginRequest) -> AuthResponse:
 def login_with_google(request: GoogleLoginRequest) -> AuthResponse:
     account = firebase_auth_lookup(request.id_token, required_provider="google.com")
     return auth_response_from_firebase_account(account)
+
+
+@app.post("/api/auth/aulama-session")
+def login_with_aulama_session(cookie: str | None = Header(default=None)) -> AuthResponse:
+    session = aulama_session(cookie)
+    if not session:
+        raise HTTPException(status_code=401, detail="Aulama ID session is required")
+    user = user_from_aulama_session(session)
+    token = secrets.token_urlsafe(32)
+    tokens[token] = user.user_id
+    if user.is_student_verified:
+        sync_aulama_student_role(user)
+    save_state()
+    return AuthResponse(user=user, token=token, storage_backend=store.backend)
 
 
 @app.get("/api/rooms")
@@ -3009,6 +3070,7 @@ def verify_student(user_id: str, request: StudentVerificationRequest) -> dict[st
         user.verified_student_name = ""
         user.verified_school_name = ""
         user.verified_school_source = ""
+    sync_aulama_student_role(user)
     save_state()
     return {
         "user": user.model_dump(),
@@ -3214,6 +3276,7 @@ def approve_student_verification_for_admin(admin: User, review_id: str, note: st
         "你的學生身份已由管理員確認，之後可享有學生驗證權限。",
         dedupe_key=f"student-approve:{review.review_id}",
     )
+    sync_aulama_student_role(target)
     save_state()
     return admin_dashboard_payload(admin.user_id)
 
@@ -3240,6 +3303,7 @@ def reject_student_verification_for_admin(admin: User, review_id: str, note: str
         "請重新上傳更清晰並包含學校名稱、相片及學生編號的學生證。",
         dedupe_key=f"student-reject:{review.review_id}",
     )
+    sync_aulama_student_role(target)
     save_state()
     return admin_dashboard_payload(admin.user_id)
 
@@ -3265,6 +3329,7 @@ def remove_student_verification_for_admin(admin: User, target_user_id: str, note
         "管理員已移除你的學生身份驗證。如有疑問，請提交申訴。",
         dedupe_key=f"student-remove:{target.user_id}:{stamp}",
     )
+    sync_aulama_student_role(target)
     save_state()
     return admin_dashboard_payload(admin.user_id)
 
@@ -3425,6 +3490,7 @@ def approve_student_verification(review_id: str, request: AdminActionRequest) ->
         "你的學生身份已由管理員確認，之後可享有學生驗證權限。",
         dedupe_key=f"student-approve:{review.review_id}",
     )
+    sync_aulama_student_role(target)
     save_state()
     return admin_dashboard_payload(admin.user_id)
 
@@ -3453,6 +3519,7 @@ def reject_student_verification(review_id: str, request: AdminActionRequest) -> 
         "請重新上傳更清晰並包含學校名稱、相片及學生編號的學生證。",
         dedupe_key=f"student-reject:{review.review_id}",
     )
+    sync_aulama_student_role(target)
     save_state()
     return admin_dashboard_payload(admin.user_id)
 
@@ -3480,6 +3547,7 @@ def remove_student_verification(target_user_id: str, request: AdminActionRequest
         "管理員已移除你的學生身份驗證。如有疑問，請提交申訴。",
         dedupe_key=f"student-remove:{target.user_id}:{stamp}",
     )
+    sync_aulama_student_role(target)
     save_state()
     return admin_dashboard_payload(admin.user_id)
 

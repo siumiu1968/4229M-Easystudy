@@ -82,6 +82,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...(options?.headers ?? {}),
@@ -149,6 +150,11 @@ export const api = {
     return request<AuthResponse>('/auth/google', {
       method: 'POST',
       body: JSON.stringify(input),
+    });
+  },
+  loginWithAulamaSession(): Promise<AuthResponse> {
+    return request<AuthResponse>('/auth/aulama-session', {
+      method: 'POST',
     });
   },
   seedDemoData(): Promise<DemoSeedResponse> {

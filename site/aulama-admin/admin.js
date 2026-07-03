@@ -2,11 +2,16 @@ const SUPER_ADMIN_EMAIL = "chrispeter1022@gmail.com";
 const ROLE_LABELS = {
   free: "免費",
   user: "免費",
+  student: "學生",
   premium: "高級",
   admin: "管理員",
   super_admin: "最高管理員",
 };
-const MODEL_POLICY_ROLES = ["free", "premium", "admin", "super_admin"];
+const MODEL_POLICY_ROLES = ["free", "student", "premium", "admin", "super_admin"];
+const ROLE_DEFAULT_QUOTAS = {
+  free: 20,
+  student: 30,
+};
 
 const state = {
   me: null,
@@ -178,6 +183,7 @@ function renderAulamaUsers() {
     const quotaDisabled = locked || isAdminRole(role);
     const roleOptions = [
       ["free", "免費"],
+      ["student", "學生"],
       ["premium", "高級"],
       ["admin", "管理員"],
       ...(role === "super_admin" ? [["super_admin", "最高管理員"]] : []),
@@ -207,6 +213,11 @@ function renderAulamaUsers() {
       if (adminRole) {
         row.querySelector('[data-field="blocked"]').checked = false;
         row.querySelector('[data-field="daily_limit"]').value = "0";
+      } else if (ROLE_DEFAULT_QUOTAS[select.value]) {
+        const limitInput = row.querySelector('[data-field="daily_limit"]');
+        if (!Number(limitInput.value) || Number(limitInput.value) === ROLE_DEFAULT_QUOTAS.free) {
+          limitInput.value = String(ROLE_DEFAULT_QUOTAS[select.value]);
+        }
       }
     });
   });
@@ -317,10 +328,10 @@ function renderModelPolicies() {
 
 async function saveModelPolicies() {
   const status = $("#model-policy-status");
-  const policies = { free: [], premium: [] };
+  const policies = { free: [], student: [], premium: [] };
   document.querySelectorAll("#model-policy-grid input[data-policy-role]:checked").forEach((input) => {
     const role = normalizeRole(input.dataset.policyRole);
-    if (role === "free" || role === "premium") {
+    if (role === "free" || role === "student" || role === "premium") {
       policies[role].push(input.value);
     }
   });
