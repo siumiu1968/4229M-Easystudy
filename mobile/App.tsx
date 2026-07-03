@@ -5228,8 +5228,11 @@ function OccupancyChip({ label, level }: { label: string; level: OccupancyLevel 
 }
 
 function BottomNav({ active, onSelect, onAskAi }: { active: MainTab; onSelect: (tab: MainTab) => void; onAskAi: () => void }) {
-  const { colors, navGradient, styles } = useDesign();
+  const { colors, navGradient, styles, theme } = useDesign();
   const { copy } = useI18n();
+  const askAiGlowGradient: GradientStops = theme.dark
+    ? ['rgba(34, 211, 238, 0)', 'rgba(34, 211, 238, 0.18)', 'rgba(99, 102, 241, 0.12)', 'rgba(34, 211, 238, 0)']
+    : ['rgba(14, 165, 233, 0)', 'rgba(14, 165, 233, 0.12)', 'rgba(99, 102, 241, 0.08)', 'rgba(14, 165, 233, 0)'];
   const leftItems: Array<{ key: MainTab; label: string; icon: typeof Home }> = [
     { key: 'home', label: copy.bottomHome, icon: Home },
     { key: 'releases', label: copy.bottomReleases, icon: UsersRound },
@@ -5259,6 +5262,8 @@ function BottomNav({ active, onSelect, onAskAi }: { active: MainTab; onSelect: (
     <LinearGradient colors={navGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bottomNav}>
       {leftItems.map(renderItem)}
       <View style={styles.navAskAiSlot}>
+        <LinearGradient colors={askAiGlowGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.navAskAiGlow} pointerEvents="none" />
+        <View style={styles.navAskAiDock} pointerEvents="none" />
         <Pressable accessibilityRole="button" accessibilityLabel={copy.aulamaChatAction} style={styles.navAskAiButton} onPress={onAskAi}>
           <Image source={askAiIcon} style={styles.navAskAiIcon} accessibilityLabel={copy.bottomAskAi} />
         </Pressable>
@@ -8044,15 +8049,35 @@ function createStyles(theme: StitchTheme) {
     flex: 1,
     justifyContent: 'center',
     minHeight: 58,
+    overflow: 'visible',
+  },
+  navAskAiGlow: {
+    borderRadius: 999,
+    height: 58,
+    opacity: 0.82,
+    position: 'absolute',
+    top: -26,
+    width: 88,
+  },
+  navAskAiDock: {
+    backgroundColor: theme.dark ? 'rgba(125, 211, 252, 0.11)' : 'rgba(6, 78, 140, 0.08)',
+    borderColor: theme.dark ? 'rgba(125, 211, 252, 0.16)' : 'rgba(6, 78, 140, 0.10)',
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 36,
+    position: 'absolute',
+    top: 14,
+    width: 76,
   },
   navAskAiButton: {
-    borderColor: colors.nav,
+    backgroundColor: colors.nav,
+    borderColor: theme.dark ? 'rgba(219, 245, 255, 0.78)' : 'rgba(255, 255, 255, 0.82)',
     borderRadius: 999,
-    borderWidth: 4,
-    height: 68,
-    marginTop: -34,
+    borderWidth: 2,
+    height: 58,
+    marginTop: -24,
     overflow: 'hidden',
-    width: 68,
+    width: 58,
     ...cardShadow,
   },
   navAskAiIcon: {
