@@ -73,6 +73,14 @@ DASHSCOPE_VISION_MODEL = os.getenv("DASHSCOPE_VISION_MODEL", "qwen3-vl-plus")
 DASHSCOPE_TIMEOUT_SECONDS = float(os.getenv("DASHSCOPE_TIMEOUT_SECONDS", "30"))
 DASHSCOPE_REQUIRE_AI = os.getenv("DASHSCOPE_REQUIRE_AI", "").strip().lower() in {"1", "true", "yes", "on"}
 AI_IMAGE_MAX_BYTES = int(os.getenv("EASYSTUDY_AI_IMAGE_MAX_BYTES", str(4 * 1024 * 1024)))
+STUDENT_CARD_AI_MIN_CONFIDENCE = int(os.getenv("EASYSTUDY_STUDENT_CARD_AI_MIN_CONFIDENCE", "85"))
+STUDENT_CARD_LOCAL_MIN_CONFIDENCE = int(os.getenv("EASYSTUDY_STUDENT_CARD_LOCAL_MIN_CONFIDENCE", "90"))
+ALLOW_LOCAL_STUDENT_CARD_VERIFICATION = os.getenv("EASYSTUDY_ALLOW_LOCAL_STUDENT_CARD_VERIFICATION", "").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
 DEMO_SEED_FIRESTORE_OVERRIDE_ENV = "EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET"
 TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
 ALLOWED_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -479,6 +487,15 @@ def firebase_auth_lookup(id_token: str, required_provider: str | None = None) ->
 
 
 def make_verification(photo_hint: str | None, student_card: bool = False) -> Verification:
+    if student_card:
+        return Verification(
+            verification_id=f"ver_{uuid4().hex[:8]}",
+            status="needs_retake",
+            confidence=0,
+            checked_at=iso(now()),
+            message="Student-card verification requires a real image reviewed by AI or trusted on-device verification.",
+        )
+
     hint = (photo_hint or "").lower()
     positive = ["study", "room", "desk", "chair", "seat", "library", "student", "school", "card", "id"]
     score = 50 + sum(7 for word in positive if word in hint)
@@ -529,10 +546,17 @@ def ai_verification_prompt(student_card: bool) -> str:
         return (
             "Task: verify an EasyStudy student-card upload. Accept only when the "
             "image clearly shows a real physical student ID, school card, university "
-            "card, or college card. Do not OCR, transcribe, summarize, or return "
-            "any readable card details. Reject screenshots, screen photos, unrelated "
-            "photos, blurred or cropped cards, drawings, generated images, and "
-            "non-card images. If uncertain, choose needs_retake."
+            "card, or college card. To return verified, the visible card must show "
+            "all required evidence categories: (1) a school, college, university, "
+            "or institution name/logo area; (2) a student portrait/photo area; "
+            "(3) a student number, student ID, card number, barcode, QR code, or "
+            "equivalent ID-field area; and (4) physical card boundaries or an "
+            "official card layout. Judge only whether these categories are visibly "
+            "present. Do not OCR, transcribe, summarize, or return any readable "
+            "card details. Reject screenshots, screen photos, unrelated photos, "
+            "blurred or cropped cards, cards missing any required category, "
+            "drawings, generated images, and non-card images. If uncertain, choose "
+            "needs_retake."
         )
     return (
         "Task: verify an EasyStudy study-room seat upload. Accept only when the "
@@ -567,6 +591,28 @@ def parse_ai_verdict(content: str) -> tuple[VerificationStatus, int, str]:
     confidence = max(0, min(confidence, 100))
     reason = str(data.get("reason") or "No reason provided by AI verifier.").strip()
     return status, confidence, reason[:500]
+
+
+def failed_verification(message: str, confidence: int = 0) -> Verification:
+    return Verification(
+        verification_id=f"ver_{uuid4().hex[:8]}",
+        status="needs_retake",
+        confidence=max(0, min(confidence, 100)),
+        checked_at=iso(now()),
+        message=message,
+    )
+
+
+def harden_student_card_ai_verdict(status: VerificationStatus, confidence: int, reason: str) -> tuple[VerificationStatus, int, str]:
+    if status != "verified":
+        return status, confidence, reason
+    if confidence < STUDENT_CARD_AI_MIN_CONFIDENCE:
+        return (
+            "needs_retake",
+            confidence,
+            "Student-card evidence was not strong enough. Please retake a clear full card photo.",
+        )
+    return status, confidence, reason
 
 
 def verify_image_with_dashscope(
@@ -620,12 +666,35 @@ def verify_image_with_dashscope(
     if not content:
         raise RuntimeError("DashScope AI verification returned no content")
     status, confidence, reason = parse_ai_verdict(content)
+    if student_card:
+        status, confidence, reason = harden_student_card_ai_verdict(status, confidence, reason)
     return Verification(
         verification_id=f"ver_{uuid4().hex[:8]}",
         status=status,
         confidence=confidence,
         checked_at=iso(now()),
         message=f"AI verification via {DASHSCOPE_VISION_MODEL}: {reason}",
+    )
+
+
+def trusted_local_student_card_verification(local_verification: LocalVerificationRequest) -> Verification:
+    reason = local_verification.reason.strip() or "No reason provided."
+    engine = local_verification.engine.strip().lower()
+    if (
+        local_verification.status == "verified"
+        and engine == "android-aicore"
+        and local_verification.confidence >= STUDENT_CARD_LOCAL_MIN_CONFIDENCE
+    ):
+        return Verification(
+            verification_id=f"ver_{uuid4().hex[:8]}",
+            status="verified",
+            confidence=local_verification.confidence,
+            checked_at=local_verification.checked_at or iso(now()),
+            message=f"On-device student-card verification via {local_verification.engine}: {reason}",
+        )
+    return failed_verification(
+        "Student-card verification requires a clear full card photo with school, portrait, and student ID evidence.",
+        confidence=local_verification.confidence,
     )
 
 
@@ -636,6 +705,24 @@ def verification_from_request(
     image_base64: str | None = None,
     image_mime_type: str | None = None,
 ) -> Verification:
+    if student_card:
+        if not image_base64:
+            return failed_verification("Student-card verification requires an uploaded image.")
+        image_data_url(image_base64, image_mime_type)
+
+        if image_base64 and DASHSCOPE_API_KEY:
+            try:
+                return verify_image_with_dashscope(image_base64, image_mime_type, student_card=True)
+            except HTTPException:
+                raise
+            except Exception as err:
+                return failed_verification(f"AI student-card verification unavailable: {err}")
+
+        if ALLOW_LOCAL_STUDENT_CARD_VERIFICATION and local_verification and local_verification.status != "unsupported":
+            return trusted_local_student_card_verification(local_verification)
+
+        return failed_verification("Backend AI student-card verification is not configured. Please try again later.")
+
     if DASHSCOPE_REQUIRE_AI and not image_base64:
         return Verification(
             verification_id=f"ver_{uuid4().hex[:8]}",

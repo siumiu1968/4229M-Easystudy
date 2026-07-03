@@ -15,6 +15,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setattr(main, "DATA_FILE", tmp_path / "easystudy_state.json")
     main.store.backend = "local_json"
     main.store._doc = None
+    monkeypatch.setattr(main, "ALLOW_LOCAL_STUDENT_CARD_VERIFICATION", True)
 
     with TestClient(main.app) as test_client:
         response = test_client.post("/api/admin/reset")
@@ -52,11 +53,13 @@ def _verify_student(client: TestClient, user_id: str, student_id: str) -> dict[s
                 "local_verification": {
                     "status": "verified",
                     "confidence": 93,
-                    "engine": "test-local",
+                    "engine": "android-aicore",
                     "reason": "test fixture student card",
                     "checked_at": "2026-06-04T00:00:00+00:00",
                     "model": "pytest",
                 },
+                "image_base64": "c3R1ZGVudA==",
+                "image_mime_type": "image/jpeg",
             },
         )
     )
@@ -213,6 +216,125 @@ def test_backend_ai_image_payload_verifies_student_card(client: TestClient, monk
     assert response["verification"]["message"].startswith("AI verification via")
 
 
+def test_student_verification_without_image_is_rejected(client: TestClient) -> None:
+    user = _register(client, "student.noimage@stu.vtc.edu.hk", "No Image", "S20003")
+
+    response = _json(
+        client.post(
+            f"/api/users/{user['user_id']}/student-verification",
+            json={
+                "user_id": user["user_id"],
+                "student_id": "S20003",
+                "photo_hint": "student card school id",
+            },
+        )
+    )
+
+    assert response["user"]["is_student_verified"] is False
+    assert response["user"]["student_verification_status"] == "pending"
+    assert response["verification"]["status"] == "needs_retake"
+    assert "requires an uploaded image" in response["verification"]["message"]
+
+
+def test_student_verification_rejects_unsupported_local_without_backend_ai(client: TestClient) -> None:
+    user = _register(client, "student.unsupported@stu.vtc.edu.hk", "Unsupported Local", "S20004")
+
+    response = _json(
+        client.post(
+            f"/api/users/{user['user_id']}/student-verification",
+            json={
+                "user_id": user["user_id"],
+                "student_id": "S20004",
+                "local_verification": {
+                    "status": "unsupported",
+                    "confidence": 0,
+                    "engine": "fallback",
+                    "reason": "native verifier unavailable",
+                },
+                "image_base64": "c3R1ZGVudA==",
+                "image_mime_type": "image/jpeg",
+            },
+        )
+    )
+
+    assert response["user"]["is_student_verified"] is False
+    assert response["verification"]["status"] == "needs_retake"
+    assert "Backend AI student-card verification is not configured" in response["verification"]["message"]
+
+
+def test_student_verification_rejects_client_local_verdict_when_not_allowed(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(main, "ALLOW_LOCAL_STUDENT_CARD_VERIFICATION", False)
+    user = _register(client, "student.forgedlocal@stu.vtc.edu.hk", "Forged Local", "S20006")
+
+    response = _json(
+        client.post(
+            f"/api/users/{user['user_id']}/student-verification",
+            json={
+                "user_id": user["user_id"],
+                "student_id": "S20006",
+                "local_verification": {
+                    "status": "verified",
+                    "confidence": 99,
+                    "engine": "android-aicore",
+                    "reason": "forged client-side verdict",
+                },
+                "image_base64": "c3R1ZGVudA==",
+                "image_mime_type": "image/jpeg",
+            },
+        )
+    )
+
+    assert response["user"]["is_student_verified"] is False
+    assert response["verification"]["status"] == "needs_retake"
+    assert "Backend AI student-card verification is not configured" in response["verification"]["message"]
+
+
+def test_student_verification_rejects_low_confidence_ai_verified(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    user = _register(client, "student.lowconf@stu.vtc.edu.hk", "Low Confidence AI", "S20005")
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setattr(main, "STUDENT_CARD_AI_MIN_CONFIDENCE", 85)
+
+    def fake_post(url: str, headers: dict[str, str], json: dict[str, object], timeout: float):
+        class FakeResponse:
+            def raise_for_status(self) -> None:
+                return None
+
+            def json(self) -> dict[str, object]:
+                return {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": '{"status":"verified","confidence":72,"reason":"Some card-like evidence is visible."}'
+                            }
+                        }
+                    ]
+                }
+
+        return FakeResponse()
+
+    monkeypatch.setattr(main.httpx, "post", fake_post)
+
+    response = _json(
+        client.post(
+            f"/api/users/{user['user_id']}/student-verification",
+            json={
+                "user_id": user["user_id"],
+                "student_id": "S20005",
+                "image_base64": "c3R1ZGVudA==",
+                "image_mime_type": "image/jpeg",
+            },
+        )
+    )
+
+    assert response["user"]["is_student_verified"] is False
+    assert response["verification"]["status"] == "needs_retake"
+    assert response["verification"]["confidence"] == 72
+    assert "not strong enough" in response["verification"]["message"]
+
+
 def test_dashscope_payload_uses_guarded_json_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
     captured: dict[str, object] = {}
     monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "test-key")
@@ -269,6 +391,10 @@ def test_student_card_prompt_forbids_personal_data_extraction() -> None:
     assert "never extract names" in system_prompt
     assert "Do not OCR" in task_prompt
     assert "student ID" in task_prompt
+    assert "institution name/logo" in task_prompt
+    assert "student portrait/photo" in task_prompt
+    assert "student number" in task_prompt
+    assert "cards missing any required category" in task_prompt
     assert "If uncertain, choose needs_retake" in task_prompt
 
 

@@ -12,8 +12,13 @@ Model Studio / DashScope Qwen-VL from the FastAPI backend.
    endpoint only when `DASHSCOPE_API_KEY` is configured.
 4. The backend stores only the verification verdict in the seat session or
    student profile flow. It does not store the uploaded source image.
-5. If no API key is configured, local coursework demos continue using the
-   existing deterministic fallback unless `DASHSCOPE_REQUIRE_AI=1`.
+5. Seat-photo demos can still use the deterministic fallback unless
+   `DASHSCOPE_REQUIRE_AI=1`.
+6. Student-card verification is fail-closed: it never uses the deterministic
+   text-hint fallback. In production it requires backend DashScope AI. Client
+   local verifier verdicts are accepted only when
+   `EASYSTUDY_ALLOW_LOCAL_STUDENT_CARD_VERIFICATION=1` is explicitly enabled
+   for controlled local demos.
 
 ## AI Verifier Contract
 
@@ -23,8 +28,14 @@ The backend sends a system prompt plus a task-specific prompt.
   photos and rejects screenshots, screen photos, selfies, unrelated objects,
   generated images, unsafe images, and unclear photos.
 - Student-card verification accepts only a clear real physical student card or
-  student ID. It explicitly forbids OCR, transcription, or returning names,
-  student numbers, school names, QR codes, barcodes, or any other personal data.
+  student ID. A verified card must visibly include the required evidence
+  categories: an institution name/logo area, a student portrait/photo area, a
+  student number/ID/card-number/barcode/QR-code field area, and physical card
+  boundaries or an official card layout. It explicitly forbids OCR,
+  transcription, or returning names, student numbers, school names, QR codes,
+  barcodes, or any other personal data.
+- Student-card AI `verified` responses below
+  `EASYSTUDY_STUDENT_CARD_AI_MIN_CONFIDENCE` are downgraded to `needs_retake`.
 - Ambiguous cases must return `needs_retake`; the app should never treat
   uncertain AI output as verified.
 - The model must return only JSON with `status`, `confidence`, and `reason`.
@@ -41,6 +52,9 @@ DASHSCOPE_BASE_URL=https://dashscope-intl.aliyuncs.com/compatible-mode/v1
 DASHSCOPE_VISION_MODEL=qwen3-vl-plus
 DASHSCOPE_REQUIRE_AI=1
 EASYSTUDY_AI_IMAGE_MAX_BYTES=4194304
+EASYSTUDY_STUDENT_CARD_AI_MIN_CONFIDENCE=85
+EASYSTUDY_STUDENT_CARD_LOCAL_MIN_CONFIDENCE=90
+EASYSTUDY_ALLOW_LOCAL_STUDENT_CARD_VERIFICATION=0
 ```
 
 For Alibaba Cloud regions with workspace-specific endpoints, replace
