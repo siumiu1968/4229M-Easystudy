@@ -520,9 +520,6 @@ const APP_COPY = {
     soundPlaying: '播放中',
     soundPaused: '已停止',
     soundError: '音訊暫時未能播放，請重試。',
-    aulamaChatTitle: 'Aulama CHAT 學習助手',
-    aulamaChatBody: '由 Aulama CHAT 提供，使用同一個 Aulama ID；學生身份會自動套用。',
-    aulamaChatBadge: 'Aulama ID',
     aulamaChatAction: '開啟 Aulama CHAT',
     adminTitle: '管理後台',
     adminSubtitle: '管理用戶、學生身份、投訴與申訴。',
@@ -903,9 +900,6 @@ const APP_COPY = {
     soundPlaying: 'Playing',
     soundPaused: 'Stopped',
     soundError: 'Audio is temporarily unavailable. Please try again.',
-    aulamaChatTitle: 'Aulama CHAT study assistant',
-    aulamaChatBody: 'Provided by Aulama CHAT with the same Aulama ID. Student status is applied automatically.',
-    aulamaChatBadge: 'Aulama ID',
     aulamaChatAction: 'Open Aulama CHAT',
     adminTitle: 'Admin dashboard',
     adminSubtitle: 'Manage users, student status, reports, and appeals.',
@@ -2422,7 +2416,6 @@ export default function App() {
       />
     ) : activeTab === 'focus' ? (
       <FocusToolsScreen
-        currentUser={currentUser}
         mode={focusMode}
         remainingSeconds={focusRemainingSeconds}
         running={focusRunning}
@@ -4202,7 +4195,6 @@ function ProfileScreen({
 }
 
 function FocusToolsScreen({
-  currentUser,
   mode,
   remainingSeconds,
   running,
@@ -4215,7 +4207,6 @@ function FocusToolsScreen({
   onReset,
   onSound,
 }: {
-  currentUser: AppUser | null;
   mode: FocusMode;
   remainingSeconds: number;
   running: boolean;
@@ -4245,7 +4236,6 @@ function FocusToolsScreen({
     { key: 'rain', title: copy.soundRainTitle, subtitle: copy.soundRainSubtitle, icon: CloudRain },
     { key: 'whiteNoise', title: copy.soundWhiteNoiseTitle, subtitle: copy.soundWhiteNoiseSubtitle, icon: Coffee },
   ];
-  const canUseAulamaChat = Boolean(currentUser);
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
@@ -4309,27 +4299,6 @@ function FocusToolsScreen({
         <InfoStrip text={`${copy.soundStatusPrefix}: ${focusSoundTitle(sound, copy)} · ${soundStatus}`} />
         {soundError ? <InfoStrip tone="warning" text={soundError} /> : null}
       </View>
-
-      {canUseAulamaChat ? (
-        <LinearGradient colors={['rgba(47, 128, 237, 0.18)', 'rgba(8, 145, 166, 0.12)', 'rgba(255, 122, 69, 0.12)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.aulamaChatCard}>
-          <View style={styles.aulamaChatTop}>
-            <View style={styles.aulamaChatIcon}>
-              <Sparkles color={colors.secondary} size={24} strokeWidth={2.7} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.cardTitle}>{copy.aulamaChatTitle}</Text>
-              <Text style={styles.cardText}>{copy.aulamaChatBody}</Text>
-            </View>
-          </View>
-          <View style={styles.chipRow}>
-            <View style={styles.aulamaChatBadge}>
-              <ShieldCheck color={colors.secondary} size={14} strokeWidth={2.6} />
-              <Text style={styles.aulamaChatBadgeText}>{copy.aulamaChatBadge}</Text>
-            </View>
-          </View>
-          <PrimaryAction icon={Sparkles} label={copy.aulamaChatAction} onPress={openAulamaChat} />
-        </LinearGradient>
-      ) : null}
     </ScrollView>
   );
 }
@@ -6933,46 +6902,6 @@ function createStyles(theme: StitchTheme) {
     gap: 12,
     padding: 14,
     ...cardShadow,
-  },
-  aulamaChatCard: {
-    borderColor: theme.dark ? 'rgba(125, 211, 252, 0.25)' : 'rgba(8, 122, 141, 0.22)',
-    borderRadius: 18,
-    borderWidth: 1,
-    gap: 14,
-    overflow: 'hidden',
-    padding: 16,
-    ...cardShadow,
-  },
-  aulamaChatTop: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-  },
-  aulamaChatIcon: {
-    alignItems: 'center',
-    backgroundColor: theme.dark ? 'rgba(8, 145, 166, 0.18)' : 'rgba(8, 145, 166, 0.12)',
-    borderColor: theme.dark ? 'rgba(125, 211, 252, 0.28)' : 'rgba(8, 122, 141, 0.18)',
-    borderRadius: 18,
-    borderWidth: 1,
-    height: 46,
-    justifyContent: 'center',
-    width: 46,
-  },
-  aulamaChatBadge: {
-    alignItems: 'center',
-    backgroundColor: theme.dark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.12)',
-    borderColor: theme.dark ? 'rgba(110, 231, 183, 0.28)' : 'rgba(16, 185, 129, 0.22)',
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  aulamaChatBadgeText: {
-    color: colors.secondary,
-    fontSize: 12,
-    fontWeight: '900',
   },
   adminHero: {
     alignItems: 'center',
