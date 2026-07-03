@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, type Ref, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -2349,6 +2349,8 @@ function AuthScreen({
   const heroOpacity = useRef(new Animated.Value(0)).current;
   const heroLift = useRef(new Animated.Value(16)).current;
   const formReveal = useRef(new Animated.Value(0)).current;
+  const passwordInputRef = useRef<TextInput>(null);
+  const confirmPasswordInputRef = useRef<TextInput>(null);
   const authBusy = Boolean(busy) || submitting;
   const showDemoSeed = isDemoSeedEnabled();
   const demoSeedBusy = busy === 'demoSeed';
@@ -2462,6 +2464,7 @@ function AuthScreen({
   }
 
   async function submitEmailPassword() {
+    if (authBusy) return;
     setLocalError(null);
     if (!email.trim() || !password) {
       setLocalError(copy.emailPasswordRequired);
@@ -2512,6 +2515,22 @@ function AuthScreen({
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function focusPasswordField() {
+    passwordInputRef.current?.focus();
+  }
+
+  function submitPasswordField() {
+    if (creatingAccount) {
+      confirmPasswordInputRef.current?.focus();
+      return;
+    }
+    void submitEmailPassword();
+  }
+
+  function submitConfirmPasswordField() {
+    void submitEmailPassword();
   }
 
   return (
@@ -2612,10 +2631,30 @@ function AuthScreen({
                 placeholder={copy.emailPlaceholder}
                 autoCapitalize="none"
                 keyboardType="email-address"
+                returnKeyType="next"
+                blurOnSubmit={false}
+                onSubmitEditing={focusPasswordField}
               />
-              <Input label={copy.password} value={password} onChangeText={setPassword} secureTextEntry />
+              <Input
+                inputRef={passwordInputRef}
+                label={copy.password}
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                returnKeyType={creatingAccount ? 'next' : 'go'}
+                blurOnSubmit={!creatingAccount}
+                onSubmitEditing={submitPasswordField}
+              />
               {creatingAccount ? (
-                <Input label={copy.confirmPassword} value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
+                <Input
+                  inputRef={confirmPasswordInputRef}
+                  label={copy.confirmPassword}
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  secureTextEntry
+                  returnKeyType="go"
+                  onSubmitEditing={submitConfirmPasswordField}
+                />
               ) : null}
               {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
               <PrimaryAction
@@ -4996,6 +5035,7 @@ function IconAction({ icon: Icon, label, onPress }: { icon: typeof RefreshCw; la
 }
 
 function Input(props: {
+  inputRef?: Ref<TextInput>;
   label: string;
   value: string;
   onChangeText: (value: string) => void;
@@ -5004,13 +5044,18 @@ function Input(props: {
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   keyboardType?: 'default' | 'email-address' | 'number-pad';
   multiline?: boolean;
+  returnKeyType?: 'done' | 'go' | 'next' | 'search' | 'send';
+  blurOnSubmit?: boolean;
+  onSubmitEditing?: () => void;
 }) {
   const { colors, styles } = useDesign();
+  const { inputRef, ...textInputProps } = props;
   return (
     <View style={styles.inputWrap}>
       <Text style={styles.inputLabel}>{props.label}</Text>
       <TextInput
-        {...props}
+        ref={inputRef}
+        {...textInputProps}
         placeholderTextColor={colors.muted}
         style={[styles.input, props.multiline && styles.multilineInput]}
       />
