@@ -1164,10 +1164,6 @@ function canAccessAdmin(user: AppUser | null) {
   return Boolean(user && ADMIN_EMAILS.has(user.email.toLowerCase()));
 }
 
-function nextLanguage(language: AppLanguage): AppLanguage {
-  return language === 'zh-Hant' ? 'en' : 'zh-Hant';
-}
-
 function queueStatusLabel(status?: ReleaseOffer['my_queue_status'] | null, copy: AppCopy = APP_COPY['zh-Hant']) {
   switch (status) {
     case 'waiting':
@@ -3009,13 +3005,16 @@ function Header({
                 <HeaderMenuRow icon={UserRound} label={copy.openProfile} detail={user?.display_name ?? user?.email ?? ''} onPress={() => closeAndRun(onOpenProfile)} />
               </>
             )}
-            <HeaderMenuRow
-              icon={Languages}
-              label={copy.languageToggle}
-              detail={copy.languageToggleDetail}
-              badge={language === 'zh-Hant' ? '繁' : 'EN'}
-              onPress={() => closeAndRun(() => onLanguage(nextLanguage(language)))}
-            />
+            <View style={styles.headerLanguageBlock}>
+              <View style={styles.headerThemeTitleRow}>
+                <Languages color={colors.muted} size={16} strokeWidth={2.4} />
+                <Text style={styles.headerMenuLabel}>{copy.languageToggle}</Text>
+              </View>
+              <View style={styles.headerLanguageChoices}>
+                <HeaderLanguageChoice label="繁中" active={language === 'zh-Hant'} onPress={() => closeAndRun(() => onLanguage('zh-Hant'))} />
+                <HeaderLanguageChoice label="English" active={language === 'en'} onPress={() => closeAndRun(() => onLanguage('en'))} />
+              </View>
+            </View>
             <View style={styles.headerThemeBlock}>
               <View style={styles.headerThemeTitleRow}>
                 <Palette color={colors.muted} size={16} strokeWidth={2.4} />
@@ -3079,13 +3078,30 @@ function HeaderMenuRow({
       </View>
       <View style={styles.flex}>
         <Text style={[styles.headerMenuLabel, destructive && styles.headerMenuLabelDanger]}>{label}</Text>
-        {detail ? <Text style={styles.headerMenuDetail} numberOfLines={1}>{detail}</Text> : null}
+        {detail ? <Text style={[styles.headerMenuDetail, destructive && styles.headerMenuDetailDanger]} numberOfLines={1}>{detail}</Text> : null}
       </View>
       {badge ? (
         <View style={styles.headerMenuBadge}>
           <Text style={styles.headerMenuBadgeText}>{badge}</Text>
         </View>
       ) : null}
+    </Pressable>
+  );
+}
+
+function HeaderLanguageChoice({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const { styles } = useDesign();
+  return (
+    <Pressable style={[styles.headerLanguageChoice, active && styles.headerLanguageChoiceActive]} onPress={onPress}>
+      <Text style={[styles.headerLanguageChoiceText, active && styles.headerLanguageChoiceTextActive]}>{label}</Text>
     </Pressable>
   );
 }
@@ -6059,7 +6075,9 @@ function createStyles(theme: StitchTheme) {
 	    paddingVertical: 7,
 	  },
 	  headerMenuRowDanger: {
-	    backgroundColor: colors.errorContainer,
+	    backgroundColor: colors.surfaceLow,
+	    borderColor: theme.dark ? 'rgba(248, 113, 113, 0.16)' : 'rgba(224, 68, 53, 0.14)',
+	    borderWidth: 1,
 	  },
 	  headerMenuIcon: {
 	    alignItems: 'center',
@@ -6086,6 +6104,9 @@ function createStyles(theme: StitchTheme) {
 	    fontWeight: '700',
 	    marginTop: 1,
 	  },
+	  headerMenuDetailDanger: {
+	    color: theme.dark ? '#FCA5A5' : '#B42318',
+	  },
 	  headerMenuBadge: {
 	    backgroundColor: colors.error,
 	    borderRadius: 999,
@@ -6107,10 +6128,45 @@ function createStyles(theme: StitchTheme) {
 	    gap: 9,
 	    padding: 9,
 	  },
+	  headerLanguageBlock: {
+	    backgroundColor: colors.surfaceLow,
+	    borderColor: colors.outlineSoft,
+	    borderRadius: 12,
+	    borderWidth: 1,
+	    gap: 9,
+	    padding: 9,
+	  },
 	  headerThemeTitleRow: {
 	    alignItems: 'center',
 	    flexDirection: 'row',
 	    gap: 7,
+	  },
+	  headerLanguageChoices: {
+	    flexDirection: 'row',
+	    gap: 8,
+	  },
+	  headerLanguageChoice: {
+	    alignItems: 'center',
+	    backgroundColor: colors.surface,
+	    borderColor: colors.outlineSoft,
+	    borderRadius: 999,
+	    borderWidth: 1,
+	    flex: 1,
+	    justifyContent: 'center',
+	    minHeight: 34,
+	    paddingHorizontal: 10,
+	  },
+	  headerLanguageChoiceActive: {
+	    backgroundColor: activeAccentBg,
+	    borderColor: activeAccentBorder,
+	  },
+	  headerLanguageChoiceText: {
+	    color: colors.muted,
+	    fontSize: 11,
+	    fontWeight: '900',
+	  },
+	  headerLanguageChoiceTextActive: {
+	    color: activeAccentText,
 	  },
 	  headerThemeChoices: {
 	    flexDirection: 'row',
