@@ -5416,10 +5416,101 @@ function EmptyState({ text }: { text: string }) {
 
 function Banner({ tone, text, onDismiss }: { tone: 'success' | 'error'; text: string; onDismiss: () => void }) {
   const { styles } = useDesign();
+  const opacity = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(-24)).current;
+  const scale = useRef(new Animated.Value(0.98)).current;
+  const dismissRef = useRef(onDismiss);
+  const closeRef = useRef<() => void>(() => undefined);
+
+  useEffect(() => {
+    dismissRef.current = onDismiss;
+  }, [onDismiss]);
+
+  useEffect(() => {
+    let dismissed = false;
+    const close = () => {
+      if (dismissed) return;
+      dismissed = true;
+      Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 0,
+          duration: 180,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(translateY, {
+          toValue: -18,
+          duration: 180,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(scale, {
+          toValue: 0.96,
+          duration: 180,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]).start(({ finished }) => {
+        if (finished) dismissRef.current();
+      });
+    };
+    closeRef.current = close;
+
+    opacity.setValue(0);
+    translateY.setValue(-24);
+    scale.setValue(0.98);
+    Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: 240,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.spring(translateY, {
+        toValue: 0,
+        damping: 16,
+        mass: 0.8,
+        stiffness: 180,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scale, {
+        toValue: 1,
+        damping: 14,
+        mass: 0.8,
+        stiffness: 170,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    const timer = setTimeout(close, tone === 'error' ? 4400 : 3000);
+    return () => {
+      dismissed = true;
+      clearTimeout(timer);
+      opacity.stopAnimation();
+      translateY.stopAnimation();
+      scale.stopAnimation();
+      closeRef.current = () => undefined;
+    };
+  }, [opacity, scale, text, tone, translateY]);
+
   return (
-    <Pressable style={[styles.banner, tone === 'error' ? styles.bannerError : styles.bannerSuccess]} onPress={onDismiss}>
-      <Text style={[styles.bannerText, tone === 'error' ? styles.bannerErrorText : styles.bannerSuccessText]}>{text}</Text>
-    </Pressable>
+    <Animated.View
+      style={[
+        styles.bannerMotion,
+        {
+          opacity,
+          transform: [{ translateY }, { scale }],
+        },
+      ]}
+    >
+      <Pressable
+        accessibilityRole="button"
+        style={[styles.banner, tone === 'error' ? styles.bannerError : styles.bannerSuccess]}
+        onPress={() => closeRef.current()}
+      >
+        <Text style={[styles.bannerText, tone === 'error' ? styles.bannerErrorText : styles.bannerSuccessText]}>{text}</Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -8097,6 +8188,10 @@ function createStyles(theme: StitchTheme) {
     marginHorizontal: 18,
     marginBottom: 8,
     padding: 10,
+  },
+  bannerMotion: {
+    overflow: 'visible',
+    zIndex: 30,
   },
   bannerSuccess: {
     backgroundColor: colors.successContainer,
