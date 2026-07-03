@@ -120,6 +120,18 @@ export type RoomSummary = {
   availability_level: AvailabilityLevel;
 };
 
+export type StudyRoomOpeningStatus = {
+  is_open: boolean;
+  status: 'open' | 'closed' | 'between_sessions';
+  period: 'normal' | 'exam_priority' | 'exam_fcfs';
+  timezone: 'Asia/Hong_Kong';
+  current_time: string;
+  today_intervals: Array<{ start: string; end: string }>;
+  closes_at?: string | null;
+  next_open_at?: string | null;
+  message: string;
+};
+
 export type Room = {
   room_id: string;
   name: string;
@@ -134,6 +146,7 @@ export type Room = {
   map_longitude?: number | null;
   phone: string;
   opening_hours: string;
+  opening_status?: StudyRoomOpeningStatus;
   capacity: number;
   is_favorite: boolean;
   summary: RoomSummary;
@@ -201,6 +214,7 @@ export type ReleaseOffer = {
   room_name_zh: string;
   district: string;
   district_zh: string;
+  room_open_status?: StudyRoomOpeningStatus;
   queue: QueueEntry[];
   queue_count: number;
   my_queue_status?: QueueEntry['status'] | null;

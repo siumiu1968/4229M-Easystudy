@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,7 @@ from backend import main
 @pytest.fixture()
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setattr(main, "DATA_FILE", tmp_path / "easystudy_state.json")
+    monkeypatch.setattr(main, "now", lambda: datetime(2026, 7, 4, 2, 0, tzinfo=timezone.utc))
     main.store.backend = "local_json"
     main.store._doc = None
     monkeypatch.setattr(main, "ALLOW_LOCAL_STUDENT_CARD_VERIFICATION", True)
@@ -301,6 +303,30 @@ def test_backend_ai_image_payload_verifies_seat(client: TestClient, monkeypatch:
     assert response["session"]["verification_status"] == "verified"
     assert response["session"]["verification"]["confidence"] == 91
     assert response["session"]["verification"]["message"].startswith("AI verification via")
+
+
+def test_closed_study_room_blocks_seat_registration(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(main, "now", lambda: datetime(2026, 7, 3, 18, 0, tzinfo=timezone.utc))
+    user = _verify_student(
+        client,
+        _register(client, "closed.hours@stu.vtc.edu.hk", "Closed Hours", "S10009")["user_id"],
+        "S10009",
+    )
+
+    response = client.post(
+        "/api/seat-sessions",
+        json={
+            "user_id": user["user_id"],
+            "room_id": "kowloon-public-library-study-room",
+            "seat_number": 9,
+        },
+    )
+
+    assert response.status_code == 409
+    assert "登記座位暫停" in response.json()["detail"]
+    room = _json(client.get("/api/rooms/kowloon-public-library-study-room", params={"user_id": user["user_id"]}))
+    assert room["opening_status"]["is_open"] is False
+    assert room["opening_status"]["next_open_at"].startswith("2026-07-04T09:00:00+08:00")
 
 
 def test_backend_ai_image_payload_verifies_student_card(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

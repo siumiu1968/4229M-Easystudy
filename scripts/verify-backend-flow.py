@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import tempfile
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -30,6 +31,7 @@ def reset_store(data_file: Path) -> None:
     main.DATA_FILE = data_file
     main.store.backend = "local_json"
     main.store._doc = None
+    main.now = lambda: datetime(2026, 7, 4, 2, 0, tzinfo=timezone.utc)
     main.ALLOW_LOCAL_STUDENT_CARD_VERIFICATION = True
     main.official_hk_school_records = lambda: [
         ("Hong Kong Institute of Information Technology", "verify script official school list"),

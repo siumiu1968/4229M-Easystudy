@@ -95,6 +95,7 @@ import {
   ReleaseOffer,
   Room,
   SeatChoice,
+  StudyRoomOpeningStatus,
   UserProfile,
 } from './src/types/easystudy';
 import { getTheme, lightTheme, StitchTheme } from './src/theme/stitchTheme';
@@ -407,6 +408,14 @@ const APP_COPY = {
     guestReadOnlyBanner: '訪客模式只可查看佔用率',
     openMap: '查看地圖',
     notSet: '未設定',
+    roomOpenNow: '開放中',
+    roomClosedNow: '未開放',
+    roomBetweenSessions: '時段暫停',
+    roomOpenUntil: '開放至',
+    roomNextOpen: '下次開放',
+    roomClosedActionTitle: '自修室目前未開放',
+    roomClosedActionBody: '請於開放時間內再登記、釋出、輪候或交接座位。',
+    roomOpeningUnknown: '請留意香港公共圖書館最新公布。',
     switchRoom: '切換自修室',
     registerSeat: '登記座位',
     findSeat: '尋找座位',
@@ -802,6 +811,14 @@ const APP_COPY = {
     guestReadOnlyBanner: 'Guest mode only shows occupancy',
     openMap: 'Map',
     notSet: 'Not set',
+    roomOpenNow: 'Open',
+    roomClosedNow: 'Closed',
+    roomBetweenSessions: 'Session break',
+    roomOpenUntil: 'Open until',
+    roomNextOpen: 'Next opening',
+    roomClosedActionTitle: 'Study room is currently closed',
+    roomClosedActionBody: 'Please register, release, queue, or confirm handover during opening hours.',
+    roomOpeningUnknown: 'Please check the latest Hong Kong Public Libraries announcement.',
     switchRoom: 'Switch study room',
     registerSeat: 'Register seat',
     findSeat: 'Find seat',
@@ -1183,6 +1200,28 @@ function formatTime(value?: string | null, language: AppLanguage = 'zh-Hant') {
   const hour = String(date.getHours()).padStart(2, '0');
   const minute = String(date.getMinutes()).padStart(2, '0');
   return `${month}月${day}日 ${hour}:${minute}`;
+}
+
+function openingStatusLabel(status: StudyRoomOpeningStatus | undefined, copy: AppCopy) {
+  if (!status) return copy.roomOpeningUnknown;
+  if (status.is_open) return copy.roomOpenNow;
+  if (status.status === 'between_sessions') return copy.roomBetweenSessions;
+  return copy.roomClosedNow;
+}
+
+function openingStatusDetail(status: StudyRoomOpeningStatus | undefined, language: AppLanguage, copy: AppCopy) {
+  if (!status) return copy.roomOpeningUnknown;
+  if (status.is_open && status.closes_at) return `${copy.roomOpenUntil} ${formatTime(status.closes_at, language)}`;
+  if (status.next_open_at) return `${copy.roomNextOpen} ${formatTime(status.next_open_at, language)}`;
+  return status.message || copy.roomOpeningUnknown;
+}
+
+function roomIsOpen(room?: Room | null) {
+  return room?.opening_status?.is_open !== false;
+}
+
+function releaseRoomIsOpen(release: ReleaseOffer) {
+  return release.room_open_status?.is_open !== false;
 }
 
 function formatTimer(seconds: number) {
@@ -2064,6 +2103,7 @@ export default function App() {
     await run('registerSeat', async () => {
       const user = requireUser();
       if (!selectedRoom || !selectedSeat) throw new Error('請先選擇自修室和座位。');
+      if (!roomIsOpen(selectedRoom)) throw new Error(openingStatusDetail(selectedRoom.opening_status, language, copy));
       if (!user.is_student_verified && !seatPhotoUri) {
         throw new Error('普通用戶請先上傳座位相片作驗證。');
       }
@@ -2118,6 +2158,7 @@ export default function App() {
     await run(`report-${level}`, async () => {
       const user = requireUser();
       if (!selectedRoom) throw new Error('請先選擇自修室。');
+      if (!roomIsOpen(selectedRoom)) throw new Error(openingStatusDetail(selectedRoom.opening_status, language, copy));
       await api.reportAvailability(selectedRoom.room_id, user.user_id, level);
       setMessage('現場佔用率已回報。');
       await refreshUserData(user);
@@ -2127,6 +2168,7 @@ export default function App() {
   async function queueRelease(release: ReleaseOffer) {
     await run(`queue-${release.release_id}`, async () => {
       const user = requireUser();
+      if (!releaseRoomIsOpen(release)) throw new Error(openingStatusDetail(release.room_open_status, language, copy));
       await api.joinReleaseQueue(release.release_id, user.user_id);
       setMessage('已加入輪候；如果你是第一位，會收到接受預訂提示。');
       await refreshUserData(user);
@@ -2136,6 +2178,7 @@ export default function App() {
   async function acceptRelease(release: ReleaseOffer) {
     await run(`accept-${release.release_id}`, async () => {
       const user = requireUser();
+      if (!releaseRoomIsOpen(release)) throw new Error(openingStatusDetail(release.room_open_status, language, copy));
       await api.acceptReleaseClaim(release.release_id, user.user_id);
       setMessage('已接受預訂，請按時到場交接。');
       await refreshUserData(user);
@@ -2154,6 +2197,7 @@ export default function App() {
   async function confirmHandover(release: ReleaseOffer) {
     await run(`confirm-${release.release_id}`, async () => {
       const user = requireUser();
+      if (!releaseRoomIsOpen(release)) throw new Error(openingStatusDetail(release.room_open_status, language, copy));
       await api.confirmHandover(release.release_id, user.user_id);
       setMessage('交接確認已提交；雙方都確認後會完成紀錄。');
       await refreshUserData(user);
@@ -3871,6 +3915,7 @@ function RoomScreen({
   const { copy, language } = useI18n();
   const scrollRef = useRef<ScrollView>(null);
   const releaseSectionY = useRef(0);
+  const currentRoomOpen = roomIsOpen(room);
   const scrollToReleases = () => {
     scrollRef.current?.scrollTo({ y: Math.max(0, releaseSectionY.current - 14), animated: true });
   };
@@ -3900,6 +3945,7 @@ function RoomScreen({
       </View>
 
       <RoomModeGuide mode={mode} />
+      {!currentRoomOpen ? <OpeningHoursNotice status={room.opening_status} /> : null}
 
       {mode === 'find' ? (
         <Pressable
@@ -3942,7 +3988,7 @@ function RoomScreen({
           <PrimaryAction
             icon={CheckCircle2}
             label={busy === 'registerSeat' ? copy.registerBusy : selectedSeat ? `${copy.registerSeat} ${selectedSeat}` : copy.selectSeatFirst}
-            disabled={!selectedSeat || busy === 'registerSeat' || (!currentUser?.is_student_verified && !seatPhotoUri)}
+            disabled={!currentRoomOpen || !selectedSeat || busy === 'registerSeat' || (!currentUser?.is_student_verified && !seatPhotoUri)}
             onPress={onRegisterSeat}
           />
         </View>
@@ -3974,7 +4020,12 @@ function RoomScreen({
             <Text style={styles.cardText}>{copy.fieldOccupancyDescription}</Text>
             <View style={styles.levelRow}>
               {(['low', 'medium', 'high'] as Level[]).map((level) => (
-                <Pressable key={level} style={[styles.levelButton, { backgroundColor: levelCopy[level].bg }]} onPress={() => onReportOccupancy(level)}>
+                <Pressable
+                  key={level}
+                  disabled={!currentRoomOpen}
+                  style={[styles.levelButton, { backgroundColor: levelCopy[level].bg }, !currentRoomOpen && styles.disabledButton]}
+                  onPress={() => onReportOccupancy(level)}
+                >
                   <Text style={[styles.levelText, { color: levelCopy[level].color }]}>{levelCopy[level].zh}</Text>
                 </Pressable>
               ))}
@@ -4319,10 +4370,13 @@ function ProfileScreen({
                       : `已設定 ${formatTime(activeRelease.expected_release_at, language)} 釋出，輪候人數 ${activeRelease.queue_count}。`
                   }
                 />
+                {!releaseRoomIsOpen(activeRelease) ? (
+                  <InfoStrip tone="warning" text={openingStatusDetail(activeRelease.room_open_status, language, copy)} />
+                ) : null}
                 <PrimaryAction
                   icon={CheckCircle2}
                   label={copy.handoverConfirmLeave}
-                  disabled={busy === `confirm-${activeRelease.release_id}`}
+                  disabled={busy === `confirm-${activeRelease.release_id}` || !releaseRoomIsOpen(activeRelease)}
                   onPress={() => onConfirm(activeRelease)}
                 />
               </>
@@ -5153,9 +5207,12 @@ function RoomCard({
         style={styles.roomCoverOverlay}
       >
         <View style={styles.roomCoverTopRow}>
-          <View style={styles.roomCoverStudyBadge}>
-            <Library color="#B8F7E4" size={15} strokeWidth={2.7} />
-            <Text style={styles.roomCoverStudyBadgeText}>{copy.rooms}</Text>
+          <View style={styles.roomCoverTopBadgeGroup}>
+            <View style={styles.roomCoverStudyBadge}>
+              <Library color="#B8F7E4" size={15} strokeWidth={2.7} />
+              <Text style={styles.roomCoverStudyBadgeText}>{copy.rooms}</Text>
+            </View>
+            <OpeningStatusChip status={room.opening_status} compact />
           </View>
           {guestMode ? null : (
             <Pressable accessibilityLabel={room.is_favorite ? copy.favoriteRemovedMessage : copy.favoriteAddedMessage} style={styles.roomCoverFavoriteButton} onPress={(event) => {
@@ -5339,8 +5396,48 @@ function RoomIntro({ room }: { room: Room }) {
         <Text style={styles.metaText}>{room.address}</Text>
       </Pressable>
       <View style={styles.chipRow}>
+        <OpeningStatusChip status={room.opening_status} />
         <OccupancyChip label={copy.appOccupancy} level={room.summary.app_occupancy_level} />
         <OccupancyChip label={copy.reportedOccupancy} level={room.summary.reported_occupancy_level} />
+      </View>
+    </View>
+  );
+}
+
+function OpeningStatusChip({ status, compact = false }: { status?: StudyRoomOpeningStatus; compact?: boolean }) {
+  const { colors, styles } = useDesign();
+  const { copy } = useI18n();
+  const isOpen = status?.is_open;
+  const isBreak = status?.status === 'between_sessions';
+  const color = isOpen ? colors.success : isBreak ? colors.warning : colors.error;
+  const backgroundColor = isOpen
+    ? colors.successContainer
+    : isBreak
+      ? colors.warningContainer
+      : colors.errorContainer;
+  const foreground = compact ? '#FFFFFF' : color;
+  return (
+    <View style={[styles.openingStatusChip, !compact && { backgroundColor }, compact && styles.openingStatusChipCompact]}>
+      <Clock3 color={foreground} size={compact ? 13 : 15} strokeWidth={2.5} />
+      <Text style={[styles.openingStatusText, compact && styles.openingStatusTextCompact, { color: foreground }]}>
+        {openingStatusLabel(status, copy)}
+      </Text>
+    </View>
+  );
+}
+
+function OpeningHoursNotice({ status }: { status?: StudyRoomOpeningStatus }) {
+  const { colors, styles } = useDesign();
+  const { copy, language } = useI18n();
+  return (
+    <View style={styles.openingNotice}>
+      <View style={styles.openingNoticeIcon}>
+        <TriangleAlert color={colors.warning} size={18} strokeWidth={2.6} />
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.openingNoticeTitle}>{copy.roomClosedActionTitle}</Text>
+        <Text style={styles.openingNoticeBody}>{openingStatusDetail(status, language, copy)}</Text>
+        <Text style={styles.openingNoticeBody}>{copy.roomClosedActionBody}</Text>
       </View>
     </View>
   );
@@ -5367,6 +5464,7 @@ function ReleaseCard({
   const { copy, language } = useI18n();
   const isMine = Boolean(release.is_mine || (currentUser?.user_id && currentUser.user_id === release.occupant_user_id));
   const isAcceptedByMe = Boolean(release.is_accepted_by_me || (currentUser?.user_id && currentUser.user_id === release.accepted_user_id));
+  const releaseOpen = releaseRoomIsOpen(release);
   const seatLabel = release.seat_number ? `${copy.seat} ${release.seat_number}` : copy.seatHiddenBeforeAccepting;
   const statusColor = release.status === 'open' ? colors.success : release.status === 'claimed' ? colors.warning : colors.primary;
   const statusBg =
@@ -5404,18 +5502,19 @@ function ReleaseCard({
             : language === 'en' ? 'Join the queue; the first user receives the accept prompt first.' : '可加入輪候；第一位會先收到接受提示。'}
       </Text>
       <InfoStrip text={`${copy.releaseStatusPrefix}: ${releaseStatusLabel(release.status, copy)}`} />
+      {!releaseOpen ? <InfoStrip tone="warning" text={openingStatusDetail(release.room_open_status, language, copy)} /> : null}
       <View style={styles.actionRow}>
         {!release.my_queue_status && !isMine ? (
-          <SmallAction label={busy === `queue-${release.release_id}` ? copy.processing : copy.queueAction} onPress={onQueue} />
+          <SmallAction label={busy === `queue-${release.release_id}` ? copy.processing : copy.queueAction} disabled={!releaseOpen} onPress={onQueue} />
         ) : null}
         {release.can_accept ? (
-          <SmallAction label={busy === `accept-${release.release_id}` ? copy.processing : copy.acceptAction} onPress={onAccept} />
+          <SmallAction label={busy === `accept-${release.release_id}` ? copy.processing : copy.acceptAction} disabled={!releaseOpen} onPress={onAccept} />
         ) : null}
         {release.my_queue_status && release.my_queue_status !== 'completed' ? (
           <SmallAction label={copy.cancelAction} tone="ghost" onPress={onCancel} />
         ) : null}
         {(release.can_confirm_handover || isAcceptedByMe || isMine) && release.status === 'claimed' ? (
-          <SmallAction label={copy.confirmHandoverAction} onPress={onConfirm} />
+          <SmallAction label={copy.confirmHandoverAction} disabled={!releaseOpen} onPress={onConfirm} />
         ) : null}
       </View>
       </LinearGradient>
@@ -7358,6 +7457,14 @@ function createStyles(theme: StitchTheme) {
     top: 16,
     zIndex: 2,
   },
+  roomCoverTopBadgeGroup: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexShrink: 1,
+    flexWrap: 'wrap',
+    gap: 7,
+    paddingRight: 10,
+  },
   roomCoverStudyBadge: {
     alignItems: 'center',
     backgroundColor: 'rgba(8, 17, 31, 0.60)',
@@ -8281,6 +8388,60 @@ function createStyles(theme: StitchTheme) {
   },
   warningText: {
     color: colors.warning,
+  },
+  openingStatusChip: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  openingStatusChipCompact: {
+    backgroundColor: 'rgba(8, 17, 31, 0.62)',
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+  },
+  openingStatusText: {
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  openingStatusTextCompact: {
+    color: '#FFFFFF',
+    fontSize: 11,
+  },
+  openingNotice: {
+    alignItems: 'flex-start',
+    backgroundColor: colors.warningContainer,
+    borderColor: theme.dark ? 'rgba(255, 196, 87, 0.24)' : 'rgba(173, 111, 0, 0.20)',
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    padding: 12,
+  },
+  openingNoticeIcon: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(255, 196, 87, 0.13)' : 'rgba(255, 255, 255, 0.64)',
+    borderRadius: 999,
+    height: 34,
+    justifyContent: 'center',
+    width: 34,
+  },
+  openingNoticeTitle: {
+    color: colors.warning,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  openingNoticeBody: {
+    color: colors.warning,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 17,
+    marginTop: 2,
   },
   levelRow: {
     flexDirection: 'row',

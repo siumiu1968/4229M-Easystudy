@@ -15,7 +15,7 @@ import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
 from uuid import uuid4
@@ -155,6 +155,8 @@ AdminReviewStatus = Literal["pending", "approved", "rejected"]
 AdminCaseStatus = Literal["open", "reviewing", "resolved", "rejected", "closed"]
 ReportAiVerdict = Literal["reasonable", "unreasonable", "manual_review"]
 ReportEvidenceStatus = Literal["missing", "accepted", "manual_review", "rejected"]
+OpeningStatus = Literal["open", "closed", "between_sessions"]
+OpeningPeriod = Literal["normal", "exam_priority", "exam_fcfs"]
 
 
 def now() -> datetime:
@@ -257,6 +259,90 @@ ROOM_CATALOG: list[RoomCatalogItem] = [
     room("Tung Chung Public Library", "東涌公共圖書館", "Islands", "離島區", "New Territories", "39 Man Tung Road, Tung Chung", "2109 3011"),
 ]
 ROOM_BY_ID = {item.room_id: item for item in ROOM_CATALOG}
+
+# Official source: HKPL "Opening Hours for Public Libraries and Students' Study Room".
+# Normal period groups differ by weekly late-opening day; examination period is
+# common to all HKPL students' study rooms.
+MONDAY_LATE_STUDY_ROOM_IDS = {
+    "kowloon-public-library-study-room",
+    "tsuen-wan-public-library-study-room",
+    "tuen-mun-public-library-study-room",
+    "aberdeen-public-library-study-room",
+    "chai-wan-public-library-study-room",
+    "lam-tin-public-library-study-room",
+    "lockhart-road-public-library-study-room",
+    "ma-on-shan-public-library-study-room",
+    "ngau-chi-wan-public-library-study-room",
+    "north-kwai-chung-public-library-study-room",
+    "po-on-road-public-library-study-room",
+    "sham-shui-po-public-library-study-room",
+    "shek-tong-tsui-public-library-study-room",
+    "sheung-shui-public-library-study-room",
+    "shui-wo-street-public-library-study-room",
+    "tseung-kwan-o-public-library-study-room",
+    "tung-chung-public-library-study-room",
+    "yau-ma-tei-public-library-study-room",
+    "yuen-long-public-library-study-room",
+}
+THURSDAY_LATE_STUDY_ROOM_IDS = {
+    "ping-shan-tin-shui-wai-public-library-study-room",
+    "sha-tin-public-library-study-room",
+    "cheung-chau-public-library-study-room",
+    "fa-yuen-street-public-library-study-room",
+    "fanling-public-library-study-room",
+    "lai-chi-kok-public-library-study-room",
+    "ngau-tau-kok-public-library-study-room",
+    "quarry-bay-public-library-study-room",
+    "sai-kung-public-library-study-room",
+    "san-po-kong-public-library-study-room",
+    "south-kwai-chung-public-library-study-room",
+    "tai-po-public-library-study-room",
+    "tiu-keng-leng-public-library-study-room",
+    "to-kwa-wan-public-library-study-room",
+    "tsing-yi-public-library-study-room",
+    "yuen-chau-kok-public-library-study-room",
+}
+SMALL_LIBRARY_STUDY_ROOM_IDS = {"pok-fu-lam-public-library-study-room"}
+STUDY_ROOM_SCHEDULE_IDS = MONDAY_LATE_STUDY_ROOM_IDS | THURSDAY_LATE_STUDY_ROOM_IDS | SMALL_LIBRARY_STUDY_ROOM_IDS
+if STUDY_ROOM_SCHEDULE_IDS != set(ROOM_BY_ID):
+    missing = sorted(set(ROOM_BY_ID) - STUDY_ROOM_SCHEDULE_IDS)
+    extra = sorted(STUDY_ROOM_SCHEDULE_IDS - set(ROOM_BY_ID))
+    raise RuntimeError(f"Study room schedule mapping mismatch. Missing={missing}; extra={extra}")
+
+# Source: GovHK "General holidays for 2026". Sundays are handled separately.
+HK_GENERAL_HOLIDAYS_2026 = {
+    date(2026, 1, 1),
+    date(2026, 2, 17),
+    date(2026, 2, 18),
+    date(2026, 2, 19),
+    date(2026, 4, 3),
+    date(2026, 4, 4),
+    date(2026, 4, 6),
+    date(2026, 4, 7),
+    date(2026, 5, 1),
+    date(2026, 5, 25),
+    date(2026, 6, 19),
+    date(2026, 7, 1),
+    date(2026, 9, 26),
+    date(2026, 10, 1),
+    date(2026, 10, 19),
+    date(2026, 12, 25),
+    date(2026, 12, 26),
+}
+STUDY_ROOM_FULL_DAY_CLOSED_DATES = {
+    date(2026, 1, 1),
+    date(2026, 2, 17),
+    date(2026, 2, 18),
+    date(2026, 2, 19),
+    date(2026, 12, 25),
+    date(2026, 12, 26),
+}
+STUDY_ROOM_1700_CLOSE_DATES = {
+    date(2026, 2, 16),
+    date(2026, 9, 25),
+    date(2026, 12, 24),
+    date(2026, 12, 31),
+}
 
 # Source: DATA.GOV.HK/CSDI "Libraries" dataset, LCSD provider.
 # The visible card address can stay short; map fields use official library points.
@@ -1976,6 +2062,160 @@ def require_user(user_id: str, allow_blocked: bool = False) -> User:
     return user
 
 
+def hk_local_datetime(local_date: date, hour: int, minute: int = 0) -> datetime:
+    return datetime.combine(local_date, time(hour, minute), tzinfo=HK_TZ)
+
+
+def is_2026_hk_public_holiday(local_date: date) -> bool:
+    return local_date in HK_GENERAL_HOLIDAYS_2026
+
+
+def is_sunday_or_public_holiday(local_date: date) -> bool:
+    return local_date.weekday() == 6 or is_2026_hk_public_holiday(local_date)
+
+
+def study_room_opening_period(local_date: date) -> OpeningPeriod:
+    if date(local_date.year, 3, 1) <= local_date <= date(local_date.year, 5, 7):
+        return "exam_priority"
+    if date(local_date.year, 5, 8) <= local_date <= date(local_date.year, 5, 31):
+        return "exam_fcfs"
+    return "normal"
+
+
+def apply_study_room_early_close(local_date: date, intervals: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
+    if local_date not in STUDY_ROOM_1700_CLOSE_DATES:
+        return intervals
+    close_at = hk_local_datetime(local_date, 17, 0)
+    return [(start, min(end, close_at)) for start, end in intervals if start < min(end, close_at)]
+
+
+def study_room_intervals_for_date(room_id: str, local_date: date) -> list[tuple[datetime, datetime]]:
+    if local_date in STUDY_ROOM_FULL_DAY_CLOSED_DATES:
+        return []
+
+    period = study_room_opening_period(local_date)
+    public_or_sunday = is_sunday_or_public_holiday(local_date)
+    weekday = local_date.weekday()
+
+    if period == "exam_priority":
+        evening_close = (21, 30) if public_or_sunday or weekday == 5 else (22, 0)
+        return apply_study_room_early_close(
+            local_date,
+            [
+                (hk_local_datetime(local_date, 8, 0), hk_local_datetime(local_date, 12, 30)),
+                (hk_local_datetime(local_date, 12, 45), hk_local_datetime(local_date, 17, 15)),
+                (hk_local_datetime(local_date, 17, 30), hk_local_datetime(local_date, *evening_close)),
+            ],
+        )
+
+    if period == "exam_fcfs":
+        close_time = (21, 30) if public_or_sunday or weekday == 5 else (22, 0)
+        return apply_study_room_early_close(
+            local_date,
+            [(hk_local_datetime(local_date, 8, 0), hk_local_datetime(local_date, *close_time))],
+        )
+
+    if room_id in SMALL_LIBRARY_STUDY_ROOM_IDS:
+        if weekday == 3:
+            return []
+        if public_or_sunday or weekday == 5:
+            intervals = [(hk_local_datetime(local_date, 10, 0), hk_local_datetime(local_date, 17, 0))]
+        else:
+            intervals = [(hk_local_datetime(local_date, 10, 0), hk_local_datetime(local_date, 22, 0))]
+        return apply_study_room_early_close(local_date, intervals)
+
+    if public_or_sunday:
+        intervals = [(hk_local_datetime(local_date, 9, 0), hk_local_datetime(local_date, 17, 0))]
+    elif weekday == 5:
+        intervals = [(hk_local_datetime(local_date, 9, 0), hk_local_datetime(local_date, 20, 0))]
+    elif room_id in MONDAY_LATE_STUDY_ROOM_IDS and weekday == 0:
+        intervals = [(hk_local_datetime(local_date, 12, 0), hk_local_datetime(local_date, 22, 0))]
+    elif room_id in THURSDAY_LATE_STUDY_ROOM_IDS and weekday == 3:
+        intervals = [(hk_local_datetime(local_date, 12, 0), hk_local_datetime(local_date, 22, 0))]
+    else:
+        intervals = [(hk_local_datetime(local_date, 9, 0), hk_local_datetime(local_date, 22, 0))]
+    return apply_study_room_early_close(local_date, intervals)
+
+
+def opening_interval_payload(interval: tuple[datetime, datetime]) -> dict[str, str]:
+    start, end = interval
+    return {"start": start.strftime("%H:%M"), "end": end.strftime("%H:%M")}
+
+
+def format_hk_opening_at(value: datetime | None) -> str:
+    if not value:
+        return ""
+    local = value.astimezone(HK_TZ)
+    return local.strftime("%m月%d日 %H:%M")
+
+
+def study_room_open_status(room_id: str, current: datetime | None = None) -> dict[str, Any]:
+    require_room(room_id)
+    current_hk = (current or now()).astimezone(HK_TZ)
+    today = current_hk.date()
+    intervals = study_room_intervals_for_date(room_id, today)
+    active_interval = next((item for item in intervals if item[0] <= current_hk < item[1]), None)
+    next_open: datetime | None = None
+    for offset in range(0, 370):
+        candidate_date = today + timedelta(days=offset)
+        for start, _end in study_room_intervals_for_date(room_id, candidate_date):
+            if start > current_hk:
+                next_open = start
+                break
+        if next_open:
+            break
+
+    if active_interval:
+        status: OpeningStatus = "open"
+        message = f"自修室現正開放至 {active_interval[1].strftime('%H:%M')}。"
+    elif next_open and next_open.date() == today and intervals and current_hk > intervals[0][0]:
+        status = "between_sessions"
+        message = f"自修室暫停操作，請於 {next_open.strftime('%H:%M')} 後再登記、釋出或交接座位。"
+    elif next_open:
+        status = "closed"
+        message = f"自修室現時未開放，請於 {format_hk_opening_at(next_open)} 後再登記、釋出或交接座位。"
+    else:
+        status = "closed"
+        message = "自修室現時未開放，請留意香港公共圖書館最新公布。"
+
+    return {
+        "is_open": bool(active_interval),
+        "status": status,
+        "period": study_room_opening_period(today),
+        "timezone": "Asia/Hong_Kong",
+        "current_time": current_hk.replace(microsecond=0).isoformat(),
+        "today_intervals": [opening_interval_payload(item) for item in intervals],
+        "closes_at": active_interval[1].replace(microsecond=0).isoformat() if active_interval else None,
+        "next_open_at": next_open.replace(microsecond=0).isoformat() if next_open else None,
+        "message": message,
+    }
+
+
+def study_room_opening_hours_label(opening_status: dict[str, Any]) -> str:
+    intervals = opening_status.get("today_intervals") or []
+    if not intervals:
+        return "今日休息"
+    return "今日 " + "、".join(f"{item['start']}-{item['end']}" for item in intervals)
+
+
+def require_room_open(room_id: str, action_label: str) -> dict[str, Any]:
+    status = study_room_open_status(room_id)
+    if not status["is_open"]:
+        raise HTTPException(status_code=409, detail=f"{action_label}暫停：{status['message']}")
+    return status
+
+
+def release_time_allows_handover(room_id: str, expected_release_at: datetime) -> bool:
+    expected_hk = expected_release_at.astimezone(HK_TZ)
+    latest_handover_hk = (expected_release_at + timedelta(minutes=2)).astimezone(HK_TZ)
+    if expected_hk.date() != latest_handover_hk.date():
+        return False
+    return any(
+        start <= expected_hk and latest_handover_hk <= end
+        for start, end in study_room_intervals_for_date(room_id, expected_hk.date())
+    )
+
+
 def user_is_admin(user: User) -> bool:
     return user.user_id in ADMIN_USER_IDS or user.email.lower() in ADMIN_EMAILS
 
@@ -2179,7 +2419,10 @@ def room_summary(room_item: RoomCatalogItem, user_id: str | None = None) -> dict
     latest = latest_report_for_room(room_item.room_id)
     user = users.get(user_id) if user_id else None
     map_details = ROOM_MAP_DETAILS.get(room_item.room_id, {})
+    opening_status = study_room_open_status(room_item.room_id)
     return room_item.model_dump() | {
+        "opening_hours": study_room_opening_hours_label(opening_status),
+        "opening_status": opening_status,
         "is_favorite": bool(user and room_item.room_id in user.favorite_room_ids),
         "study_room": "Students' Study Room",
         "location": room_item.address,
@@ -2800,10 +3043,15 @@ def advance_demo_robot_increment(current: datetime, rng: random.Random) -> list[
     if len(demo_users) < 20:
         return seed_demo_robot_history(current, rng)
 
+    open_room_items = [room for room in ROOM_CATALOG if study_room_open_status(room.room_id, current)["is_open"]]
+    open_room_ids = {room.room_id for room in open_room_items}
+    if not open_room_items:
+        return ["全部自修室已關閉，Demo robot 暫停新增即時座位操作"]
+
     events: list[str] = []
     report_count = max(2, min(16, round(3 + peak_factor * 5)))
     for index in range(report_count):
-        room_item = rng.choice(ROOM_CATALOG)
+        room_item = rng.choice(open_room_items)
         reporter = random_demo_user(rng, demo_users)
         score = round(20 + 48 * peak_factor * demo_room_weight(room_item.room_id) * rng.uniform(0.7, 1.18))
         availability_reports.append(
@@ -2821,23 +3069,27 @@ def advance_demo_robot_increment(current: datetime, rng: random.Random) -> list[
     candidate_sessions = [
         session
         for session in seat_sessions.values()
-        if is_demo_id(session.session_id) and session.status == "active" and not session.release_id
+        if is_demo_id(session.session_id) and session.status == "active" and not session.release_id and session.room_id in open_room_ids
     ]
     rng.shuffle(candidate_sessions)
     new_releases = min(len(candidate_sessions), max(1, round(peak_factor * 3)))
+    created_releases = 0
     for index, session in enumerate(candidate_sessions[:new_releases]):
         owner = users.get(session.user_id)
         if not owner:
             continue
         release_id = f"{DEMO_BOT_PREFIX}release_tick_{int(current.timestamp())}_{index}"
         seeker = random_demo_user(rng, demo_users, exclude={owner.user_id})
+        expected_release_at = current + timedelta(minutes=rng.randint(12, 70))
+        if not release_time_allows_handover(session.room_id, expected_release_at):
+            continue
         release = ReleaseOffer(
             release_id=release_id,
             session_id=session.session_id,
             room_id=session.room_id,
             seat_number=session.seat_number,
             occupant_user_id=owner.user_id,
-            expected_release_at=iso(current + timedelta(minutes=rng.randint(12, 70))),
+            expected_release_at=iso(expected_release_at),
             priority_until=iso(current - timedelta(minutes=1)),
             status="open",
             created_at=iso(current),
@@ -2855,13 +3107,17 @@ def advance_demo_robot_increment(current: datetime, rng: random.Random) -> list[
         session.release_id = release_id
         release_offers[release_id] = release
         owner.seats_shared += 1
-    if new_releases:
-        events.append(f"新增 {new_releases} 個即將釋出座位")
+        created_releases += 1
+    if created_releases:
+        events.append(f"新增 {created_releases} 個即將釋出座位")
 
     claimed = [
         release
         for release in release_offers.values()
-        if is_demo_id(release.release_id) and release.status == "claimed" and release.accepted_user_id
+        if is_demo_id(release.release_id)
+        and release.status == "claimed"
+        and release.accepted_user_id
+        and release.room_id in open_room_ids
     ]
     rng.shuffle(claimed)
     completed = 0
@@ -3085,6 +3341,7 @@ def queue_entries_for_payload(release: ReleaseOffer, user_id: str | None = None)
 
 def release_payload(release: ReleaseOffer, user_id: str | None = None) -> dict[str, Any]:
     room_item = require_room(release.room_id)
+    opening_status = study_room_open_status(release.room_id)
     entries = queue_entries_for_payload(release, user_id=user_id)
     my_entry = next(
         (
@@ -3108,13 +3365,14 @@ def release_payload(release: ReleaseOffer, user_id: str | None = None) -> dict[s
         "room_name_zh": room_item.name_zh,
         "district": room_item.district,
         "district_zh": room_item.district_zh,
+        "room_open_status": opening_status,
         "queue": entries,
         "queue_count": len(entries),
         "my_queue_status": my_entry.status if my_entry else None,
         "my_queue_position": next((entry["position"] for entry in entries if entry["is_current_user"]), None),
-        "can_accept": bool(my_entry and my_entry.status == "active_claim"),
+        "can_accept": bool(opening_status["is_open"] and my_entry and my_entry.status == "active_claim"),
         "can_confirm_handover": bool(
-            release.accepted_user_id == user_id or release.occupant_user_id == user_id
+            opening_status["is_open"] and (release.accepted_user_id == user_id or release.occupant_user_id == user_id)
         ),
     }
 
@@ -3412,6 +3670,7 @@ def get_seat_map(room_id: str, user_id: str) -> dict[str, Any]:
 @app.post("/api/seat-sessions")
 def create_seat_session(request: SeatSessionRequest) -> dict[str, Any]:
     require_room(request.room_id)
+    require_room_open(request.room_id, "登記座位")
     user = require_user(request.user_id)
     if active_session_for_user(user.user_id):
         raise HTTPException(status_code=409, detail="You already have an active seat session")
@@ -3453,10 +3712,13 @@ def release_seat(session_id: str, request: ReleaseSeatRequest) -> dict[str, Any]
     session = seat_sessions.get(session_id)
     if not session or session.user_id != user.user_id or session.status not in {"active", "releasing"}:
         raise HTTPException(status_code=404, detail="Active seat session not found")
+    require_room_open(session.room_id, "設定釋出座位")
     current = now()
     expected = parse_dt(request.expected_release_at) if request.expected_release_at else current + timedelta(minutes=request.minutes_from_now or 10)
     if expected < current + timedelta(minutes=10):
         raise HTTPException(status_code=409, detail="Release time must be at least 10 minutes from now")
+    if not release_time_allows_handover(session.room_id, expected):
+        raise HTTPException(status_code=409, detail="釋出時間需要在自修室開放時間內，並預留至少 2 分鐘完成交接。")
     if session.release_id and session.release_id in release_offers:
         release = release_offers[session.release_id]
         release.expected_release_at = iso(expected)
@@ -3515,6 +3777,7 @@ def join_release_queue(release_id: str, request: UserActionRequest) -> dict[str,
     release = release_offers.get(release_id)
     if not release or release.status not in {"open", "claimed"}:
         raise HTTPException(status_code=404, detail="Release offer is not open")
+    require_room_open(release.room_id, "輪候座位")
     if release.occupant_user_id == user.user_id:
         raise HTTPException(status_code=409, detail="You cannot queue for your own seat")
     if not user_can_see_release(user, release):
@@ -3585,6 +3848,7 @@ def accept_release_claim(release_id: str, request: UserActionRequest) -> dict[st
     release = release_offers.get(release_id)
     if not release:
         raise HTTPException(status_code=404, detail="Release offer not found")
+    require_room_open(release.room_id, "接受座位")
     if parse_dt(release.expected_release_at) + timedelta(minutes=2) < now():
         release.status = "expired"
         save_state()
@@ -3618,6 +3882,7 @@ def confirm_handover(release_id: str, request: UserActionRequest) -> dict[str, A
     release = release_offers.get(release_id)
     if not release or release.status != "claimed" or not release.accepted_user_id:
         raise HTTPException(status_code=404, detail="Claimed release not found")
+    require_room_open(release.room_id, "確認交接")
     handover = get_or_create_handover(release)
     stamp = iso(now())
     if user.user_id == release.occupant_user_id:
@@ -3666,6 +3931,7 @@ def confirm_handover(release_id: str, request: UserActionRequest) -> dict[str, A
 @app.post("/api/rooms/{room_id}/availability-reports")
 def report_availability(room_id: str, request: AvailabilityReportRequest) -> dict[str, Any]:
     require_room(room_id)
+    require_room_open(room_id, "回報現場佔用率")
     user = require_user(request.user_id)
     report_item = AvailabilityReport(
         report_id=f"availability_{uuid4().hex[:10]}",
