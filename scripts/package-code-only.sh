@@ -41,7 +41,6 @@ git archive --format=tar HEAD \
   .gitattributes \
   backend \
   mobile \
-  docs/agents \
   design/easystudy-brand-tokens.json \
   design/easystudy-figma-import-preview.png \
   scripts/verify-demo.sh \
@@ -59,7 +58,7 @@ git archive --format=tar HEAD \
   echo "Included:"
   echo "- backend FastAPI source and backend tests"
   echo "- mobile Expo / React Native source, assets, native verifier module, and TypeScript config"
-  echo "- agent and contributor notes for classmates using Codex or Hermes"
+  echo "- repository collaboration notes for classmates using Codex or Hermes"
   echo "- design tokens needed by verify-demo"
   echo "- verification and code-only packaging scripts"
   echo
@@ -83,9 +82,9 @@ ARCHIVE_LIST="$(mktemp "${TMPDIR:-/tmp}/easystudy-code-only-list.XXXXXX")"
 trap 'rm -rf "$WORK_DIR" "$ARCHIVE_LIST"' EXIT
 unzip -Z1 "$OUT_DIR/$PACKAGE_NAME.zip" > "$ARCHIVE_LIST"
 
-if rg -n '\.(docx|pptx|pdf)$|(^|/)deliverables/|(^|/)node_modules/|(^|/)\.venv|(^|/)\.expo/|google-services\.json|GoogleService-Info\.plist|\.env\.local$' "$ARCHIVE_LIST" >/dev/null; then
+if rg -n '\.(docx|pptx|pdf)$|(^|/)docs/|(^|/)deliverables/|(^|/)node_modules/|(^|/)\.venv|(^|/)\.expo/|google-services\.json|GoogleService-Info\.plist|\.env\.local$' "$ARCHIVE_LIST" >/dev/null; then
   echo "Code package contains forbidden deliverable, dependency, build, cache, or secret files:" >&2
-  rg -n '\.(docx|pptx|pdf)$|(^|/)deliverables/|(^|/)node_modules/|(^|/)\.venv|(^|/)\.expo/|google-services\.json|GoogleService-Info\.plist|\.env\.local$' "$ARCHIVE_LIST" >&2
+  rg -n '\.(docx|pptx|pdf)$|(^|/)docs/|(^|/)deliverables/|(^|/)node_modules/|(^|/)\.venv|(^|/)\.expo/|google-services\.json|GoogleService-Info\.plist|\.env\.local$' "$ARCHIVE_LIST" >&2
   exit 1
 fi
 
