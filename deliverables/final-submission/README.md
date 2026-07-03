@@ -1,7 +1,7 @@
 
 # EasyStudy Final Submission Packages
 
-Generated: 2026-06-29T08:04:36+00:00
+Generated: 2026-07-03T17:24:44+00:00
 
 This folder splits EasyStudy final evidence into three Moodle submission lanes:
 
@@ -11,10 +11,12 @@ This folder splits EasyStudy final evidence into three Moodle submission lanes:
 
 Current source code ZIP copied into course folders:
 
-- `EasyStudy_Group1_CodeOnly_20260625_162842_8c2793b.zip`
+- `EasyStudy_Group1_CodeOnly_20260704_012427_29d8cdb.zip`
 
 Claim boundaries:
 
 - Active demo database: FastAPI local JSON export plus schema-only SQL note.
-- Firebase Auth: configured/native boundary unless full Firebase token exchange is captured.
+- Aulama ID email/password: current user-facing sign-in path.
+- Native Google/Firebase Auth: configured/native boundary unless full token exchange is captured.
+- Backend DashScope/Qwen-VL: server-side AI path when a valid backend key is configured.
 - Android local AI: native module/fallback boundary unless supported AICore device proof is captured.

@@ -9,4 +9,4 @@ Included files:
 - `database_export.json`: current local demo data export, if available at generation time.
 - `easystudy_schema.sql`: schema-only SQL mapping of the ERD entities for teacher review if a `.sql` file is required.
 
-Firebase Auth is used as the authentication provider boundary. Firestore is a planned deployment path, but the final demo evidence keeps the active storage claim as local JSON unless Firebase runtime proof is captured.
+Aulama ID/Firebase token auth is used as the authentication provider boundary. Firestore is a planned deployment path, but the final demo evidence keeps the active storage claim as local JSON unless Firebase runtime proof is captured.
