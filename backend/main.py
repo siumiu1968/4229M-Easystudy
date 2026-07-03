@@ -2698,6 +2698,12 @@ def login_with_google(request: GoogleLoginRequest) -> AuthResponse:
     return auth_response_from_firebase_account(account)
 
 
+@app.post("/api/auth/aulama-token")
+def login_with_aulama_token(request: FirebaseLoginRequest) -> AuthResponse:
+    account = firebase_auth_lookup(request.id_token)
+    return auth_response_from_firebase_account(account)
+
+
 @app.post("/api/auth/aulama-session")
 def login_with_aulama_session(cookie: str | None = Header(default=None)) -> AuthResponse:
     session = aulama_session(cookie)

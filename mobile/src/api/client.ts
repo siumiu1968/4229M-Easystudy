@@ -62,8 +62,8 @@ function apiNetworkErrorMessage(path: string, error: unknown, timedOut: boolean)
 }
 
 function apiResponseErrorMessage(path: string, status: number, message: string) {
-  if (path === '/auth/firebase' || path === '/auth/google') {
-    return `Firebase token 已送到 EasyStudy API，但 Firebase 驗證未通過（HTTP ${status}）：${message}。請確認後端 FIREBASE_WEB_API_KEY、mobile Firebase 設定與 OAuth/Auth provider 來自同一 Firebase 專案。`;
+  if (path === '/auth/aulama-token' || path === '/auth/firebase' || path === '/auth/google') {
+    return `Aulama ID token 已送到 EasyStudy API，但身份驗證未通過（HTTP ${status}）：${message}。請確認後端 FIREBASE_WEB_API_KEY、mobile Firebase 設定與 Aulama ID 使用同一 Firebase 專案。`;
   }
   return message;
 }
@@ -148,6 +148,12 @@ export const api = {
   },
   loginWithGoogle(input: { id_token: string }): Promise<AuthResponse> {
     return request<AuthResponse>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+  loginWithAulamaToken(input: { id_token: string }): Promise<AuthResponse> {
+    return request<AuthResponse>('/auth/aulama-token', {
       method: 'POST',
       body: JSON.stringify(input),
     });

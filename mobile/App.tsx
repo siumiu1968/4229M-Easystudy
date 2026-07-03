@@ -265,23 +265,21 @@ const APP_COPY = {
     authSignInTitle: '登入 EasyStudy',
     authRegisterTitle: '建立 EasyStudy 帳戶',
     authSignInBody: '使用登記、收藏、輪候與交接功能。',
-    authRegisterBody: '以電郵建立帳號並同步個人資料。',
-    authEmailSectionTitle: '電郵帳戶',
-    authGoogleSectionTitle: '快速登入',
-    authGoogleRequirement: 'Google 登入需要 APK / development build，並先在裝置登入 Google 帳號。',
-    aulamaIdLogin: '使用 Aulama ID 登入',
-    aulamaIdLoginHint: '與 Aulama CHAT 使用同一帳戶；網頁版已登入時會自動同步。',
+    authRegisterBody: '建立 Aulama ID，並同步 EasyStudy 個人資料。',
+    authEmailSectionTitle: 'Aulama ID',
+    authGoogleSectionTitle: 'Google 登入',
+    authGoogleRequirement: '使用 Aulama ID 的 Google 登入；APK / development build 需要先在裝置登入 Google 帳號。',
     authRegisterSwitchHint: '未有帳戶？切換到「註冊」建立帳號。',
     authSignInSwitchHint: '已有帳戶？切換到「登入」即可繼續。',
-    accountPasswordLogin: '登入',
-    createFirebaseAccount: '建立帳號',
+    accountPasswordLogin: '登入 Aulama ID',
+    createFirebaseAccount: '註冊 Aulama ID',
     emailPasswordRequired: '請輸入電郵和密碼。',
     confirmPassword: '確認密碼',
     confirmPasswordRequired: '請再次輸入密碼。',
     passwordMismatch: '兩次輸入的密碼不一致。',
     orUseGoogle: '或',
     googleLogin: '使用 Google 登入',
-    firebaseOnlyNote: '正式環境使用雲端帳號登入。',
+    firebaseOnlyNote: '正式環境使用 Aulama ID 雲端帳號登入。',
     demoPreparing: '準備 Demo...',
     demoLoad: '建立 / 載入交接 Demo',
     guestOnly: '訪客模式',
@@ -650,23 +648,21 @@ const APP_COPY = {
     authSignInTitle: 'Sign in to EasyStudy',
     authRegisterTitle: 'Create an EasyStudy account',
     authSignInBody: 'Use registration, favourites, queues, and handovers.',
-    authRegisterBody: 'Create an account and sync your EasyStudy profile.',
-    authEmailSectionTitle: 'Email account',
-    authGoogleSectionTitle: 'Quick sign-in',
-    authGoogleRequirement: 'Requires the Android APK / development build; the emulator or phone must also be signed into Google.',
-    aulamaIdLogin: 'Sign in with Aulama ID',
-    aulamaIdLoginHint: 'Uses the same account as Aulama CHAT. Web sessions sync automatically.',
+    authRegisterBody: 'Create an Aulama ID and sync your EasyStudy profile.',
+    authEmailSectionTitle: 'Aulama ID',
+    authGoogleSectionTitle: 'Google sign-in',
+    authGoogleRequirement: 'Uses Google sign-in inside Aulama ID. Android APK / development build requires the device to be signed into Google.',
     authRegisterSwitchHint: 'No account yet? Switch to Register to create an account.',
     authSignInSwitchHint: 'Already have an account? Switch to Sign in to continue.',
-    accountPasswordLogin: 'Sign in',
-    createFirebaseAccount: 'Create account',
+    accountPasswordLogin: 'Sign in to Aulama ID',
+    createFirebaseAccount: 'Register Aulama ID',
     emailPasswordRequired: 'Enter email and password.',
     confirmPassword: 'Confirm password',
     confirmPasswordRequired: 'Enter the password again.',
     passwordMismatch: 'The two passwords do not match.',
     orUseGoogle: 'or',
     googleLogin: 'Sign in with Google',
-    firebaseOnlyNote: 'Production sign-in uses cloud account authentication. Sign in with email/password, or continue with a Google account.',
+    firebaseOnlyNote: 'Production sign-in uses Aulama ID cloud authentication. Sign in with email/password, or continue with Google.',
     demoPreparing: 'Preparing demo...',
     demoLoad: 'Create / load handover demo',
     guestOnly: 'Guest mode',
@@ -1784,28 +1780,6 @@ export default function App() {
     await loadRooms(undefined);
   }
 
-  async function loginWithAulamaId() {
-    await run('aulama-auth', async () => {
-      if (IS_WEB) {
-        try {
-          const response = await api.loginWithAulamaSession();
-          await setUserAndPersist(response.user);
-          setGuestMode(false);
-          await refreshUserData(response.user);
-          return;
-        } catch {
-          const webLocation = (globalThis as typeof globalThis & { location?: { href: string } }).location;
-          if (webLocation) {
-            webLocation.href = `https://aulama.org/login.html?next=${encodeURIComponent('/easystudy/')}`;
-            return;
-          }
-        }
-      }
-
-      await Linking.openURL(`https://aulama.org/login.html?next=${encodeURIComponent('/chat/')}`);
-    });
-  }
-
   async function selectThemePreference(nextPreference: ThemePreference) {
     setThemePreference(nextPreference);
     await AsyncStorage.setItem(THEME_STORAGE_KEY, nextPreference);
@@ -2362,7 +2336,6 @@ export default function App() {
             onThemePreference={selectThemePreference}
             onGuest={enterGuestMode}
             onDemoSeed={seedDemoAndLogin}
-            onAulamaId={loginWithAulamaId}
             onAuth={(user) => run('auth', async () => {
               await setUserAndPersist(user);
               setGuestMode(false);
@@ -2571,7 +2544,6 @@ function AuthScreen({
   onThemePreference,
   onGuest,
   onDemoSeed,
-  onAulamaId,
   onAuth,
 }: {
   busy: string | null;
@@ -2582,7 +2554,6 @@ function AuthScreen({
   onThemePreference: (theme: ThemePreference) => void | Promise<void>;
   onGuest: () => void;
   onDemoSeed: () => void | Promise<void>;
-  onAulamaId: () => void | Promise<void>;
   onAuth: (user: AppUser) => void | Promise<void>;
 }) {
   const { colors, screenGradient, styles } = useDesign();
@@ -2735,7 +2706,7 @@ function AuthScreen({
     setSubmitting(true);
     try {
       const result = await signInWithFirebaseEmail(email, password, creatingAccount);
-      const authResult = await api.loginWithFirebase({ id_token: result.idToken });
+      const authResult = await api.loginWithAulamaToken({ id_token: result.idToken });
       await onAuth(authResult.user);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : '登入失敗，請稍後再試。');
@@ -2749,23 +2720,10 @@ function AuthScreen({
     setSubmitting(true);
     try {
       const result = await signInWithGoogle();
-      const authResult = await api.loginWithFirebase({ id_token: result.idToken });
+      const authResult = await api.loginWithAulamaToken({ id_token: result.idToken });
       await onAuth(authResult.user);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : 'Google 登入失敗');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function submitAulamaId() {
-    if (authBusy) return;
-    setLocalError(null);
-    setSubmitting(true);
-    try {
-      await onAulamaId();
-    } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Aulama ID 登入失敗');
     } finally {
       setSubmitting(false);
     }
@@ -2934,11 +2892,6 @@ function AuthScreen({
 
             <View style={styles.authMethodCard}>
               <Text style={styles.smallLabel}>{copy.authGoogleSectionTitle}</Text>
-              <Pressable style={[styles.aulamaIdButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitAulamaId}>
-                <Sparkles color={colors.onPrimary} size={19} strokeWidth={2.6} />
-                <Text style={styles.aulamaIdButtonText}>{authBusy ? copy.processing : copy.aulamaIdLogin}</Text>
-              </Pressable>
-              <Text style={styles.authSwitchHint} numberOfLines={2}>{copy.aulamaIdLoginHint}</Text>
               <Pressable style={[styles.googleButton, authBusy && styles.disabledButton]} disabled={authBusy} onPress={submitGoogle}>
                 <View style={styles.googleLogoMark}>
                   <Image source={googleLogo} style={styles.googleLogoImage} />
@@ -8093,21 +8046,6 @@ function createStyles(theme: StitchTheme) {
     justifyContent: 'center',
     minHeight: 48,
     paddingHorizontal: 14,
-  },
-  aulamaIdButton: {
-    alignItems: 'center',
-    backgroundColor: colors.primaryContainer,
-    borderRadius: 999,
-    flexDirection: 'row',
-    gap: 8,
-    justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: 14,
-  },
-  aulamaIdButtonText: {
-    color: colors.onPrimary,
-    fontSize: 15,
-    fontWeight: '900',
   },
   googleLogoMark: {
     alignItems: 'center',

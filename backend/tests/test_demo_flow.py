@@ -103,6 +103,28 @@ def test_firebase_email_password_token_creates_backend_user(client: TestClient, 
     assert first["storage_backend"] == "local_json"
 
 
+def test_aulama_token_creates_backend_user(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_lookup(id_token: str, required_provider: str | None = None) -> dict[str, Any]:
+        assert id_token == "aulama-email-password-token"
+        assert required_provider is None
+        return {
+            "uid": "aulama-email-uid-12345678",
+            "email": "aulama.user@stu.vtc.edu.hk",
+            "display_name": "Aulama User",
+            "photo_url": "https://example.com/aulama-user.png",
+            "provider_ids": ["password"],
+        }
+
+    monkeypatch.setattr(main, "firebase_auth_lookup", fake_lookup)
+
+    response = _json(client.post("/api/auth/aulama-token", json={"id_token": "aulama-email-password-token"}))
+
+    assert response["user"]["email"] == "aulama.user@stu.vtc.edu.hk"
+    assert response["user"]["photo_url"] == "https://example.com/aulama-user.png"
+    assert response["user"]["student_id"].startswith("firebase-")
+    assert response["storage_backend"] == "local_json"
+
+
 def test_admin_dashboard_token_allows_configured_admin_email(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     def fake_lookup(id_token: str, required_provider: str | None = None) -> dict[str, Any]:
         assert id_token == "peter-admin-token"
