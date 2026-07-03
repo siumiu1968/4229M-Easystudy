@@ -14,6 +14,7 @@ import {
   SeatMapResponse,
   SeatSession,
   StudentVerificationReview,
+  UserReport,
   UserProfile,
   Verification,
 } from '../types/easystudy';
@@ -293,9 +294,15 @@ export const api = {
   },
   reportHandover(
     handoverId: string,
-    input: { reporter_user_id: string; reported_user_id: string; reason: string },
-  ): Promise<{ reported_user: AppUser }> {
-    return request<{ reported_user: AppUser }>(`/handovers/${handoverId}/reports`, {
+    input: {
+      reporter_user_id: string;
+      reported_user_id: string;
+      reason: string;
+      image_base64: string;
+      image_mime_type?: string;
+    },
+  ): Promise<{ report: UserReport; reported_user: AppUser }> {
+    return request<{ report: UserReport; reported_user: AppUser }>(`/handovers/${handoverId}/reports`, {
       method: 'POST',
       body: JSON.stringify(input),
     });

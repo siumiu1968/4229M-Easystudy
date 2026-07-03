@@ -142,6 +142,8 @@ UserStatus = Literal["active", "blocked"]
 StudentVerificationStatus = Literal["none", "pending", "verified", "rejected"]
 AdminReviewStatus = Literal["pending", "approved", "rejected"]
 AdminCaseStatus = Literal["open", "reviewing", "resolved", "rejected", "closed"]
+ReportAiVerdict = Literal["reasonable", "unreasonable", "manual_review"]
+ReportEvidenceStatus = Literal["missing", "accepted", "manual_review", "rejected"]
 
 
 def now() -> datetime:
@@ -585,8 +587,15 @@ class UserReport(BaseModel):
     reported_user_id: str
     reason: str
     created_at: str
-    score_delta: int = -20
+    score_delta: int = -10
+    score_applied: bool = False
     status: AdminCaseStatus = "open"
+    evidence_status: ReportEvidenceStatus = "missing"
+    evidence_mime_type: str = ""
+    evidence_image_base64: str = ""
+    ai_verdict: ReportAiVerdict = "manual_review"
+    ai_confidence: int = 0
+    ai_reason: str = ""
     reviewed_at: str | None = None
     reviewed_by: str | None = None
     admin_note: str = ""
@@ -690,6 +699,8 @@ class HandoverReportRequest(BaseModel):
     reporter_user_id: str
     reported_user_id: str
     reason: str = Field(min_length=3, max_length=500)
+    image_base64: str | None = Field(default=None, max_length=6_000_000)
+    image_mime_type: str | None = Field(default=None, max_length=80)
 
 
 class AppealRequest(BaseModel):
@@ -847,6 +858,13 @@ def image_data_url(image_base64: str, image_mime_type: str | None) -> str:
         raise HTTPException(status_code=413, detail="Image is too large for AI verification")
 
     return f"data:{mime_type};base64,{compact}"
+
+
+def normalized_image_payload(image_base64: str, image_mime_type: str | None) -> tuple[str, str, str]:
+    data_url = image_data_url(image_base64, image_mime_type)
+    header, compact = data_url.split(",", 1)
+    mime_type = header.removeprefix("data:").split(";", 1)[0]
+    return compact, mime_type, data_url
 
 
 OFFICIAL_HK_SCHOOL_CSV_URL = (
@@ -1170,6 +1188,36 @@ def parse_ai_verdict(content: str) -> tuple[VerificationStatus, int, str]:
     return status, confidence, reason
 
 
+def parse_report_ai_verdict(content: str) -> tuple[ReportAiVerdict, int, str]:
+    cleaned = content.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?", "", cleaned, flags=re.IGNORECASE).strip()
+        cleaned = re.sub(r"```$", "", cleaned).strip()
+    match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+    if match:
+        cleaned = match.group(0)
+    try:
+        data = json.loads(cleaned)
+    except json.JSONDecodeError as err:
+        raise RuntimeError("AI report reviewer returned non-JSON content") from err
+
+    raw_verdict = str(data.get("verdict", "")).strip().lower()
+    verdict: ReportAiVerdict
+    if raw_verdict == "reasonable":
+        verdict = "reasonable"
+    elif raw_verdict == "unreasonable":
+        verdict = "unreasonable"
+    else:
+        verdict = "manual_review"
+    try:
+        confidence = int(data.get("confidence", 0))
+    except (TypeError, ValueError):
+        confidence = 0
+    confidence = max(0, min(confidence, 100))
+    reason = str(data.get("reason") or "AI review did not provide a reason.").strip()
+    return verdict, confidence, reason[:500]
+
+
 def student_card_details_from_ai(raw_details: dict[str, str]) -> StudentCardDetails:
     student_name = clean_ai_detail(raw_details.get("student_name"))
     school_name = clean_ai_detail(raw_details.get("school_name"))
@@ -1361,6 +1409,122 @@ def verify_image_with_dashscope(
         message=f"AI verification via {DASHSCOPE_VISION_MODEL}: {reason}",
         details=details,
     )
+
+
+def handover_report_prompt(reason: str, handover: HandoverRecord) -> str:
+    return (
+        "Task: review an EasyStudy seat-handover report with image evidence. "
+        "The reporter claims: "
+        f"{reason.strip()[:500]}\n"
+        "Context: this is a study-room seat handover. The evidence should plausibly "
+        f"show the onsite situation for seat {handover.seat_number}, such as the seat "
+        "number, desk/seat area, no-show situation, blocked handover, wrong occupant, "
+        "or other visible scene supporting the text claim. Do not identify faces, "
+        "do not infer private identity, and do not extract personal data. Return "
+        "reasonable only when the image and text together reasonably support the "
+        "claim. Return manual_review when the image is plausible but unclear or "
+        "missing a seat number. Return unreasonable for blank, unrelated, fake, "
+        "unsafe, or clearly irrelevant images. Return only valid JSON with exactly "
+        "these keys: verdict, confidence, reason. verdict must be reasonable, "
+        "unreasonable, or manual_review; confidence must be an integer 0-100; "
+        "reason must be one short safe sentence."
+    )
+
+
+def verify_report_with_dashscope(
+    image_base64: str,
+    image_mime_type: str | None,
+    *,
+    reason: str,
+    handover: HandoverRecord,
+) -> tuple[ReportAiVerdict, int, str]:
+    validate_dashscope_runtime_config()
+    endpoint = f"{DASHSCOPE_BASE_URL}/chat/completions"
+    payload = {
+        "model": DASHSCOPE_VISION_MODEL,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are EasyStudy's complaint evidence reviewer. Review only "
+                    "whether the report evidence plausibly supports the handover "
+                    "complaint. Be conservative with penalties and prefer "
+                    "manual_review when evidence is unclear."
+                ),
+            },
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": handover_report_prompt(reason, handover)},
+                    {"type": "image_url", "image_url": {"url": image_data_url(image_base64, image_mime_type)}},
+                ],
+            },
+        ],
+        "temperature": 0.01,
+        "max_tokens": 220,
+    }
+    try:
+        response = httpx.post(
+            endpoint,
+            headers={
+                "Authorization": f"Bearer {DASHSCOPE_API_KEY}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=DASHSCOPE_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+    except httpx.HTTPStatusError as err:
+        body = redact_secret_text(err.response.text[:600])
+        raise RuntimeError(
+            f"DashScope AI report review failed with HTTP {err.response.status_code}: {body}"
+        ) from err
+    except httpx.HTTPError as err:
+        raise RuntimeError(f"DashScope AI report review failed: {err}") from err
+
+    data = response.json()
+    content = first_text(
+        data.get("choices", [{}])[0].get("message", {}).get("content")
+        if data.get("choices")
+        else None
+    )
+    if not content:
+        raise RuntimeError("DashScope AI report review returned no content")
+    return parse_report_ai_verdict(content)
+
+
+def review_handover_report_evidence(
+    request: HandoverReportRequest,
+    handover: HandoverRecord,
+) -> tuple[ReportAiVerdict, int, str, ReportEvidenceStatus, str, str, int, bool, AdminCaseStatus]:
+    if not request.image_base64:
+        raise HTTPException(status_code=422, detail="Report requires image evidence")
+
+    evidence_base64, evidence_mime_type, _data_url = normalized_image_payload(
+        request.image_base64,
+        request.image_mime_type,
+    )
+    verdict: ReportAiVerdict = "manual_review"
+    confidence = 0
+    reason = "AI report review is not configured. The report has been sent for manual review."
+    if DASHSCOPE_API_KEY:
+        try:
+            verdict, confidence, reason = verify_report_with_dashscope(
+                evidence_base64,
+                evidence_mime_type,
+                reason=request.reason,
+                handover=handover,
+            )
+        except Exception as err:
+            verdict = "manual_review"
+            confidence = 0
+            reason = f"AI report review is temporarily unavailable: {err}"
+
+    if verdict == "reasonable" and confidence >= 60:
+        return verdict, confidence, reason, "accepted", evidence_base64, evidence_mime_type, -10, True, "open"
+    if verdict == "unreasonable":
+        return verdict, confidence, reason, "rejected", evidence_base64, evidence_mime_type, 0, False, "reviewing"
+    return verdict, confidence, reason, "manual_review", evidence_base64, evidence_mime_type, 0, False, "reviewing"
 
 
 def trusted_local_student_card_verification(local_verification: LocalVerificationRequest) -> Verification:
@@ -2016,11 +2180,18 @@ def student_review_payload(review: StudentVerificationReview) -> dict[str, Any]:
     }
 
 
+def public_report_payload(report: UserReport) -> dict[str, Any]:
+    return report.model_dump(exclude={"evidence_image_base64"})
+
+
 def report_payload(report: UserReport) -> dict[str, Any]:
     reporter = users.get(report.reporter_user_id)
     reported = users.get(report.reported_user_id)
     handover = handover_records.get(report.handover_id)
-    return report.model_dump() | {
+    payload = public_report_payload(report)
+    if report.evidence_image_base64:
+        payload["evidence_image_url"] = f"data:{report.evidence_mime_type or 'image/jpeg'};base64,{report.evidence_image_base64}"
+    return payload | {
         "reporter": user_admin_summary(reporter) if reporter else None,
         "reported_user": user_admin_summary(reported) if reported else None,
         "handover": handover.model_dump() if handover else None,
@@ -2907,7 +3078,8 @@ def get_profile(user_id: str) -> dict[str, Any]:
         "active_session": active.model_dump() if active else None,
         "active_release": release_payload(active_release, user_id=user_id) if active_release else None,
         "handover_records": records,
-        "reports_against_me": [item.model_dump() for item in user_reports if item.reported_user_id == user_id],
+        "reports_against_me": [public_report_payload(item) for item in user_reports if item.reported_user_id == user_id],
+        "reports_made_by_me": [public_report_payload(item) for item in user_reports if item.reporter_user_id == user_id],
         "appeals": [item.model_dump() for item in appeals if item.user_id == user_id],
     }
 
@@ -2922,6 +3094,28 @@ def report_handover(handover_id: str, request: HandoverReportRequest) -> dict[st
     participants = {handover.from_user_id, handover.to_user_id}
     if reporter.user_id not in participants or reported.user_id not in participants or reporter.user_id == reported.user_id:
         raise HTTPException(status_code=403, detail="Only participants can report each other")
+    existing = next(
+        (
+            item
+            for item in user_reports
+            if item.handover_id == handover_id and item.reporter_user_id == reporter.user_id
+        ),
+        None,
+    )
+    if existing:
+        raise HTTPException(status_code=409, detail="You have already submitted a report for this handover")
+
+    (
+        ai_verdict,
+        ai_confidence,
+        ai_reason,
+        evidence_status,
+        evidence_image_base64,
+        evidence_mime_type,
+        score_delta,
+        score_applied,
+        report_status,
+    ) = review_handover_report_evidence(request, handover)
     report_item = UserReport(
         report_id=f"user_report_{uuid4().hex[:10]}",
         handover_id=handover_id,
@@ -2929,15 +3123,43 @@ def report_handover(handover_id: str, request: HandoverReportRequest) -> dict[st
         reported_user_id=reported.user_id,
         reason=request.reason,
         created_at=iso(now()),
+        score_delta=score_delta,
+        score_applied=score_applied,
+        status=report_status,
+        evidence_status=evidence_status,
+        evidence_mime_type=evidence_mime_type,
+        evidence_image_base64=evidence_image_base64,
+        ai_verdict=ai_verdict,
+        ai_confidence=ai_confidence,
+        ai_reason=ai_reason,
     )
     user_reports.append(report_item)
-    handover.status = "disputed"
-    reported.trust_score = max(0, reported.trust_score - 20)
-    reported.reports_count += 1
-    if reported.trust_score <= 0:
-        reported.status = "blocked"
+    if score_applied or report_status == "reviewing":
+        handover.status = "disputed"
+    if score_applied:
+        reported.trust_score = max(0, reported.trust_score + score_delta)
+        reported.reports_count += 1
+        if reported.trust_score <= 0:
+            reported.status = "blocked"
+        add_notification(
+            reported.user_id,
+            "handover_report_accepted",
+            "交接舉報已成立",
+            "AI 初步確認交接舉報合理，系統已扣除 10 分信用分；如有異議可提交申訴。",
+            handover_id=handover_id,
+            dedupe_key=f"report-accepted:{report_item.report_id}",
+        )
+    else:
+        add_notification(
+            reporter.user_id,
+            "handover_report_reviewing",
+            "舉報已轉人工審核",
+            "AI 未能自動確認此舉報，管理員會檢視文字及圖片證據。",
+            handover_id=handover_id,
+            dedupe_key=f"report-reviewing:{report_item.report_id}",
+        )
     save_state()
-    return {"report": report_item.model_dump(), "reported_user": reported.model_dump()}
+    return {"report": public_report_payload(report_item), "reported_user": reported.model_dump()}
 
 
 @app.post("/api/appeals")
@@ -3058,9 +3280,11 @@ def update_report_status_for_admin(admin: User, report_id: str, request: AdminTo
     report.admin_note = request.note
 
     reported = users.get(report.reported_user_id)
-    if reported and request.restore_score and previous_status not in {"resolved", "rejected", "closed"}:
+    restore_applied_score = report.score_applied or report.score_delta < 0
+    if reported and request.restore_score and restore_applied_score and previous_status not in {"resolved", "rejected", "closed"}:
         reported.trust_score = min(100, reported.trust_score + abs(report.score_delta))
         reported.reports_count = max(0, reported.reports_count - 1)
+        report.score_applied = False
         if reported.trust_score > 0 and reported.status == "blocked":
             reported.status = "active"
         add_notification(
@@ -3273,9 +3497,11 @@ def update_report_status(report_id: str, request: AdminCaseDecisionRequest) -> d
     report.admin_note = request.note
 
     reported = users.get(report.reported_user_id)
-    if reported and request.restore_score and previous_status not in {"resolved", "rejected", "closed"}:
+    restore_applied_score = report.score_applied or report.score_delta < 0
+    if reported and request.restore_score and restore_applied_score and previous_status not in {"resolved", "rejected", "closed"}:
         reported.trust_score = min(100, reported.trust_score + abs(report.score_delta))
         reported.reports_count = max(0, reported.reports_count - 1)
+        report.score_applied = False
         if reported.trust_score > 0 and reported.status == "blocked":
             reported.status = "active"
         add_notification(

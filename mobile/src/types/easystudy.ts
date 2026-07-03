@@ -260,7 +260,14 @@ export type UserReport = {
   reason: string;
   created_at: string;
   score_delta: number;
+  score_applied?: boolean;
   status: AdminCaseStatus;
+  evidence_status?: 'missing' | 'accepted' | 'manual_review' | 'rejected';
+  evidence_mime_type?: string;
+  evidence_image_url?: string;
+  ai_verdict?: 'reasonable' | 'unreasonable' | 'manual_review';
+  ai_confidence?: number;
+  ai_reason?: string;
   reviewed_at?: string | null;
   reviewed_by?: string | null;
   admin_note: string;
@@ -345,6 +352,7 @@ export type UserProfile = {
   active_release?: ReleaseOffer | null;
   handover_records: HandoverRecord[];
   reports_against_me: UserReport[];
+  reports_made_by_me?: UserReport[];
   appeals: Appeal[];
 };
 

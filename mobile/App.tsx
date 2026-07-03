@@ -155,6 +155,10 @@ type StudentVerificationDialogState = {
   schoolName?: string;
   source?: string;
 };
+type ReportDraft = {
+  record: HandoverRecord;
+  targetUserId: string;
+};
 type Coordinates = {
   latitude: number;
   longitude: number;
@@ -425,6 +429,19 @@ const APP_COPY = {
     handoverRecords: '交接紀錄',
     noHandoverRecords: '暫時未有交接紀錄。',
     report: '舉報',
+    reportedAlready: '已舉報',
+    reportDialogTitle: '提交舉報',
+    reportDialogBody: '每次交接只可舉報一次。請拍攝現場情況，最好清楚看到座位號碼；AI 會先判斷是否合理。',
+    reportReasonLabel: '情況說明',
+    reportReasonPlaceholder: '簡單描述對方未到場、座位不符或交接失敗的情況',
+    reportEvidenceTitle: '圖片證據',
+    reportEvidenceRequired: '請先附上現場圖片證據。',
+    reportReasonRequired: '請簡單輸入舉報情況。',
+    reportSubmit: '提交舉報',
+    reportCancel: '取消',
+    reportAiAcceptedMessage: 'AI 初步確認舉報合理，已扣除對方 10 分信用分。',
+    reportManualReviewMessage: '舉報已提交人工審核，暫時不扣分。',
+    reportAiRejectedMessage: 'AI 未能確認舉報合理，已轉交人工審核，暫時不扣分。',
     appealTitle: '申訴渠道',
     appealBody: '如果你認為舉報不合理，可在此填寫原因，管理員會使用你的帳號電郵跟進。',
     appealContent: '申訴內容',
@@ -527,6 +544,9 @@ const APP_COPY = {
     adminClose: '關閉',
     adminNoReviews: '暫時沒有學生身份待審。',
     adminNoReports: '暫時沒有投訴紀錄。',
+    adminReportAi: 'AI 判斷',
+    adminReportConfidence: '信心分',
+    adminReportPenalty: '扣分',
     adminNoAppeals: '暫時沒有申訴紀錄。',
     adminNoTrends: '暫時未有足夠趨勢資料。',
     adminGeneratedAt: '更新',
@@ -791,6 +811,19 @@ const APP_COPY = {
     handoverRecords: 'Handover records',
     noHandoverRecords: 'No handover records yet.',
     report: 'Report',
+    reportedAlready: 'Reported',
+    reportDialogTitle: 'Submit report',
+    reportDialogBody: 'Each handover can be reported once. Upload an onsite photo, ideally with the seat number visible. AI reviews it first.',
+    reportReasonLabel: 'Situation',
+    reportReasonPlaceholder: 'Briefly describe the no-show, wrong seat, or failed handover',
+    reportEvidenceTitle: 'Image evidence',
+    reportEvidenceRequired: 'Please attach onsite image evidence first.',
+    reportReasonRequired: 'Please briefly describe the situation.',
+    reportSubmit: 'Submit report',
+    reportCancel: 'Cancel',
+    reportAiAcceptedMessage: 'AI considers the report reasonable. 10 trust points were deducted.',
+    reportManualReviewMessage: 'Report sent for manual review. No points deducted yet.',
+    reportAiRejectedMessage: 'AI could not validate the report. It is sent for manual review with no deduction.',
     appealTitle: 'Appeal channel',
     appealBody: 'If you think a report is unreasonable, write the reason here and admins will follow up through your account email.',
     appealContent: 'Appeal details',
@@ -893,6 +926,9 @@ const APP_COPY = {
     adminClose: 'Close',
     adminNoReviews: 'No student reviews are pending.',
     adminNoReports: 'No report records yet.',
+    adminReportAi: 'AI verdict',
+    adminReportConfidence: 'Confidence',
+    adminReportPenalty: 'Penalty',
     adminNoAppeals: 'No appeal records yet.',
     adminNoTrends: 'Not enough trend data yet.',
     adminGeneratedAt: 'Updated',
@@ -1393,6 +1429,11 @@ export default function App() {
   const [studentCardUri, setStudentCardUri] = useState<string | null>(null);
   const [studentCardBase64, setStudentCardBase64] = useState<string | null>(null);
   const [studentCardMimeType, setStudentCardMimeType] = useState<string | null>(null);
+  const [reportDraft, setReportDraft] = useState<ReportDraft | null>(null);
+  const [reportReason, setReportReason] = useState('');
+  const [reportEvidenceUri, setReportEvidenceUri] = useState<string | null>(null);
+  const [reportEvidenceBase64, setReportEvidenceBase64] = useState<string | null>(null);
+  const [reportEvidenceMimeType, setReportEvidenceMimeType] = useState<string | null>(null);
   const [releases, setReleases] = useState<ReleaseOffer[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [adminDashboard, setAdminDashboard] = useState<AdminDashboard | null>(null);
@@ -1829,7 +1870,7 @@ export default function App() {
     await loadRoomSideData(roomId, currentUser);
   }
 
-  async function pickVerificationImage(kind: 'seat' | 'student', source: 'camera' | 'library') {
+  async function pickVerificationImage(kind: 'seat' | 'student' | 'report', source: 'camera' | 'library') {
     await run(`${source === 'camera' ? 'capture' : 'pick'}-${kind}`, async () => {
       const permission = source === 'camera'
         ? await ImagePicker.requestCameraPermissionsAsync()
@@ -1852,10 +1893,14 @@ export default function App() {
         setSeatPhotoUri(asset.uri);
         setSeatPhotoBase64(asset.base64 ?? null);
         setSeatPhotoMimeType(asset.mimeType ?? 'image/jpeg');
-      } else {
+      } else if (kind === 'student') {
         setStudentCardUri(asset.uri);
         setStudentCardBase64(asset.base64 ?? null);
         setStudentCardMimeType(asset.mimeType ?? 'image/jpeg');
+      } else {
+        setReportEvidenceUri(asset.uri);
+        setReportEvidenceBase64(asset.base64 ?? null);
+        setReportEvidenceMimeType(asset.mimeType ?? 'image/jpeg');
       }
     });
   }
@@ -2096,15 +2141,49 @@ export default function App() {
     });
   }
 
-  async function reportRecord(record: HandoverRecord, targetUserId: string) {
-    await run(`handover-report-${record.handover_id}`, async () => {
+  function reportRecord(record: HandoverRecord, targetUserId: string) {
+    setReportDraft({ record, targetUserId });
+    setReportReason('');
+    setReportEvidenceUri(null);
+    setReportEvidenceBase64(null);
+    setReportEvidenceMimeType(null);
+  }
+
+  function closeReportDialog() {
+    if (busy === 'submitReport' || busy === 'pick-report' || busy === 'capture-report') return;
+    setReportDraft(null);
+    setReportReason('');
+    setReportEvidenceUri(null);
+    setReportEvidenceBase64(null);
+    setReportEvidenceMimeType(null);
+  }
+
+  async function submitHandoverReport() {
+    if (!reportDraft) return;
+    await run('submitReport', async () => {
       const user = requireUser();
-      await api.reportHandover(record.handover_id, {
+      const trimmedReason = reportReason.trim();
+      if (trimmedReason.length < 3) throw new Error(copy.reportReasonRequired);
+      if (!reportEvidenceBase64) throw new Error(copy.reportEvidenceRequired);
+      const response = await api.reportHandover(reportDraft.record.handover_id, {
         reporter_user_id: user.user_id,
-        reported_user_id: targetUserId,
-        reason: '交接未能完成或對方未按時到場。',
+        reported_user_id: reportDraft.targetUserId,
+        reason: trimmedReason,
+        image_base64: reportEvidenceBase64,
+        image_mime_type: reportEvidenceMimeType ?? 'image/jpeg',
       });
-      setMessage('舉報已提交；對方信用分會扣 20 分，可再提交申訴。');
+      if (response.report.score_applied || response.report.score_delta < 0) {
+        setMessage(copy.reportAiAcceptedMessage);
+      } else if (response.report.ai_verdict === 'unreasonable') {
+        setMessage(copy.reportAiRejectedMessage);
+      } else {
+        setMessage(copy.reportManualReviewMessage);
+      }
+      setReportDraft(null);
+      setReportReason('');
+      setReportEvidenceUri(null);
+      setReportEvidenceBase64(null);
+      setReportEvidenceMimeType(null);
       await refreshUserData(user);
     });
   }
@@ -2425,6 +2504,17 @@ export default function App() {
             <StudentVerificationDialog
               result={studentVerificationDialog}
               onDismiss={() => setStudentVerificationDialog(null)}
+            />
+            <HandoverReportDialog
+              draft={reportDraft}
+              reason={reportReason}
+              evidenceUri={reportEvidenceUri}
+              busy={busy}
+              onReason={setReportReason}
+              onPick={() => pickVerificationImage('report', 'library')}
+              onCapture={() => pickVerificationImage('report', 'camera')}
+              onCancel={closeReportDialog}
+              onSubmit={submitHandoverReport}
             />
           </View>
         </I18nContext.Provider>
@@ -3292,7 +3382,7 @@ function HomeQuickStart({
   onStartRegister: () => void | Promise<void>;
   onBrowseQuietRooms: () => void;
 }) {
-  const { brandGradient, colors, styles } = useDesign();
+  const { colors, styles } = useDesign();
   const { copy } = useI18n();
   const items: Array<{
     icon: typeof Home;
@@ -3331,50 +3421,30 @@ function HomeQuickStart({
       onPress: onBrowseQuietRooms,
     },
   ];
-  const primary = items[0];
-  const secondary = items.slice(1);
-  const PrimaryIcon = primary.icon;
-
   return (
     <View style={styles.quickStartBlock}>
       <View style={styles.quickStartHeaderRow}>
         <Text style={styles.sectionTitle}>{copy.quickStartTitle}</Text>
         <Text style={styles.quickStartSubtitle} numberOfLines={1}>{copy.quickStartSubtitle}</Text>
       </View>
-      <Pressable
-        accessibilityLabel={`${primary.title}. ${primary.body}. ${primary.action}`}
-        style={styles.quickPrimaryShell}
-        onPress={primary.onPress}
-      >
-        <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quickPrimaryCard}>
-          <View style={styles.quickPrimaryIcon}>
-            <PrimaryIcon color="#FFFFFF" size={25} strokeWidth={2.8} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.quickPrimaryTitle}>{primary.title}</Text>
-            <Text style={styles.quickPrimaryBody} numberOfLines={1}>{primary.body}</Text>
-          </View>
-          <View style={styles.quickPrimaryPill}>
-            <Text style={styles.quickPrimaryPillText}>{primary.action}</Text>
-          </View>
-        </LinearGradient>
-      </Pressable>
-      <View style={styles.quickSecondaryRow}>
-        {secondary.map((item) => {
+      <View style={styles.quickActionRail}>
+        {items.map((item, index) => {
           const Icon = item.icon;
           return (
             <Pressable
               accessibilityLabel={`${item.title}. ${item.body}. ${item.action}`}
               key={item.title}
-              style={styles.quickSecondaryCard}
+              style={[styles.quickActionPill, index === 0 && styles.quickActionPillPrimary]}
               onPress={item.onPress}
             >
-              <View style={[styles.quickSecondaryIcon, { backgroundColor: item.bg }]}>
+              <View style={[styles.quickActionIcon, { backgroundColor: item.bg }]}>
                 <Icon color={item.color} size={20} strokeWidth={2.7} />
               </View>
               <View style={styles.flex}>
-                <Text style={styles.quickSecondaryTitle} numberOfLines={1}>{item.title}</Text>
+                <Text style={styles.quickActionTitle} numberOfLines={1}>{item.title}</Text>
+                <Text style={styles.quickActionBody} numberOfLines={1}>{item.body}</Text>
               </View>
+              <Text style={[styles.quickActionCta, index === 0 && styles.quickActionCtaPrimary]}>{item.action}</Text>
             </Pressable>
           );
         })}
@@ -3524,14 +3594,6 @@ function HomeScreen({
           onStartRegister={onStartRegister}
           onBrowseQuietRooms={onBrowseQuietRooms}
         />
-      ) : null}
-
-      {!hasSearch && !guestMode ? (
-        <View style={styles.insightGrid}>
-          <HomeInsightCard icon={Library} value={`${totalRooms}`} label={copy.rooms} detail={copy.allAreas} tone="blue" />
-          <HomeInsightCard icon={MapPinned} value={`${areaGroups.length}`} label={copy.areaFilter} detail={areaFilterLabel} tone="green" />
-          <HomeInsightCard icon={Timer} value="25" label={copy.bottomFocus} detail={copy.focusModeTitle} tone="tomato" />
-        </View>
       ) : null}
 
       {profile?.active_session ? (
@@ -4092,14 +4154,19 @@ function ProfileScreen({
         {profile.handover_records.length === 0 ? <Text style={styles.cardText}>{copy.noHandoverRecords}</Text> : null}
         {profile.handover_records.map((record) => {
           const target = record.from_user_id === currentUser.user_id ? record.to_user_id : record.from_user_id;
+          const submittedReport = profile.reports_made_by_me?.find((item) => item.handover_id === record.handover_id);
           return (
             <View key={record.handover_id} style={styles.recordRow}>
               <View style={styles.flex}>
                 <Text style={styles.recordTitle}>{copy.seat}: {record.seat_number}</Text>
                 <Text style={styles.mutedText}>{handoverStatusLabel(record.status, copy)} · {formatTime(record.completed_at, language)}</Text>
               </View>
-              <Pressable style={styles.smallDangerButton} onPress={() => onReportRecord(record, target)}>
-                <Text style={styles.smallDangerText}>{copy.report}</Text>
+              <Pressable
+                style={[styles.smallDangerButton, submittedReport && styles.disabledButton]}
+                disabled={Boolean(submittedReport)}
+                onPress={() => onReportRecord(record, target)}
+              >
+                <Text style={styles.smallDangerText}>{submittedReport ? copy.reportedAlready : copy.report}</Text>
               </Pressable>
             </View>
           );
@@ -4595,6 +4662,13 @@ function AdminScreen({
               </View>
             </View>
             <Text style={styles.cardText}>{report.reason}</Text>
+            <View style={styles.adminReportMetaRow}>
+              <Text style={styles.mutedText}>{copy.adminReportAi}: {report.ai_verdict ?? 'manual_review'}</Text>
+              <Text style={styles.mutedText}>{copy.adminReportConfidence}: {report.ai_confidence ?? 0}</Text>
+              <Text style={styles.mutedText}>{copy.adminReportPenalty}: {report.score_delta < 0 ? report.score_delta : 0}</Text>
+            </View>
+            {report.ai_reason ? <Text style={styles.cardText}>{report.ai_reason}</Text> : null}
+            {report.evidence_image_url ? <Image source={{ uri: report.evidence_image_url }} style={styles.adminEvidenceImage} /> : null}
             <View style={styles.profileAvatarActions}>
               <SmallAction label={copy.adminReviewing} tone="ghost" onPress={() => onUpdateReport(report.report_id, 'reviewing')} />
               <SmallAction label={copy.adminResolved} onPress={() => onUpdateReport(report.report_id, 'resolved')} />
@@ -5346,6 +5420,79 @@ function Banner({ tone, text, onDismiss }: { tone: 'success' | 'error'; text: st
   );
 }
 
+function HandoverReportDialog({
+  draft,
+  reason,
+  evidenceUri,
+  busy,
+  onReason,
+  onPick,
+  onCapture,
+  onCancel,
+  onSubmit,
+}: {
+  draft: ReportDraft | null;
+  reason: string;
+  evidenceUri: string | null;
+  busy: string | null;
+  onReason: (value: string) => void;
+  onPick: () => void;
+  onCapture: () => void;
+  onCancel: () => void;
+  onSubmit: () => void;
+}) {
+  const { colors, styles } = useDesign();
+  const { copy } = useI18n();
+  if (!draft) return null;
+
+  const isBusy = busy === 'submitReport' || busy === 'pick-report' || busy === 'capture-report';
+  return (
+    <View style={styles.studentDialogPortal} pointerEvents="auto">
+      <View style={styles.studentDialogBackdrop}>
+        <View style={styles.reportDialogCard}>
+          <View style={styles.reportDialogHeader}>
+            <View style={styles.reportDialogIcon}>
+              <MessageSquareWarning color={colors.error} size={23} strokeWidth={2.7} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.studentDialogTitle}>{copy.reportDialogTitle}</Text>
+              <Text style={styles.reportDialogSeat}>{copy.seat} {draft.record.seat_number}</Text>
+            </View>
+          </View>
+          <View style={styles.reportWarningBox}>
+            <TriangleAlert color={colors.warning} size={18} strokeWidth={2.8} />
+            <Text style={styles.reportWarningText}>{copy.reportDialogBody}</Text>
+          </View>
+          <Input
+            label={copy.reportReasonLabel}
+            value={reason}
+            onChangeText={onReason}
+            placeholder={copy.reportReasonPlaceholder}
+            multiline
+            returnKeyType="done"
+          />
+          <UploadBox
+            title={copy.reportEvidenceTitle}
+            value={evidenceUri}
+            busy={isBusy}
+            onPick={onPick}
+            onCapture={onCapture}
+          />
+          <View style={styles.reportDialogActions}>
+            <SmallAction label={copy.reportCancel} tone="ghost" disabled={isBusy} onPress={onCancel} />
+            <PrimaryAction
+              icon={ShieldAlert}
+              label={busy === 'submitReport' ? copy.submitting : copy.reportSubmit}
+              disabled={isBusy || !reason.trim() || !evidenceUri}
+              onPress={onSubmit}
+            />
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function StudentVerificationDialog({
   result,
   onDismiss,
@@ -5975,36 +6122,38 @@ function createStyles(theme: StitchTheme) {
     lineHeight: 17,
   },
   favoriteShortcutRail: {
-    gap: 10,
+    gap: 8,
     paddingRight: 18,
   },
   favoriteShortcutCard: {
-    borderRadius: 18,
+    borderRadius: 16,
     overflow: 'hidden',
-    width: 238,
-    ...cardShadow,
+    width: 220,
   },
   favoriteShortcutGradient: {
+    alignItems: 'center',
     borderColor: colors.outlineSoft,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
-    gap: 11,
-    minHeight: 126,
-    padding: 13,
+    flexDirection: 'row',
+    gap: 9,
+    minHeight: 72,
+    paddingHorizontal: 11,
+    paddingVertical: 10,
   },
   favoriteShortcutIcon: {
     alignItems: 'center',
-    borderRadius: 15,
-    height: 42,
+    borderRadius: 13,
+    height: 36,
     justifyContent: 'center',
-    width: 42,
+    width: 36,
   },
   favoriteShortcutTextBlock: {
     gap: 3,
   },
   favoriteShortcutName: {
     color: colors.text,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '900',
   },
   favoriteShortcutMeta: {
@@ -6014,12 +6163,11 @@ function createStyles(theme: StitchTheme) {
   },
   favoriteShortcutLevel: {
     alignItems: 'center',
-    alignSelf: 'flex-start',
     borderRadius: 999,
     flexDirection: 'row',
     gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
   },
   favoriteShortcutLevelText: {
     fontSize: 11,
@@ -6210,7 +6358,7 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '900',
   },
   quickStartBlock: {
-    gap: 9,
+    gap: 8,
   },
   quickStartHeaderRow: {
     alignItems: 'baseline',
@@ -6226,89 +6374,50 @@ function createStyles(theme: StitchTheme) {
     lineHeight: 15,
     textAlign: 'right',
   },
-  quickStartGrid: {
-    flexDirection: 'row',
+  quickActionRail: {
     gap: 8,
   },
-  quickPrimaryShell: {
-    borderRadius: 18,
-    overflow: 'hidden',
-    ...cardShadow,
-  },
-  quickPrimaryCard: {
+  quickActionPill: {
     alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-    minHeight: 78,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  quickPrimaryIcon: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    borderColor: 'rgba(255, 255, 255, 0.28)',
+    backgroundColor: 'transparent',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.18)' : 'rgba(8, 122, 141, 0.16)',
     borderRadius: 18,
     borderWidth: 1,
-    height: 48,
-    justifyContent: 'center',
-    width: 48,
-  },
-  quickPrimaryTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  quickPrimaryBody: {
-    color: 'rgba(255, 255, 255, 0.82)',
-    fontSize: 12,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  quickPrimaryPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 10,
+    minHeight: 58,
     paddingHorizontal: 11,
-    paddingVertical: 7,
+    paddingVertical: 9,
   },
-  quickPrimaryPillText: {
-    color: colors.primary,
-    fontSize: 12,
-    fontWeight: '900',
+  quickActionPillPrimary: {
+    backgroundColor: theme.dark ? 'rgba(8, 145, 166, 0.18)' : 'rgba(232, 244, 248, 0.86)',
+    borderColor: activeAccentBorder,
   },
-  quickSecondaryRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  quickSecondaryCard: {
+  quickActionIcon: {
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.outlineSoft,
-    borderRadius: 16,
-    borderWidth: 1,
-    flex: 1,
-    flexDirection: 'row',
-    gap: 9,
-    minHeight: 62,
-    padding: 10,
-    ...cardShadow,
-  },
-  quickSecondaryIcon: {
-    alignItems: 'center',
-    borderRadius: 15,
-    height: 40,
+    borderRadius: 14,
+    height: 38,
     justifyContent: 'center',
-    width: 40,
+    width: 38,
   },
-  quickSecondaryTitle: {
+  quickActionTitle: {
     color: colors.text,
     fontSize: 13,
     fontWeight: '900',
   },
-  quickSecondaryBody: {
+  quickActionBody: {
     color: colors.muted,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     marginTop: 2,
+  },
+  quickActionCta: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  quickActionCtaPrimary: {
+    color: activeAccentText,
   },
   guestReadOnlyBanner: {
     alignItems: 'center',
@@ -6409,14 +6518,13 @@ function createStyles(theme: StitchTheme) {
 	  },
 	  flowDisclosureCard: {
 	    alignItems: 'center',
-	    backgroundColor: colors.surface,
-	    borderColor: colors.outlineSoft,
-	    borderRadius: 14,
+	    backgroundColor: 'transparent',
+	    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.18)' : 'rgba(8, 122, 141, 0.14)',
+	    borderRadius: 16,
 	    borderWidth: 1,
 	    flexDirection: 'row',
 	    gap: 11,
 	    padding: 12,
-	    ...cardShadow,
 	  },
 	  flowDisclosureIcon: {
 	    alignItems: 'center',
@@ -6908,6 +7016,26 @@ function createStyles(theme: StitchTheme) {
     height: 38,
     justifyContent: 'center',
     width: 38,
+  },
+  adminReportMetaRow: {
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  adminEvidenceImage: {
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 12,
+    borderWidth: 1,
+    height: 150,
+    resizeMode: 'cover',
+    width: '100%',
   },
   adminScoreText: {
     color: colors.primary,
@@ -8009,6 +8137,61 @@ function createStyles(theme: StitchTheme) {
     padding: 24,
     width: '100%',
     ...cardShadow,
+  },
+  reportDialogCard: {
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 24,
+    borderWidth: 1,
+    gap: 14,
+    maxWidth: 440,
+    padding: 20,
+    width: '100%',
+    ...cardShadow,
+  },
+  reportDialogHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+  },
+  reportDialogIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.errorContainer,
+    borderRadius: 18,
+    height: 46,
+    justifyContent: 'center',
+    width: 46,
+  },
+  reportDialogSeat: {
+    color: colors.muted,
+    fontSize: 13,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  reportWarningBox: {
+    alignItems: 'flex-start',
+    backgroundColor: colors.warningContainer,
+    borderColor: theme.dark ? 'rgba(255, 196, 87, 0.32)' : 'rgba(148, 108, 0, 0.18)',
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 9,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  reportWarningText: {
+    color: colors.warning,
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '800',
+    lineHeight: 17,
+  },
+  reportDialogActions: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    justifyContent: 'flex-end',
   },
   studentDialogCardError: {
     borderColor: theme.dark ? 'rgba(255, 180, 171, 0.48)' : 'rgba(186, 26, 26, 0.28)',

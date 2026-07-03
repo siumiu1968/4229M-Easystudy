@@ -882,6 +882,98 @@ def test_manual_full_seat_handover_flow(client: TestClient) -> None:
     assert main.DATA_FILE.parent.exists()
 
 
+def test_handover_report_ai_review_deducts_once(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    reporter = _register(client, "reporter@example.com", "Reporter", "S30001")
+    reported = _register(client, "reported@example.com", "Reported", "S30002")
+    handover = main.HandoverRecord(
+        handover_id="handover_report_ai_once",
+        release_id="release_report_ai_once",
+        room_id="kowloon-public-library-study-room",
+        seat_number=42,
+        from_user_id=reported["user_id"],
+        to_user_id=reporter["user_id"],
+        status="completed",
+        completed_at=main.iso(main.now()),
+    )
+    main.handover_records[handover.handover_id] = handover
+
+    calls = 0
+
+    def fake_report_review(*args: Any, **kwargs: Any) -> tuple[main.ReportAiVerdict, int, str]:
+        nonlocal calls
+        calls += 1
+        return "reasonable", 92, "Evidence plausibly shows the reported seat handover issue."
+
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "sk-test")
+    monkeypatch.setattr(main, "verify_report_with_dashscope", fake_report_review)
+
+    payload = {
+        "reporter_user_id": reporter["user_id"],
+        "reported_user_id": reported["user_id"],
+        "reason": "對方沒有準時到場交接座位。",
+        "image_base64": "aGk=",
+        "image_mime_type": "image/jpeg",
+    }
+    first = _json(client.post(f"/api/handovers/{handover.handover_id}/reports", json=payload))
+    assert first["report"]["score_delta"] == -10
+    assert first["report"]["score_applied"] is True
+    assert first["report"]["ai_verdict"] == "reasonable"
+    assert first["report"]["ai_confidence"] == 92
+    assert first["reported_user"]["trust_score"] == 90
+    assert calls == 1
+
+    duplicate = client.post(f"/api/handovers/{handover.handover_id}/reports", json=payload)
+    assert duplicate.status_code == 409
+    assert calls == 1
+    profile = _json(client.get(f"/api/users/{reporter['user_id']}/profile"))
+    assert profile["reports_made_by_me"][0]["handover_id"] == handover.handover_id
+    assert "evidence_image_base64" not in profile["reports_made_by_me"][0]
+    assert _json(client.get(f"/api/users/{reported['user_id']}/profile"))["user"]["trust_score"] == 90
+
+
+def test_handover_report_unreasonable_goes_to_manual_review_without_penalty(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reporter = _register(client, "reporter2@example.com", "Reporter Two", "S30003")
+    reported = _register(client, "reported2@example.com", "Reported Two", "S30004")
+    handover = main.HandoverRecord(
+        handover_id="handover_report_manual_review",
+        release_id="release_report_manual_review",
+        room_id="kowloon-public-library-study-room",
+        seat_number=12,
+        from_user_id=reported["user_id"],
+        to_user_id=reporter["user_id"],
+        status="completed",
+        completed_at=main.iso(main.now()),
+    )
+    main.handover_records[handover.handover_id] = handover
+
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "sk-test")
+    monkeypatch.setattr(
+        main,
+        "verify_report_with_dashscope",
+        lambda *args, **kwargs: ("unreasonable", 88, "The image does not support the complaint."),
+    )
+    response = _json(
+        client.post(
+            f"/api/handovers/{handover.handover_id}/reports",
+            json={
+                "reporter_user_id": reporter["user_id"],
+                "reported_user_id": reported["user_id"],
+                "reason": "對方沒有準時到場交接座位。",
+                "image_base64": "aGk=",
+                "image_mime_type": "image/jpeg",
+            },
+        )
+    )
+    assert response["report"]["score_delta"] == 0
+    assert response["report"]["score_applied"] is False
+    assert response["report"]["status"] == "reviewing"
+    assert response["report"]["evidence_status"] == "rejected"
+    assert response["reported_user"]["trust_score"] == 100
+
+
 def test_seeded_test_data_contract(client: TestClient) -> None:
     seeded = _json(client.post("/api/admin/demo-seed"))
 
