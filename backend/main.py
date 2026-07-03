@@ -8,6 +8,7 @@ import hmac
 import io
 import json
 import os
+import random
 import re
 import secrets
 import subprocess
@@ -60,6 +61,8 @@ def read_secret_env(env_name: str, file_env_name: str) -> str:
 
 SCHEMA_VERSION = 3
 DATA_FILE = Path(__file__).with_name("data").joinpath("easystudy_state.json")
+HK_TZ = timezone(timedelta(hours=8))
+DEMO_BOT_PREFIX = "demo_bot_"
 FIREBASE_CLI_CLIENT_ID = os.getenv("FIREBASE_CLIENT_ID", "")
 FIREBASE_CLI_CLIENT_SECRET = os.getenv("FIREBASE_CLIENT_SECRET", "")
 FIRESTORE_SCOPES = [
@@ -102,7 +105,7 @@ ADMIN_EMAILS = {
     value.strip().lower()
     for value in os.getenv(
         "EASYSTUDY_ADMIN_EMAILS",
-        "250345400@stu.vtc.edu.hk,250047027@stu.vtc.edu.hk,250103331@stu.vtc.edu.hk,250235930@stu.vtc.edu.hk",
+        "chrispeter1022@gmail.com,250345400@stu.vtc.edu.hk,250047027@stu.vtc.edu.hk,250103331@stu.vtc.edu.hk,250235930@stu.vtc.edu.hk",
     ).split(",")
     if value.strip()
 }
@@ -734,6 +737,27 @@ class AdminTokenActionRequest(BaseModel):
 class AdminTokenCaseDecisionRequest(AdminTokenActionRequest):
     status: AdminCaseStatus
     restore_score: bool = False
+
+
+class DemoRobotSettings(BaseModel):
+    enabled: bool = False
+    intensity: Literal["light", "normal", "busy"] = "normal"
+    updated_at: str | None = None
+    last_run_at: str | None = None
+    last_seeded_at: str | None = None
+    last_events: list[str] = Field(default_factory=list)
+
+
+class DemoRobotRequest(AdminActionRequest):
+    enabled: bool
+    intensity: Literal["light", "normal", "busy"] = "normal"
+    seed_history: bool = True
+
+
+class DemoRobotTokenRequest(AdminTokenActionRequest):
+    enabled: bool
+    intensity: Literal["light", "normal", "busy"] = "normal"
+    seed_history: bool = True
 
 
 def hash_password(password: str, salt: str | None = None) -> str:
@@ -1880,11 +1904,13 @@ handover_records: dict[str, HandoverRecord] = {}
 user_reports: list[UserReport] = []
 appeals: list[Appeal] = []
 student_verification_reviews: list[StudentVerificationReview] = []
+demo_robot = DemoRobotSettings()
 
 
 def load_state() -> None:
     global users, password_hashes, seat_sessions, release_offers
     global availability_reports, notifications, handover_records, user_reports, appeals, student_verification_reviews
+    global demo_robot
     raw = store.load()
     if not raw or raw.get("schema_version") != SCHEMA_VERSION:
         users = {}
@@ -1897,6 +1923,7 @@ def load_state() -> None:
         user_reports = []
         appeals = []
         student_verification_reviews = []
+        demo_robot = DemoRobotSettings()
         return
     users = {key: User(**value) for key, value in raw.get("users", {}).items()}
     password_hashes = dict(raw.get("password_hashes", {}))
@@ -1910,6 +1937,7 @@ def load_state() -> None:
     student_verification_reviews = [
         StudentVerificationReview(**value) for value in raw.get("student_verification_reviews", [])
     ]
+    demo_robot = DemoRobotSettings(**raw.get("demo_robot", {}))
 
 
 def save_state() -> None:
@@ -1926,6 +1954,7 @@ def save_state() -> None:
             "user_reports": [item.model_dump() for item in user_reports],
             "appeals": [item.model_dump() for item in appeals],
             "student_verification_reviews": [item.model_dump() for item in student_verification_reviews],
+            "demo_robot": demo_robot.model_dump(),
             "updated_at": iso(now()),
         }
     )
@@ -2312,6 +2341,622 @@ def occupancy_trends(days: int = 7) -> list[dict[str, Any]]:
     return trends[:8]
 
 
+DEMO_BOT_NAMES = [
+    "Chris Wong",
+    "Jamie Chan",
+    "Ryan Lee",
+    "Kelly Ho",
+    "Marcus Lam",
+    "Yuki Cheung",
+    "Jason Ng",
+    "Tiffany Lau",
+    "Oscar Tang",
+    "Ivy Yu",
+    "Andy Fong",
+    "Mavis Kwok",
+    "Ethan Tsang",
+    "Cherry Leung",
+    "Brian Chow",
+    "Grace So",
+]
+DEMO_SCHOOLS = [
+    "Hong Kong Institute of Information Technology",
+    "Hong Kong Design Institute",
+    "IVE Haking Wong",
+    "IVE Sha Tin",
+    "Hong Kong Metropolitan University",
+    "City University of Hong Kong",
+]
+DEMO_POPULAR_ROOM_WEIGHTS = {
+    "shek-tong-tsui-public-library-study-room": 1.35,
+    "lockhart-road-public-library-study-room": 1.28,
+    "kowloon-public-library-study-room": 1.32,
+    "fa-yuen-street-public-library-study-room": 1.25,
+    "sham-shui-po-public-library-study-room": 1.18,
+    "sha-tin-public-library-study-room": 1.24,
+    "tseung-kwan-o-public-library-study-room": 1.18,
+    "tuen-mun-public-library-study-room": 1.12,
+    "yuen-long-public-library-study-room": 1.1,
+}
+
+
+def is_demo_id(value: str | None) -> bool:
+    return bool(value and value.startswith(DEMO_BOT_PREFIX))
+
+
+def hk_datetime() -> datetime:
+    return now().astimezone(HK_TZ)
+
+
+def demo_robot_peak_factor(current_hk: datetime, intensity: str) -> tuple[float, str]:
+    hour = current_hk.hour + current_hk.minute / 60
+    weekday = current_hk.weekday()
+    if weekday < 5:
+        if 8 <= hour < 15:
+            base, label = 0.38, "平日上課時段，使用量較低"
+        elif 15 <= hour < 20:
+            base, label = 1.32, "放學後高峰，使用量最高"
+        elif 20 <= hour < 23:
+            base, label = 0.82, "晚間溫習時段，中等偏高"
+        elif 7 <= hour < 8:
+            base, label = 0.28, "早上開館前後，使用量較低"
+        else:
+            base, label = 0.16, "深夜/清晨，使用量很低"
+    else:
+        if 10 <= hour < 18:
+            base, label = 1.08, "週末日間，使用量偏高"
+        elif 18 <= hour < 22:
+            base, label = 0.78, "週末晚間，中等使用量"
+        else:
+            base, label = 0.22, "週末非繁忙時段，使用量較低"
+
+    intensity_factor = {"light": 0.62, "normal": 1.0, "busy": 1.48}.get(intensity, 1.0)
+    return max(0.05, base * intensity_factor), label
+
+
+def demo_level_from_score(score: int) -> Literal["low", "medium", "high"]:
+    if score >= 70:
+        return "high"
+    if score >= 38:
+        return "medium"
+    return "low"
+
+
+def demo_room_weight(room_id: str) -> float:
+    return DEMO_POPULAR_ROOM_WEIGHTS.get(room_id, 1.0)
+
+
+def clear_demo_robot_data() -> None:
+    demo_user_ids = {user_id for user_id in users if is_demo_id(user_id)}
+    for user_id in demo_user_ids:
+        users.pop(user_id, None)
+        password_hashes.pop(user_id, None)
+
+    for session_id, session in list(seat_sessions.items()):
+        if is_demo_id(session_id) or session.user_id in demo_user_ids:
+            seat_sessions.pop(session_id, None)
+
+    for release_id, release in list(release_offers.items()):
+        if is_demo_id(release_id) or release.occupant_user_id in demo_user_ids or (release.accepted_user_id in demo_user_ids):
+            release_offers.pop(release_id, None)
+
+    for handover_id, handover in list(handover_records.items()):
+        if is_demo_id(handover_id) or handover.from_user_id in demo_user_ids or handover.to_user_id in demo_user_ids:
+            handover_records.pop(handover_id, None)
+
+    availability_reports[:] = [
+        item for item in availability_reports if not is_demo_id(item.report_id) and item.user_id not in demo_user_ids
+    ]
+    notifications[:] = [
+        item
+        for item in notifications
+        if not is_demo_id(item.notification_id)
+        and item.user_id not in demo_user_ids
+        and not (item.dedupe_key or "").startswith(DEMO_BOT_PREFIX)
+    ]
+    user_reports[:] = [
+        item
+        for item in user_reports
+        if not is_demo_id(item.report_id)
+        and item.reporter_user_id not in demo_user_ids
+        and item.reported_user_id not in demo_user_ids
+    ]
+    appeals[:] = [item for item in appeals if not is_demo_id(item.appeal_id) and item.user_id not in demo_user_ids]
+    student_verification_reviews[:] = [
+        item for item in student_verification_reviews if not is_demo_id(item.review_id) and item.user_id not in demo_user_ids
+    ]
+
+
+def ensure_demo_robot_users(rng: random.Random, count: int, current: datetime) -> list[User]:
+    existing = [user for user in users.values() if is_demo_id(user.user_id)]
+    for index in range(len(existing), count):
+        user_id = f"{DEMO_BOT_PREFIX}user_{index + 1:03d}"
+        name = f"{DEMO_BOT_NAMES[index % len(DEMO_BOT_NAMES)]} {index + 1:02d}"
+        verified = rng.random() < 0.72
+        favorites = rng.sample([item.room_id for item in ROOM_CATALOG], k=rng.randint(2, 5))
+        school = rng.choice(DEMO_SCHOOLS)
+        user = User(
+            user_id=user_id,
+            display_name=name,
+            student_id=f"ES-DEMO-{index + 1:04d}",
+            email=f"demo.bot{index + 1:03d}@stu.vtc.edu.hk",
+            trust_score=max(45, 100 - rng.choice([0, 0, 0, 10, 20, 30])),
+            reports_count=0,
+            seats_shared=rng.randint(0, 5),
+            successful_claims=rng.randint(0, 4),
+            is_student_verified=verified,
+            student_verification_status="verified" if verified else rng.choice(["none", "pending"]),
+            verified_student_name=name if verified else "",
+            verified_school_name=school if verified else "",
+            verified_school_source="Demo robot verified school list" if verified else "",
+            favorite_room_ids=favorites,
+            created_at=iso(current - timedelta(days=rng.randint(1, 35), minutes=rng.randint(0, 1400))),
+        )
+        users[user_id] = user
+        password_hashes[user_id] = hash_password("DemoStudent123!", salt=f"{DEMO_BOT_PREFIX}salt_{index + 1:03d}")
+    return [user for user in users.values() if is_demo_id(user.user_id)]
+
+
+def random_demo_user(rng: random.Random, pool: list[User], exclude: set[str] | None = None) -> User:
+    candidates = [user for user in pool if user.user_id not in (exclude or set())]
+    if not candidates:
+        raise RuntimeError("Demo robot user pool is empty")
+    return rng.choice(candidates)
+
+
+def random_past_hk_datetime(rng: random.Random, current_hk: datetime, days: int = 7) -> datetime:
+    day = current_hk.date() - timedelta(days=rng.randint(0, days - 1))
+    hour = rng.choices([10, 12, 15, 16, 17, 18, 19, 20, 21], weights=[4, 5, 7, 10, 12, 12, 10, 7, 4])[0]
+    return datetime(day.year, day.month, day.day, hour, rng.randint(0, 59), tzinfo=HK_TZ).astimezone(timezone.utc)
+
+
+def seed_demo_robot_history(current: datetime, rng: random.Random) -> list[str]:
+    clear_demo_robot_data()
+    current_hk = current.astimezone(HK_TZ)
+    peak_factor, peak_label = demo_robot_peak_factor(current_hk, demo_robot.intensity)
+    user_count = {"light": 72, "normal": 156, "busy": 248}.get(demo_robot.intensity, 156)
+    demo_users = ensure_demo_robot_users(rng, user_count, current)
+    active_user_ids = {
+        session.user_id
+        for session in seat_sessions.values()
+        if session.status in {"active", "releasing", "handover_pending"}
+    }
+    available_users = [user for user in demo_users if user.user_id not in active_user_ids]
+    rng.shuffle(available_users)
+    used_seats_by_room: dict[str, set[int]] = {
+        room.room_id: {session.seat_number for session in active_sessions_for_room(room.room_id)}
+        for room in ROOM_CATALOG
+    }
+
+    active_created = 0
+    for room_item in ROOM_CATALOG:
+        room_peak = peak_factor * demo_room_weight(room_item.room_id)
+        target = max(0, min(34, round((1.2 + 10.8 * room_peak) * rng.uniform(0.58, 1.22))))
+        if current_hk.weekday() < 5 and 8 <= current_hk.hour < 15:
+            target = max(0, round(target * rng.uniform(0.35, 0.7)))
+        for _ in range(target):
+            if not available_users:
+                break
+            occupied = used_seats_by_room[room_item.room_id]
+            choices = [seat for seat in range(1, room_item.capacity + 1) if seat not in occupied]
+            if not choices:
+                break
+            user = available_users.pop()
+            seat_number = rng.choice(choices)
+            occupied.add(seat_number)
+            session_id = f"{DEMO_BOT_PREFIX}session_{room_item.room_id[:16]}_{active_created:04d}"
+            seat_sessions[session_id] = SeatSession(
+                session_id=session_id,
+                room_id=room_item.room_id,
+                seat_number=seat_number,
+                user_id=user.user_id,
+                status="active",
+                registered_at=iso(current - timedelta(minutes=rng.randint(12, 240))),
+                verification_status="waived" if user.is_student_verified else "verified",
+            )
+            active_created += 1
+
+    active_demo_sessions = [
+        session
+        for session in seat_sessions.values()
+        if is_demo_id(session.session_id) and session.status == "active"
+    ]
+    rng.shuffle(active_demo_sessions)
+    release_target = min(len(active_demo_sessions), max(4, round(active_created * (0.05 + peak_factor * 0.05))))
+    release_created = 0
+    for session in active_demo_sessions[:release_target]:
+        owner = users[session.user_id]
+        queue_size = rng.choices([0, 1, 2, 3, 4, 5], weights=[1, 4, 6, 5, 3, 1])[0]
+        queue_entries: list[QueueEntry] = []
+        accepted_user_id: str | None = None
+        release_status: ReleaseStatus = "open"
+        for queue_index in range(queue_size):
+            seeker = random_demo_user(rng, demo_users, exclude={owner.user_id, accepted_user_id or ""})
+            status: QueueStatus = "waiting"
+            if queue_index == 0:
+                status = "accepted" if rng.random() < 0.28 else "active_claim"
+                if status == "accepted":
+                    accepted_user_id = seeker.user_id
+                    release_status = "claimed"
+            queue_entries.append(
+                QueueEntry(
+                    queue_id=f"{DEMO_BOT_PREFIX}queue_{release_created:04d}_{queue_index}",
+                    user_id=seeker.user_id,
+                    status=status,
+                    joined_at=iso(current - timedelta(minutes=rng.randint(1, 22))),
+                    claim_expires_at=iso(current + timedelta(minutes=rng.randint(2, 8))) if status == "active_claim" else None,
+                    arrival_expires_at=iso(current + timedelta(minutes=rng.randint(10, 22))) if status == "accepted" else None,
+                )
+            )
+        release_id = f"{DEMO_BOT_PREFIX}release_live_{release_created:04d}"
+        expected_release_at = current + timedelta(minutes=rng.randint(10, 95))
+        release = ReleaseOffer(
+            release_id=release_id,
+            session_id=session.session_id,
+            room_id=session.room_id,
+            seat_number=session.seat_number,
+            occupant_user_id=owner.user_id,
+            expected_release_at=iso(expected_release_at),
+            priority_until=iso(current - timedelta(minutes=rng.randint(0, 4))),
+            status=release_status,
+            created_at=iso(current - timedelta(minutes=rng.randint(2, 35))),
+            queue=queue_entries,
+            accepted_user_id=accepted_user_id,
+        )
+        session.status = "handover_pending" if accepted_user_id else "releasing"
+        session.release_id = release_id
+        release_offers[release_id] = release
+        owner.seats_shared += 1
+        if accepted_user_id:
+            handover = get_or_create_handover(release)
+            if rng.random() < 0.45:
+                release.occupant_confirmed_at = iso(current - timedelta(minutes=rng.randint(0, 4)))
+                handover.occupant_confirmed_at = release.occupant_confirmed_at
+        release_created += 1
+
+    report_created = 0
+    for day_index in range(7):
+        for room_item in ROOM_CATALOG:
+            reports_today = rng.choices([1, 2, 3], weights=[5, 4, 1])[0]
+            for _ in range(reports_today):
+                submitted = random_past_hk_datetime(rng, current_hk - timedelta(days=day_index), days=1)
+                hour_factor, _ = demo_robot_peak_factor(submitted.astimezone(HK_TZ), demo_robot.intensity)
+                score = round(22 + 42 * hour_factor * demo_room_weight(room_item.room_id) * rng.uniform(0.65, 1.18))
+                level = demo_level_from_score(min(100, score))
+                reporter = random_demo_user(rng, demo_users)
+                availability_reports.append(
+                    AvailabilityReport(
+                        report_id=f"{DEMO_BOT_PREFIX}availability_{report_created:05d}",
+                        room_id=room_item.room_id,
+                        user_id=reporter.user_id,
+                        level=level,
+                        submitted_at=iso(submitted),
+                        note=f"Demo robot: {peak_label}",
+                    )
+                )
+                report_created += 1
+
+    handover_target = {"light": 36, "normal": 96, "busy": 168}.get(demo_robot.intensity, 96)
+    completed_handovers: list[HandoverRecord] = []
+    for index in range(handover_target):
+        room_item = rng.choice(ROOM_CATALOG)
+        from_user = random_demo_user(rng, demo_users)
+        to_user = random_demo_user(rng, demo_users, exclude={from_user.user_id})
+        completed_at = random_past_hk_datetime(rng, current_hk, days=7)
+        started_at = completed_at - timedelta(minutes=rng.randint(18, 160))
+        seat_number = rng.randint(1, room_item.capacity)
+        session_id = f"{DEMO_BOT_PREFIX}session_done_{index:04d}"
+        release_id = f"{DEMO_BOT_PREFIX}release_done_{index:04d}"
+        handover_id = f"{DEMO_BOT_PREFIX}handover_done_{index:04d}"
+        seat_sessions[session_id] = SeatSession(
+            session_id=session_id,
+            room_id=room_item.room_id,
+            seat_number=seat_number,
+            user_id=from_user.user_id,
+            status="completed",
+            registered_at=iso(started_at - timedelta(minutes=rng.randint(30, 220))),
+            verification_status="waived" if from_user.is_student_verified else "verified",
+            release_id=release_id,
+        )
+        release_offers[release_id] = ReleaseOffer(
+            release_id=release_id,
+            session_id=session_id,
+            room_id=room_item.room_id,
+            seat_number=seat_number,
+            occupant_user_id=from_user.user_id,
+            expected_release_at=iso(completed_at),
+            priority_until=iso(started_at + timedelta(minutes=1)),
+            status="completed",
+            created_at=iso(started_at),
+            queue=[
+                QueueEntry(
+                    queue_id=f"{DEMO_BOT_PREFIX}queue_done_{index:04d}",
+                    user_id=to_user.user_id,
+                    status="completed",
+                    joined_at=iso(started_at + timedelta(minutes=rng.randint(2, 20))),
+                    arrival_expires_at=iso(completed_at + timedelta(minutes=2)),
+                )
+            ],
+            accepted_user_id=to_user.user_id,
+            occupant_confirmed_at=iso(completed_at - timedelta(minutes=rng.randint(0, 2))),
+            seeker_confirmed_at=iso(completed_at),
+            handover_id=handover_id,
+        )
+        handover = HandoverRecord(
+            handover_id=handover_id,
+            release_id=release_id,
+            room_id=room_item.room_id,
+            seat_number=seat_number,
+            from_user_id=from_user.user_id,
+            to_user_id=to_user.user_id,
+            status="completed",
+            occupant_confirmed_at=iso(completed_at - timedelta(minutes=rng.randint(0, 2))),
+            seeker_confirmed_at=iso(completed_at),
+            completed_at=iso(completed_at),
+        )
+        handover_records[handover_id] = handover
+        completed_handovers.append(handover)
+        from_user.seats_shared += 1
+        to_user.successful_claims += 1
+
+    for index, handover in enumerate(rng.sample(completed_handovers, k=min(len(completed_handovers), {"light": 3, "normal": 7, "busy": 12}.get(demo_robot.intensity, 7)))):
+        reporter_is_seeker = rng.random() < 0.65
+        reporter_id = handover.to_user_id if reporter_is_seeker else handover.from_user_id
+        reported_id = handover.from_user_id if reporter_is_seeker else handover.to_user_id
+        reasonable = rng.random() < 0.58
+        reported = users[reported_id]
+        if reasonable:
+            reported.trust_score = max(0, reported.trust_score - 10)
+            reported.reports_count += 1
+        user_reports.append(
+            UserReport(
+                report_id=f"{DEMO_BOT_PREFIX}user_report_{index:03d}",
+                handover_id=handover.handover_id,
+                reporter_user_id=reporter_id,
+                reported_user_id=reported_id,
+                reason=rng.choice(
+                    [
+                        "Demo: 對方遲到，座位交接需要人工跟進。",
+                        "Demo: 現場座位號碼與交接紀錄不一致。",
+                        "Demo: 到場後未能完成交接，提交作課堂示範。",
+                    ]
+                ),
+                created_at=iso(parse_dt(handover.completed_at or iso(current)) + timedelta(minutes=rng.randint(1, 30))),
+                score_delta=-10 if reasonable else 0,
+                score_applied=reasonable,
+                status=rng.choice(["open", "reviewing", "resolved"]),
+                evidence_status="accepted" if reasonable else "manual_review",
+                ai_verdict="reasonable" if reasonable else "manual_review",
+                ai_confidence=rng.randint(62, 92) if reasonable else rng.randint(38, 67),
+                ai_reason="Demo AI: 圖片與描述大致吻合，建議管理員抽查。" if reasonable else "Demo AI: 證據不足，建議人工審核。",
+            )
+        )
+
+    for index in range({"light": 1, "normal": 3, "busy": 5}.get(demo_robot.intensity, 3)):
+        user = random_demo_user(rng, demo_users)
+        appeals.append(
+            Appeal(
+                appeal_id=f"{DEMO_BOT_PREFIX}appeal_{index:03d}",
+                user_id=user.user_id,
+                email=user.email,
+                reason="Demo: 用戶對投訴扣分提出申訴，等待管理員處理。",
+                status=rng.choice(["open", "reviewing"]),
+                created_at=iso(current - timedelta(hours=rng.randint(2, 54))),
+            )
+        )
+
+    pending_users = [user for user in demo_users if not user.is_student_verified][: {"light": 2, "normal": 5, "busy": 8}.get(demo_robot.intensity, 5)]
+    for index, user in enumerate(pending_users):
+        school = rng.choice(DEMO_SCHOOLS)
+        student_verification_reviews.append(
+            StudentVerificationReview(
+                review_id=f"{DEMO_BOT_PREFIX}student_review_{index:03d}",
+                user_id=user.user_id,
+                student_id=user.student_id,
+                status="pending",
+                submitted_at=iso(current - timedelta(hours=rng.randint(1, 36))),
+                verification=Verification(
+                    verification_id=f"{DEMO_BOT_PREFIX}verify_{index:03d}",
+                    status="pending",
+                    confidence=rng.randint(48, 76),
+                    checked_at=iso(current - timedelta(hours=rng.randint(1, 36))),
+                    message="Demo AI: 學生證資料需要人工核對。",
+                    details=StudentCardDetails(
+                        student_name=user.display_name,
+                        school_name=school,
+                        school_verified=True,
+                        school_match=school,
+                        school_verification_source="Demo official school list",
+                    ),
+                ),
+            )
+        )
+
+    for index, user in enumerate(rng.sample(demo_users, k=min(len(demo_users), 18))):
+        notifications.append(
+            Notification(
+                notification_id=f"{DEMO_BOT_PREFIX}noti_{index:03d}",
+                user_id=user.user_id,
+                type="demo_activity",
+                title="Demo 模式活動更新",
+                body="系統正在模擬自修室使用、釋出與交接狀態。",
+                created_at=iso(current - timedelta(minutes=rng.randint(1, 90))),
+                dedupe_key=f"{DEMO_BOT_PREFIX}noti:{user.user_id}",
+            )
+        )
+
+    return [
+        f"按 {peak_label} 生成 {active_created} 個使用中座位",
+        f"建立 {release_created} 個釋出/交接中座位",
+        f"加入 {report_created} 個現場佔用率回報",
+        f"補齊 {handover_target} 個過去交接紀錄",
+    ]
+
+
+def advance_demo_robot_increment(current: datetime, rng: random.Random) -> list[str]:
+    current_hk = current.astimezone(HK_TZ)
+    peak_factor, peak_label = demo_robot_peak_factor(current_hk, demo_robot.intensity)
+    demo_users = [user for user in users.values() if is_demo_id(user.user_id)]
+    if len(demo_users) < 20:
+        return seed_demo_robot_history(current, rng)
+
+    events: list[str] = []
+    report_count = max(2, min(16, round(3 + peak_factor * 5)))
+    for index in range(report_count):
+        room_item = rng.choice(ROOM_CATALOG)
+        reporter = random_demo_user(rng, demo_users)
+        score = round(20 + 48 * peak_factor * demo_room_weight(room_item.room_id) * rng.uniform(0.7, 1.18))
+        availability_reports.append(
+            AvailabilityReport(
+                report_id=f"{DEMO_BOT_PREFIX}availability_tick_{int(current.timestamp())}_{index}",
+                room_id=room_item.room_id,
+                user_id=reporter.user_id,
+                level=demo_level_from_score(min(100, score)),
+                submitted_at=iso(current - timedelta(minutes=rng.randint(0, 7))),
+                note=f"Demo robot live tick: {peak_label}",
+            )
+        )
+    events.append(f"新增 {report_count} 個即時佔用率回報")
+
+    candidate_sessions = [
+        session
+        for session in seat_sessions.values()
+        if is_demo_id(session.session_id) and session.status == "active" and not session.release_id
+    ]
+    rng.shuffle(candidate_sessions)
+    new_releases = min(len(candidate_sessions), max(1, round(peak_factor * 3)))
+    for index, session in enumerate(candidate_sessions[:new_releases]):
+        owner = users.get(session.user_id)
+        if not owner:
+            continue
+        release_id = f"{DEMO_BOT_PREFIX}release_tick_{int(current.timestamp())}_{index}"
+        seeker = random_demo_user(rng, demo_users, exclude={owner.user_id})
+        release = ReleaseOffer(
+            release_id=release_id,
+            session_id=session.session_id,
+            room_id=session.room_id,
+            seat_number=session.seat_number,
+            occupant_user_id=owner.user_id,
+            expected_release_at=iso(current + timedelta(minutes=rng.randint(12, 70))),
+            priority_until=iso(current - timedelta(minutes=1)),
+            status="open",
+            created_at=iso(current),
+            queue=[
+                QueueEntry(
+                    queue_id=f"{DEMO_BOT_PREFIX}queue_tick_{int(current.timestamp())}_{index}",
+                    user_id=seeker.user_id,
+                    status="active_claim",
+                    joined_at=iso(current - timedelta(minutes=rng.randint(0, 3))),
+                    claim_expires_at=iso(current + timedelta(minutes=rng.randint(4, 9))),
+                )
+            ],
+        )
+        session.status = "releasing"
+        session.release_id = release_id
+        release_offers[release_id] = release
+        owner.seats_shared += 1
+    if new_releases:
+        events.append(f"新增 {new_releases} 個即將釋出座位")
+
+    claimed = [
+        release
+        for release in release_offers.values()
+        if is_demo_id(release.release_id) and release.status == "claimed" and release.accepted_user_id
+    ]
+    rng.shuffle(claimed)
+    completed = 0
+    for release in claimed[: max(0, round(peak_factor))]:
+        handover = get_or_create_handover(release)
+        stamp = iso(current)
+        release.occupant_confirmed_at = release.occupant_confirmed_at or stamp
+        release.seeker_confirmed_at = release.seeker_confirmed_at or stamp
+        release.status = "completed"
+        handover.occupant_confirmed_at = handover.occupant_confirmed_at or stamp
+        handover.seeker_confirmed_at = handover.seeker_confirmed_at or stamp
+        handover.completed_at = handover.completed_at or stamp
+        handover.status = "completed"
+        old_session = seat_sessions.get(release.session_id)
+        if old_session:
+            old_session.status = "completed"
+        if release.accepted_user_id and release.accepted_user_id in users:
+            users[release.accepted_user_id].successful_claims += 1
+        completed += 1
+    if completed:
+        events.append(f"完成 {completed} 個交接")
+
+    return events
+
+
+def demo_robot_status_payload() -> dict[str, Any]:
+    demo_user_ids = {user.user_id for user in users.values() if is_demo_id(user.user_id)}
+    demo_sessions = [item for item in seat_sessions.values() if is_demo_id(item.session_id) or item.user_id in demo_user_ids]
+    demo_releases = [
+        item
+        for item in release_offers.values()
+        if is_demo_id(item.release_id) or item.occupant_user_id in demo_user_ids or item.accepted_user_id in demo_user_ids
+    ]
+    current_hk = hk_datetime()
+    _, peak_label = demo_robot_peak_factor(current_hk, demo_robot.intensity)
+    return {
+        "enabled": demo_robot.enabled,
+        "intensity": demo_robot.intensity,
+        "updated_at": demo_robot.updated_at,
+        "last_run_at": demo_robot.last_run_at,
+        "last_seeded_at": demo_robot.last_seeded_at,
+        "peak_label": peak_label,
+        "generated_users": len(demo_user_ids),
+        "active_sessions": sum(1 for item in demo_sessions if item.status in {"active", "releasing", "handover_pending"}),
+        "open_releases": sum(1 for item in demo_releases if item.status in {"open", "claimed"}),
+        "completed_handovers": sum(1 for item in handover_records.values() if is_demo_id(item.handover_id)),
+        "availability_reports": sum(1 for item in availability_reports if is_demo_id(item.report_id) or item.user_id in demo_user_ids),
+        "reports": sum(1 for item in user_reports if is_demo_id(item.report_id)),
+        "appeals": sum(1 for item in appeals if is_demo_id(item.appeal_id)),
+        "last_events": demo_robot.last_events[-6:],
+    }
+
+
+def run_demo_robot(seed_history: bool = False, force: bool = False) -> bool:
+    global demo_robot
+    if not demo_robot.enabled:
+        return False
+    current = now()
+    if not force and demo_robot.last_run_at:
+        try:
+            if parse_dt(demo_robot.last_run_at) + timedelta(minutes=4) > current:
+                return False
+        except ValueError:
+            pass
+    rng = random.Random(f"{current.date().isoformat()}:{current.hour}:{current.minute // 4}:{demo_robot.intensity}:{len(users)}")
+    events = seed_demo_robot_history(current, rng) if seed_history else advance_demo_robot_increment(current, rng)
+    demo_robot.last_run_at = iso(current)
+    if seed_history:
+        demo_robot.last_seeded_at = iso(current)
+    demo_robot.last_events = (demo_robot.last_events + events)[-12:]
+    return bool(events)
+
+
+def maybe_run_demo_robot() -> None:
+    if run_demo_robot(seed_history=False, force=False):
+        save_state()
+
+
+def update_demo_robot_for_admin(admin: User, enabled: bool, intensity: str, seed_history: bool = True) -> dict[str, Any]:
+    global demo_robot
+    ensure_demo_admin_allowed()
+    current = now()
+    safe_intensity = intensity if intensity in {"light", "normal", "busy"} else "normal"
+    demo_robot.enabled = enabled
+    demo_robot.intensity = safe_intensity  # type: ignore[assignment]
+    demo_robot.updated_at = iso(current)
+    demo_robot.last_events = [
+        f"{admin.display_name or admin.email} {'開啟' if enabled else '關閉'} Demo 模式",
+    ]
+    if enabled:
+        run_demo_robot(seed_history=seed_history, force=True)
+    save_state()
+    return admin_dashboard_payload(admin.user_id)
+
+
 def admin_dashboard_payload(admin_user_id: str, days: int = 7) -> dict[str, Any]:
     pending_reviews = [item for item in student_verification_reviews if item.status == "pending"]
     open_reports = [item for item in user_reports if item.status in {"open", "reviewing"}]
@@ -2350,6 +2995,7 @@ def admin_dashboard_payload(admin_user_id: str, days: int = 7) -> dict[str, Any]
             for item in sorted(appeals, key=lambda appeal: appeal.created_at, reverse=True)
         ],
         "occupancy_trends": occupancy_trends(days),
+        "demo_robot": demo_robot_status_payload(),
     }
 
 
@@ -2723,6 +3369,7 @@ def list_rooms(
     search: str = "",
     user_id: str | None = None,
 ) -> list[dict[str, Any]]:
+    maybe_run_demo_robot()
     expire_stale_claims()
     query = search.strip().lower()
     if user_id:
@@ -2739,6 +3386,7 @@ def list_rooms(
 
 @app.get("/api/rooms/{room_id}")
 def get_room(room_id: str, user_id: str | None = None) -> dict[str, Any]:
+    maybe_run_demo_robot()
     expire_stale_claims()
     room_item = require_room(room_id)
     if user_id:
@@ -2846,6 +3494,7 @@ def release_seat(session_id: str, request: ReleaseSeatRequest) -> dict[str, Any]
 
 @app.get("/api/releases")
 def list_releases(room_id: str | None = None, user_id: str | None = None) -> list[dict[str, Any]]:
+    maybe_run_demo_robot()
     expire_stale_claims()
     user = require_user(user_id, allow_blocked=True) if user_id else None
     result: list[dict[str, Any]] = []
@@ -3247,6 +3896,7 @@ def create_appeal(request: AppealRequest) -> dict[str, Any]:
 
 @app.get("/api/activity")
 def activity() -> dict[str, Any]:
+    maybe_run_demo_robot()
     return {
         "availability_reports": [item.model_dump() for item in availability_reports[-10:]],
         "handovers": [item.model_dump() for item in list(handover_records.values())[-10:]],
@@ -3405,6 +4055,7 @@ def get_admin_dashboard_token(
     cookie: str | None = Header(default=None),
 ) -> dict[str, Any]:
     admin = admin_user_from_bearer(authorization, cookie)
+    maybe_run_demo_robot()
     payload = admin_dashboard_payload(admin.user_id, days)
     payload["admin"] = user_admin_summary(admin)
     return payload
@@ -3460,10 +4111,27 @@ def update_appeal_status_token(
     return update_appeal_status_for_admin(admin_user_from_bearer(authorization, cookie), appeal_id, request)
 
 
+@app.post("/api/admin/token/demo-robot")
+def update_demo_robot_token(
+    request: DemoRobotTokenRequest,
+    authorization: str | None = Header(default=None),
+    cookie: str | None = Header(default=None),
+) -> dict[str, Any]:
+    admin = admin_user_from_bearer(authorization, cookie)
+    return update_demo_robot_for_admin(admin, request.enabled, request.intensity, request.seed_history)
+
+
 @app.get("/api/admin/dashboard")
 def get_admin_dashboard(admin_user_id: str, days: int = Query(default=7, ge=1, le=30)) -> dict[str, Any]:
     admin = require_admin_user(admin_user_id)
+    maybe_run_demo_robot()
     return admin_dashboard_payload(admin.user_id, days)
+
+
+@app.post("/api/admin/demo-robot")
+def update_demo_robot(request: DemoRobotRequest) -> dict[str, Any]:
+    admin = require_admin_user(request.admin_user_id)
+    return update_demo_robot_for_admin(admin, request.enabled, request.intensity, request.seed_history)
 
 
 @app.post("/api/admin/student-verifications/{review_id}/approve")
@@ -3636,7 +4304,7 @@ def ensure_demo_admin_allowed() -> bool:
 @app.post("/api/admin/demo-seed")
 def seed_demo_state() -> dict[str, Any]:
     global users, password_hashes, seat_sessions, release_offers, availability_reports
-    global notifications, handover_records, user_reports, appeals, student_verification_reviews, tokens
+    global notifications, handover_records, user_reports, appeals, student_verification_reviews, tokens, demo_robot
 
     firestore_override = ensure_demo_admin_allowed()
 
@@ -3757,6 +4425,7 @@ def seed_demo_state() -> dict[str, Any]:
             "user_reports": [item.model_dump() for item in new_user_reports],
             "appeals": [item.model_dump() for item in new_appeals],
             "student_verification_reviews": [item.model_dump() for item in new_student_verification_reviews],
+            "demo_robot": DemoRobotSettings().model_dump(),
             "updated_at": iso(now()),
         }
     )
@@ -3772,6 +4441,7 @@ def seed_demo_state() -> dict[str, Any]:
     user_reports = new_user_reports
     appeals = new_appeals
     student_verification_reviews = new_student_verification_reviews
+    demo_robot = DemoRobotSettings()
 
     queue_release_payload = release_payload(release, user_id=queue_student.user_id)
     return {
@@ -3903,7 +4573,7 @@ def complete_demo_handover() -> dict[str, Any]:
 @app.post("/api/admin/reset")
 def reset_state() -> dict[str, str]:
     global users, password_hashes, seat_sessions, release_offers, availability_reports
-    global notifications, handover_records, user_reports, appeals, student_verification_reviews, tokens
+    global notifications, handover_records, user_reports, appeals, student_verification_reviews, tokens, demo_robot
     store.clear()
     tokens = {}
     users = {}
@@ -3916,5 +4586,6 @@ def reset_state() -> dict[str, str]:
     user_reports = []
     appeals = []
     student_verification_reviews = []
+    demo_robot = DemoRobotSettings()
     save_state()
     return {"status": "reset", "storage": store.backend}

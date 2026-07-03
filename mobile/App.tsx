@@ -88,6 +88,7 @@ import {
   AdminOccupancyTrend,
   AppUser,
   DemoSeedResponse,
+  DemoRobotStatus,
   HandoverRecord,
   NotificationItem,
   OccupancyLevel,
@@ -605,6 +606,21 @@ const APP_COPY = {
     adminManualReviewHint: 'AI 未通過的學生證會在此人工審核。',
     adminTrendHint: '分數由現場回報與 App 使用量估算。',
     adminNotAllowed: '此帳戶沒有管理員權限。',
+    adminDemoRobotTitle: 'Demo 模式機械人',
+    adminDemoRobotBody: '模擬用戶登記、回報、釋出與交接，讓課堂展示有真實活動感。',
+    adminDemoRobotOn: '已開啟',
+    adminDemoRobotOff: '已關閉',
+    adminDemoRobotEnable: '開啟 Demo',
+    adminDemoRobotDisable: '關閉 Demo',
+    adminDemoRobotLight: '輕量',
+    adminDemoRobotNormal: '正常',
+    adminDemoRobotBusy: '繁忙',
+    adminDemoRobotUsers: '模擬用戶',
+    adminDemoRobotReports: '回報',
+    adminDemoRobotHandovers: '交接',
+    adminDemoRobotLastRun: '最後推進',
+    adminDemoRobotSeeded: '已按香港時間生成 Demo 數據。',
+    adminDemoRobotStopped: 'Demo 機械人已停止產生新活動。',
     settingsTitle: '設定',
     settingsSubtitle: '調整語言、外觀和帳號操作。',
     languageTitle: '語言',
@@ -985,6 +1001,21 @@ const APP_COPY = {
     adminManualReviewHint: 'Student cards that AI cannot approve appear here for manual review.',
     adminTrendHint: 'Scores combine field reports and app usage.',
     adminNotAllowed: 'This account does not have admin permission.',
+    adminDemoRobotTitle: 'Demo activity robot',
+    adminDemoRobotBody: 'Simulates user registrations, reports, releases, and handovers for classroom demos.',
+    adminDemoRobotOn: 'Enabled',
+    adminDemoRobotOff: 'Disabled',
+    adminDemoRobotEnable: 'Enable demo',
+    adminDemoRobotDisable: 'Disable demo',
+    adminDemoRobotLight: 'Light',
+    adminDemoRobotNormal: 'Normal',
+    adminDemoRobotBusy: 'Busy',
+    adminDemoRobotUsers: 'Demo users',
+    adminDemoRobotReports: 'Reports',
+    adminDemoRobotHandovers: 'Handovers',
+    adminDemoRobotLastRun: 'Last run',
+    adminDemoRobotSeeded: 'Demo data generated using Hong Kong time.',
+    adminDemoRobotStopped: 'Demo robot stopped generating new activity.',
     settingsTitle: 'Settings',
     settingsSubtitle: 'Adjust language, appearance, and account actions.',
     languageTitle: 'Language',
@@ -2322,6 +2353,22 @@ export default function App() {
     });
   }
 
+  async function setDemoRobot(enabled: boolean, intensity: 'light' | 'normal' | 'busy') {
+    await run('admin-demo-robot', async () => {
+      const user = requireUser();
+      const dashboard = await api.setDemoRobot({
+        admin_user_id: user.user_id,
+        enabled,
+        intensity,
+        seed_history: enabled,
+        note: enabled ? 'Demo robot enabled in EasyStudy admin dashboard.' : 'Demo robot disabled in EasyStudy admin dashboard.',
+      });
+      setAdminDashboard(dashboard);
+      await refreshUserData(user);
+      setMessage(enabled ? copy.adminDemoRobotSeeded : copy.adminDemoRobotStopped);
+    });
+  }
+
   async function seedDemoAndLogin() {
     await run('demoSeed', async () => {
       const response = await api.seedDemoData();
@@ -2484,6 +2531,7 @@ export default function App() {
         onRemoveStudentVerification={removeStudentVerification}
         onUpdateReport={updateReportCase}
         onUpdateAppeal={updateAppealCase}
+        onSetDemoRobot={setDemoRobot}
       />
     ) : activeTab === 'settings' ? (
       <SettingsScreen
@@ -4671,6 +4719,7 @@ function AdminScreen({
   onRemoveStudentVerification,
   onUpdateReport,
   onUpdateAppeal,
+  onSetDemoRobot,
 }: {
   dashboard: AdminDashboard | null;
   currentUser: AppUser | null;
@@ -4681,6 +4730,7 @@ function AdminScreen({
   onRemoveStudentVerification: (userId: string) => void;
   onUpdateReport: (reportId: string, status: AdminCaseStatus, restoreScore?: boolean) => void;
   onUpdateAppeal: (appealId: string, status: AdminCaseStatus) => void;
+  onSetDemoRobot: (enabled: boolean, intensity: 'light' | 'normal' | 'busy') => void;
 }) {
   const { brandGradient, colors, styles } = useDesign();
   const { copy, language } = useI18n();
@@ -4724,6 +4774,12 @@ function AdminScreen({
         <AdminKpiCard icon={Library} label={copy.adminActiveSessions} value={String(dashboard.summary.active_sessions)} tone="green" />
         <AdminKpiCard icon={BadgeCheck} label={copy.adminVerifiedStudents} value={String(dashboard.summary.student_verified_users)} tone="blue" />
       </View>
+
+      <DemoRobotAdminCard
+        status={dashboard.demo_robot}
+        busy={busy === 'admin-demo-robot'}
+        onSetDemoRobot={onSetDemoRobot}
+      />
 
       <View style={styles.card}>
         <View style={styles.sectionHeader}>
@@ -4833,6 +4889,107 @@ function AdminScreen({
         ))}
       </View>
     </ScrollView>
+  );
+}
+
+function DemoRobotAdminCard({
+  status,
+  busy,
+  onSetDemoRobot,
+}: {
+  status: DemoRobotStatus;
+  busy: boolean;
+  onSetDemoRobot: (enabled: boolean, intensity: 'light' | 'normal' | 'busy') => void;
+}) {
+  const { colors, styles } = useDesign();
+  const { copy, language } = useI18n();
+  const intensityOptions: Array<{ value: 'light' | 'normal' | 'busy'; label: string }> = [
+    { value: 'light', label: copy.adminDemoRobotLight },
+    { value: 'normal', label: copy.adminDemoRobotNormal },
+    { value: 'busy', label: copy.adminDemoRobotBusy },
+  ];
+  const lastRun = status.last_run_at ? formatTime(status.last_run_at, language) : copy.notSet;
+  return (
+    <View style={styles.demoRobotCard}>
+      <View style={styles.demoRobotHeader}>
+        <View style={styles.demoRobotIcon}>
+          <Sparkles color={colors.primary} size={20} strokeWidth={2.6} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.sectionTitle}>{copy.adminDemoRobotTitle}</Text>
+          <Text style={styles.cardText}>{copy.adminDemoRobotBody}</Text>
+        </View>
+        <View style={[styles.demoRobotStatusPill, status.enabled && styles.demoRobotStatusPillActive]}>
+          <Text style={[styles.demoRobotStatusText, status.enabled && styles.demoRobotStatusTextActive]}>
+            {status.enabled ? copy.adminDemoRobotOn : copy.adminDemoRobotOff}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.demoRobotStats}>
+        <DemoRobotStat label={copy.adminDemoRobotUsers} value={String(status.generated_users)} />
+        <DemoRobotStat label={copy.adminActiveSessions} value={String(status.active_sessions)} />
+        <DemoRobotStat label={copy.adminDemoRobotReports} value={String(status.availability_reports)} />
+        <DemoRobotStat label={copy.adminDemoRobotHandovers} value={String(status.completed_handovers)} />
+      </View>
+
+      <View style={styles.demoRobotMetaRow}>
+        <Text style={styles.mutedText}>{status.peak_label}</Text>
+        <Text style={styles.mutedText}>{copy.adminDemoRobotLastRun}: {lastRun}</Text>
+      </View>
+
+      {status.last_events.length ? (
+        <View style={styles.demoRobotEventList}>
+          {status.last_events.slice(-3).map((event, index) => (
+            <Text key={`${event}-${index}`} style={styles.mutedText}>• {event}</Text>
+          ))}
+        </View>
+      ) : null}
+
+      <View style={styles.demoRobotIntensityRow}>
+        {intensityOptions.map((option) => (
+          <Pressable
+            key={option.value}
+            disabled={busy}
+            style={[
+              styles.demoRobotIntensityButton,
+              status.intensity === option.value && styles.demoRobotIntensityButtonActive,
+              busy && styles.disabledButton,
+            ]}
+            onPress={() => onSetDemoRobot(true, option.value)}
+          >
+            <Text style={[styles.demoRobotIntensityText, status.intensity === option.value && styles.demoRobotIntensityTextActive]}>
+              {option.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={styles.profileAvatarActions}>
+        <SmallAction
+          label={busy ? copy.processing : status.enabled ? copy.adminDemoRobotDisable : copy.adminDemoRobotEnable}
+          disabled={busy}
+          tone={status.enabled ? 'ghost' : 'primary'}
+          onPress={() => onSetDemoRobot(!status.enabled, status.intensity)}
+        />
+        <SmallAction
+          label={copy.adminRefresh}
+          disabled={busy}
+          tone="ghost"
+          onPress={() => onSetDemoRobot(true, status.intensity)}
+        />
+      </View>
+    </View>
+  );
+}
+
+function DemoRobotStat({ label, value }: { label: string; value: string }) {
+  const { styles } = useDesign();
+  return (
+    <View style={styles.demoRobotStat}>
+      <Text style={styles.demoRobotStatValue}>{value}</Text>
+      <Text style={styles.demoRobotStatLabel}>{label}</Text>
+    </View>
   );
 }
 
@@ -7479,6 +7636,112 @@ function createStyles(theme: StitchTheme) {
   adminKpiItem: {
     flexBasis: '47%',
     flexGrow: 1,
+  },
+  demoRobotCard: {
+    backgroundColor: theme.dark ? 'rgba(9, 28, 45, 0.86)' : '#F3FBFF',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.26)' : 'rgba(8, 122, 141, 0.22)',
+    borderRadius: 18,
+    borderWidth: 1,
+    gap: 12,
+    padding: 14,
+    ...cardShadow,
+  },
+  demoRobotHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 11,
+  },
+  demoRobotIcon: {
+    alignItems: 'center',
+    backgroundColor: softPrimaryBg,
+    borderRadius: 15,
+    height: 42,
+    justifyContent: 'center',
+    width: 42,
+  },
+  demoRobotStatusPill: {
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  demoRobotStatusPillActive: {
+    backgroundColor: colors.successContainer,
+    borderColor: theme.dark ? 'rgba(125, 221, 183, 0.36)' : 'rgba(15, 122, 91, 0.22)',
+  },
+  demoRobotStatusText: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  demoRobotStatusTextActive: {
+    color: colors.success,
+  },
+  demoRobotStats: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  demoRobotStat: {
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexBasis: '47%',
+    flexGrow: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 10,
+  },
+  demoRobotStatValue: {
+    color: colors.text,
+    fontSize: 21,
+    fontWeight: '900',
+  },
+  demoRobotStatLabel: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  demoRobotMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    justifyContent: 'space-between',
+  },
+  demoRobotEventList: {
+    backgroundColor: theme.dark ? 'rgba(143, 215, 255, 0.08)' : 'rgba(143, 215, 255, 0.16)',
+    borderRadius: 12,
+    gap: 4,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+  },
+  demoRobotIntensityRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  demoRobotIntensityButton: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    flex: 1,
+    paddingVertical: 10,
+  },
+  demoRobotIntensityButtonActive: {
+    backgroundColor: activeAccentBg,
+    borderColor: activeAccentBorder,
+  },
+  demoRobotIntensityText: {
+    color: colors.muted,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  demoRobotIntensityTextActive: {
+    color: colors.primary,
   },
   adminCaseCard: {
     backgroundColor: colors.surfaceLow,

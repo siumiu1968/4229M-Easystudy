@@ -179,6 +179,49 @@ def test_admin_dashboard_token_accepts_aulama_admin_session(client: TestClient, 
     assert response["admin"]["display_name"] == "Global Admin"
 
 
+def test_admin_can_enable_demo_robot_activity(client: TestClient) -> None:
+    admin = _register(client, "250345400@stu.vtc.edu.hk", "Peter Admin", "ES-ADMIN")
+
+    enabled = _json(
+        client.post(
+            "/api/admin/demo-robot",
+            json={
+                "admin_user_id": admin["user_id"],
+                "enabled": True,
+                "intensity": "normal",
+                "seed_history": True,
+                "note": "pytest demo robot",
+            },
+        )
+    )
+
+    assert enabled["demo_robot"]["enabled"] is True
+    assert enabled["demo_robot"]["generated_users"] >= 100
+    assert enabled["summary"]["active_sessions"] > 0
+    assert enabled["summary"]["open_releases"] > 0
+    assert enabled["occupancy_trends"]
+
+    rooms = _json(client.get("/api/rooms"))
+    assert any(room["summary"]["app_occupied_count"] > 0 for room in rooms)
+
+    releases = client.get("/api/releases")
+    assert releases.status_code == 200
+    assert len(releases.json()) > 0
+
+    disabled = _json(
+        client.post(
+            "/api/admin/demo-robot",
+            json={
+                "admin_user_id": admin["user_id"],
+                "enabled": False,
+                "intensity": "normal",
+                "seed_history": False,
+            },
+        )
+    )
+    assert disabled["demo_robot"]["enabled"] is False
+
+
 def test_firebase_lookup_preserves_provider_photo_url(monkeypatch: pytest.MonkeyPatch) -> None:
     class FakeResponse:
         def __enter__(self) -> "FakeResponse":

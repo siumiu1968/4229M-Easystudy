@@ -314,6 +314,23 @@ export type AdminDashboardSummary = {
   open_releases: number;
 };
 
+export type DemoRobotStatus = {
+  enabled: boolean;
+  intensity: 'light' | 'normal' | 'busy';
+  updated_at?: string | null;
+  last_run_at?: string | null;
+  last_seeded_at?: string | null;
+  peak_label: string;
+  generated_users: number;
+  active_sessions: number;
+  open_releases: number;
+  completed_handovers: number;
+  availability_reports: number;
+  reports: number;
+  appeals: number;
+  last_events: string[];
+};
+
 export type AdminDashboardUser = AppUser & {
   active_session?: SeatSession | null;
   pending_reports_against: number;
@@ -344,6 +361,7 @@ export type AdminDashboard = {
   user_reports: UserReport[];
   appeals: Appeal[];
   occupancy_trends: AdminOccupancyTrend[];
+  demo_robot: DemoRobotStatus;
 };
 
 export type UserProfile = {

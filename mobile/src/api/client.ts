@@ -289,6 +289,18 @@ export const api = {
       body: JSON.stringify({ note: '', restore_score: false, ...input }),
     });
   },
+  setDemoRobot(input: {
+    admin_user_id: string;
+    enabled: boolean;
+    intensity: 'light' | 'normal' | 'busy';
+    seed_history?: boolean;
+    note?: string;
+  }): Promise<AdminDashboard> {
+    return request<AdminDashboard>('/admin/demo-robot', {
+      method: 'POST',
+      body: JSON.stringify({ seed_history: true, note: '', ...input }),
+    });
+  },
   addFavorite(userId: string, roomId: string): Promise<{ user: AppUser }> {
     return request<{ user: AppUser }>(`/users/${userId}/favorites/${roomId}`, { method: 'POST' });
   },
