@@ -10,6 +10,7 @@ import {
   Animated,
   Easing,
   Image,
+  type ImageSourcePropType,
   DimensionValue,
   LogBox,
   Linking,
@@ -106,6 +107,44 @@ const authWelcomeImage = require('./assets/auth-welcome-illustration.png');
 const googleLogo = require('./assets/google-g-logo.png');
 const askAiIcon = require('./assets/ask-ai-icon.png');
 const roomImage = require('./assets/study-room.png');
+const roomCoverImages: Record<string, ImageSourcePropType> = {
+  'aberdeen-public-library-study-room': require('./assets/room-covers/aberdeen-public-library-study-room.jpg'),
+  'chai-wan-public-library-study-room': require('./assets/room-covers/chai-wan-public-library-study-room.jpg'),
+  'cheung-chau-public-library-study-room': require('./assets/room-covers/cheung-chau-public-library-study-room.jpg'),
+  'fa-yuen-street-public-library-study-room': require('./assets/room-covers/fa-yuen-street-public-library-study-room.jpg'),
+  'fanling-public-library-study-room': require('./assets/room-covers/fanling-public-library-study-room.jpg'),
+  'kowloon-public-library-study-room': require('./assets/room-covers/kowloon-public-library-study-room.jpg'),
+  'lai-chi-kok-public-library-study-room': require('./assets/room-covers/lai-chi-kok-public-library-study-room.jpg'),
+  'lam-tin-public-library-study-room': require('./assets/room-covers/lam-tin-public-library-study-room.jpg'),
+  'lockhart-road-public-library-study-room': require('./assets/room-covers/lockhart-road-public-library-study-room.jpg'),
+  'ma-on-shan-public-library-study-room': require('./assets/room-covers/ma-on-shan-public-library-study-room.jpg'),
+  'ngau-chi-wan-public-library-study-room': require('./assets/room-covers/ngau-chi-wan-public-library-study-room.jpg'),
+  'ngau-tau-kok-public-library-study-room': require('./assets/room-covers/ngau-tau-kok-public-library-study-room.jpg'),
+  'north-kwai-chung-public-library-study-room': require('./assets/room-covers/north-kwai-chung-public-library-study-room.jpg'),
+  'ping-shan-tin-shui-wai-public-library-study-room': require('./assets/room-covers/ping-shan-tin-shui-wai-public-library-study-room.jpg'),
+  'po-on-road-public-library-study-room': require('./assets/room-covers/po-on-road-public-library-study-room.jpg'),
+  'pok-fu-lam-public-library-study-room': require('./assets/room-covers/pok-fu-lam-public-library-study-room.jpg'),
+  'quarry-bay-public-library-study-room': require('./assets/room-covers/quarry-bay-public-library-study-room.jpg'),
+  'sai-kung-public-library-study-room': require('./assets/room-covers/sai-kung-public-library-study-room.jpg'),
+  'san-po-kong-public-library-study-room': require('./assets/room-covers/san-po-kong-public-library-study-room.jpg'),
+  'sha-tin-public-library-study-room': require('./assets/room-covers/sha-tin-public-library-study-room.jpg'),
+  'sham-shui-po-public-library-study-room': require('./assets/room-covers/sham-shui-po-public-library-study-room.jpg'),
+  'shek-tong-tsui-public-library-study-room': require('./assets/room-covers/shek-tong-tsui-public-library-study-room.jpg'),
+  'sheung-shui-public-library-study-room': require('./assets/room-covers/sheung-shui-public-library-study-room.jpg'),
+  'shui-wo-street-public-library-study-room': require('./assets/room-covers/shui-wo-street-public-library-study-room.jpg'),
+  'south-kwai-chung-public-library-study-room': require('./assets/room-covers/south-kwai-chung-public-library-study-room.jpg'),
+  'tai-po-public-library-study-room': require('./assets/room-covers/tai-po-public-library-study-room.jpg'),
+  'tiu-keng-leng-public-library-study-room': require('./assets/room-covers/tiu-keng-leng-public-library-study-room.jpg'),
+  'to-kwa-wan-public-library-study-room': require('./assets/room-covers/to-kwa-wan-public-library-study-room.jpg'),
+  'tseung-kwan-o-public-library-study-room': require('./assets/room-covers/tseung-kwan-o-public-library-study-room.jpg'),
+  'tsing-yi-public-library-study-room': require('./assets/room-covers/tsing-yi-public-library-study-room.jpg'),
+  'tsuen-wan-public-library-study-room': require('./assets/room-covers/tsuen-wan-public-library-study-room.jpg'),
+  'tuen-mun-public-library-study-room': require('./assets/room-covers/tuen-mun-public-library-study-room.jpg'),
+  'tung-chung-public-library-study-room': require('./assets/room-covers/tung-chung-public-library-study-room.jpg'),
+  'yau-ma-tei-public-library-study-room': require('./assets/room-covers/yau-ma-tei-public-library-study-room.jpg'),
+  'yuen-chau-kok-public-library-study-room': require('./assets/room-covers/yuen-chau-kok-public-library-study-room.jpg'),
+  'yuen-long-public-library-study-room': require('./assets/room-covers/yuen-long-public-library-study-room.jpg'),
+};
 const focusForestSound = require('./assets/audio/focus-forest.mp3');
 const focusRainSound = require('./assets/audio/focus-rain.mp3');
 const focusWhiteNoiseSound = require('./assets/audio/focus-white-noise.mp3');
@@ -230,6 +269,10 @@ const ROOM_COORDINATES: Record<string, Coordinates> = {
   'cheung-chau-public-library-study-room': { latitude: 22.20681943, longitude: 114.02834637 },
   'tung-chung-public-library-study-room': { latitude: 22.2906245, longitude: 113.9442607 },
 };
+
+function roomCoverImage(room: Pick<Room, 'room_id'>): ImageSourcePropType {
+  return roomCoverImages[room.room_id] ?? roomImage;
+}
 
 const APP_COPY = {
   'zh-Hant': {
@@ -3278,7 +3321,7 @@ function HomeFavoriteRooms({
   onRoomPress: (room: Room) => void;
   onBrowseQuietRooms: () => void;
 }) {
-  const { colors, levelCopy, surfaceGradient, styles } = useDesign();
+  const { colors, levelCopy, styles } = useDesign();
   const { copy, language } = useI18n();
 
   if (rooms.length === 0) {
@@ -3317,24 +3360,31 @@ function HomeFavoriteRooms({
             <Pressable
               accessibilityLabel={`${copy.favoriteHomeTitle}: ${roomName}`}
               key={room.room_id}
-              style={styles.favoriteShortcutCard}
+              style={styles.favoriteCoverCard}
               onPress={() => onRoomPress(room)}
             >
-              <LinearGradient colors={surfaceGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.favoriteShortcutGradient}>
-                <View style={[styles.favoriteShortcutIcon, { backgroundColor: level.bg }]}>
-                  <Library color={level.color} size={20} strokeWidth={2.6} />
-                </View>
-                <View style={styles.favoriteShortcutTextBlock}>
-                  <Text style={[styles.favoriteShortcutName, styles.libraryNameText]} numberOfLines={1}>{roomName}</Text>
-                  <View style={styles.favoriteShortcutMetaRow}>
-                    <Text style={styles.favoriteShortcutMeta} numberOfLines={1}>
-                      {roomArea}{distanceText ? ` · ${distanceText}` : ''}
-                    </Text>
-                    <View style={[styles.favoriteShortcutLevel, { backgroundColor: level.bg }]}>
-                      <CircleGauge color={level.color} size={13} strokeWidth={2.6} />
-                      <Text style={[styles.favoriteShortcutLevelText, { color: level.color }]}>{level.zh}</Text>
-                    </View>
+              <Image source={roomCoverImage(room)} style={styles.favoriteCoverImage} />
+              <LinearGradient
+                colors={['rgba(4, 9, 18, 0.04)', 'rgba(4, 9, 18, 0.54)', 'rgba(4, 9, 18, 0.92)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 0, y: 1 }}
+                style={styles.favoriteCoverOverlay}
+              >
+                <View style={styles.favoriteCoverTopRow}>
+                  <View style={styles.favoriteCoverBadge}>
+                    <Star color={colors.warning} fill={colors.tertiaryContainer} size={13} strokeWidth={2.6} />
+                    <Text style={styles.favoriteCoverBadgeText}>{copy.favoritePinnedBadge}</Text>
                   </View>
+                  <View style={[styles.favoriteCoverLevel, { backgroundColor: level.bg }]}>
+                    <CircleGauge color={level.color} size={13} strokeWidth={2.6} />
+                    <Text style={[styles.favoriteCoverLevelText, { color: level.color }]}>{level.zh}</Text>
+                  </View>
+                </View>
+                <View style={styles.favoriteCoverTextBlock}>
+                  <Text style={[styles.favoriteCoverName, styles.libraryNameText]} numberOfLines={1}>{roomName}</Text>
+                  <Text style={styles.favoriteCoverMeta} numberOfLines={1}>
+                    {roomArea}{distanceText ? ` · ${distanceText}` : ''}
+                  </Text>
                 </View>
               </LinearGradient>
             </Pressable>
@@ -3548,6 +3598,7 @@ function HomeScreen({
   const sortToastAnim = useRef(new Animated.Value(0)).current;
   const hasSearch = search.trim().length > 0;
   const roomCountLabel = rooms.length === totalRooms ? `${totalRooms} ${copy.roomsUnit}` : `${rooms.length}/${totalRooms} ${copy.roomsUnit}`;
+  const heroCover = rooms[0] ? roomCoverImage(rooms[0]) : roomCoverImages['shek-tong-tsui-public-library-study-room'] ?? roomImage;
   const showSortToast = useCallback(
     (mode: SortMode) => {
       const label =
@@ -3593,7 +3644,7 @@ function HomeScreen({
       {!hasSearch ? (
         <>
           <View style={styles.homeHero}>
-            <Image source={roomImage} style={styles.heroImage} />
+            <Image source={heroCover} style={styles.heroImage} />
             <FloatingAccent style={styles.heroOrbOne} />
             <FloatingAccent style={styles.heroOrbTwo} delay={500} duration={3800} />
             <LinearGradient colors={heroOverlayGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroText}>
@@ -4924,55 +4975,73 @@ function RoomCard({
   onPress: () => void;
   onToggleFavorite: () => void;
 }) {
-  const { colors, levelCopy, surfaceGradient, styles } = useDesign();
+  const { colors, levelCopy, styles } = useDesign();
   const { copy, language } = useI18n();
   const occupancyMeta = levelCopy[room.summary.app_occupancy_level];
+  const reportedMeta = levelCopy[room.summary.reported_occupancy_level];
+  const roomName = language === 'en' ? room.name : room.name_zh;
+  const secondaryName = language === 'en' ? room.name_zh : room.name;
+  const districtLabel = language === 'en' ? room.district : room.district_zh;
   function handleOpenMap(event: { stopPropagation?: () => void }) {
     event.stopPropagation?.();
     openRoomMap(room);
   }
   return (
     <Pressable style={[styles.roomCard, guestMode && styles.roomCardReadonly]} onPress={guestMode ? undefined : onPress}>
-      <LinearGradient colors={surfaceGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.roomCardGradient}>
-        <View style={[styles.roomCardAccent, { backgroundColor: occupancyMeta.color }]} />
-        <View style={styles.roomCardTop}>
-          <View style={[styles.roomIconBadge, { backgroundColor: occupancyMeta.bg }]}>
-            <Library color={occupancyMeta.color} size={23} strokeWidth={2.45} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.roomName}>{language === 'en' ? room.name : room.name_zh}</Text>
-            <Text style={styles.roomEnglish}>{language === 'en' ? room.name_zh : room.name}</Text>
-            {room.is_favorite ? (
-              <View style={styles.roomFavoriteBadge}>
-                <Star color={colors.warning} fill={colors.tertiaryContainer} size={12} strokeWidth={2.5} />
-                <Text style={styles.roomFavoriteBadgeText}>{copy.favoritePinnedBadge}</Text>
-              </View>
-            ) : null}
+      <Image source={roomCoverImage(room)} style={styles.roomCoverImage} />
+      <LinearGradient
+        colors={['rgba(3, 7, 16, 0.02)', 'rgba(3, 7, 16, 0.58)', 'rgba(3, 7, 16, 0.96)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={styles.roomCoverOverlay}
+      >
+        <View style={styles.roomCoverTopRow}>
+          <View style={styles.roomCoverStudyBadge}>
+            <Library color="#B8F7E4" size={15} strokeWidth={2.7} />
+            <Text style={styles.roomCoverStudyBadgeText}>{copy.rooms}</Text>
           </View>
           {guestMode ? null : (
-            <Pressable accessibilityLabel={room.is_favorite ? copy.favoriteRemovedMessage : copy.favoriteAddedMessage} style={styles.favoriteButton} onPress={(event) => {
+            <Pressable accessibilityLabel={room.is_favorite ? copy.favoriteRemovedMessage : copy.favoriteAddedMessage} style={styles.roomCoverFavoriteButton} onPress={(event) => {
               event.stopPropagation();
               onToggleFavorite();
             }}>
-              <Star color={room.is_favorite ? colors.warning : colors.outline} fill={room.is_favorite ? colors.tertiaryContainer : 'transparent'} size={21} />
+              <Star color={room.is_favorite ? colors.warning : 'rgba(255, 255, 255, 0.76)'} fill={room.is_favorite ? colors.tertiaryContainer : 'transparent'} size={22} strokeWidth={2.6} />
             </Pressable>
           )}
         </View>
-        <Pressable
-          accessibilityLabel={`${copy.openMap}: ${room.district_zh} ${room.address}`}
-          style={styles.metaLine}
-          onPress={handleOpenMap}
-        >
-          <MapPin color={colors.muted} size={16} />
-          <Text style={styles.metaText} numberOfLines={2}>{room.district_zh} · {room.address}{distanceText ? ` · ${distanceText}` : ''}</Text>
-          <Text style={styles.mapLinkText}>{copy.openMap}</Text>
-        </Pressable>
-        <View style={styles.chipRow}>
-          <OccupancyChip label={copy.appUserOccupancy} level={room.summary.app_occupancy_level} />
-          <OccupancyChip label={copy.reportedOccupancy} level={room.summary.reported_occupancy_level} />
-          <View style={styles.releaseChip}>
-            <Flame color={colors.primary} size={15} />
-            <Text style={styles.releaseChipText}>{room.summary.release_count} {copy.releasesCount}</Text>
+        <View style={styles.roomCoverContent}>
+          <Text style={styles.roomCoverName} numberOfLines={1}>{roomName}</Text>
+          <Text style={styles.roomCoverEnglish} numberOfLines={1}>{secondaryName}</Text>
+          {room.is_favorite ? (
+            <View style={styles.roomCoverFavoriteBadge}>
+              <Star color={colors.warning} fill={colors.tertiaryContainer} size={12} strokeWidth={2.5} />
+              <Text style={styles.roomCoverFavoriteBadgeText}>{copy.favoritePinnedBadge}</Text>
+            </View>
+          ) : null}
+          <Pressable
+            accessibilityLabel={`${copy.openMap}: ${districtLabel} ${room.address}`}
+            style={styles.roomCoverMapRow}
+            onPress={handleOpenMap}
+          >
+            <MapPin color="rgba(255, 255, 255, 0.78)" size={16} />
+            <Text style={styles.roomCoverMapText} numberOfLines={1}>{districtLabel} · {room.address}{distanceText ? ` · ${distanceText}` : ''}</Text>
+            <Text style={styles.roomCoverMapLink}>{copy.openMap}</Text>
+          </Pressable>
+        </View>
+        <View style={styles.roomCoverChipRow}>
+          <View style={[styles.roomCoverChip, styles.roomCoverChipPrimary]}>
+            <ChartLine color="#79F2C8" size={17} strokeWidth={2.7} />
+            <View>
+              <Text style={styles.roomCoverChipLabel}>{copy.appUserOccupancy}</Text>
+              <Text style={styles.roomCoverChipValue}>{occupancyMeta.zh}</Text>
+            </View>
+          </View>
+          <View style={styles.roomCoverChip}>
+            <UsersRound color="#8FD7FF" size={17} strokeWidth={2.7} />
+            <View>
+              <Text style={styles.roomCoverChipLabel}>{copy.reportedOccupancy}</Text>
+              <Text style={styles.roomCoverChipValue}>{reportedMeta.zh}</Text>
+            </View>
           </View>
         </View>
       </LinearGradient>
@@ -6392,6 +6461,76 @@ function createStyles(theme: StitchTheme) {
     fontSize: 11,
     fontWeight: '900',
   },
+  favoriteCoverCard: {
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.20)' : 'rgba(8, 122, 141, 0.18)',
+    borderRadius: 18,
+    borderWidth: 1,
+    height: 154,
+    overflow: 'hidden',
+    position: 'relative',
+    width: 250,
+    ...cardShadow,
+  },
+  favoriteCoverImage: {
+    height: '100%',
+    position: 'absolute',
+    resizeMode: 'cover',
+    width: '100%',
+  },
+  favoriteCoverOverlay: {
+    flex: 1,
+    justifyContent: 'space-between',
+    padding: 12,
+  },
+  favoriteCoverTopRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  favoriteCoverBadge: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(10, 17, 31, 0.54)',
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  favoriteCoverBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  favoriteCoverLevel: {
+    alignItems: 'center',
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  favoriteCoverLevelText: {
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  favoriteCoverTextBlock: {
+    gap: 4,
+  },
+  favoriteCoverName: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '900',
+    textShadowColor: 'rgba(0, 0, 0, 0.40)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 8,
+  },
+  favoriteCoverMeta: {
+    color: 'rgba(255, 255, 255, 0.78)',
+    fontSize: 12,
+    fontWeight: '800',
+  },
   favoriteEmptyNudge: {
     alignItems: 'center',
     backgroundColor: colors.surface,
@@ -7007,11 +7146,13 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '800',
   },
   roomCard: {
-    backgroundColor: colors.surface,
-    borderColor: colors.outlineSoft,
-    borderRadius: 8,
+    backgroundColor: theme.dark ? '#07111F' : '#0A1524',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.20)' : 'rgba(8, 122, 141, 0.22)',
+    borderRadius: 24,
     borderWidth: 1,
+    minHeight: 268,
     overflow: 'hidden',
+    position: 'relative',
     ...cardShadow,
   },
   roomCardGradient: {
@@ -7036,6 +7177,145 @@ function createStyles(theme: StitchTheme) {
     flexDirection: 'row',
     gap: 12,
     justifyContent: 'space-between',
+  },
+  roomCoverImage: {
+    height: '100%',
+    position: 'absolute',
+    resizeMode: 'cover',
+    width: '100%',
+  },
+  roomCoverOverlay: {
+    flex: 1,
+    gap: 12,
+    justifyContent: 'flex-end',
+    minHeight: 268,
+    padding: 18,
+  },
+  roomCoverTopRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    left: 16,
+    position: 'absolute',
+    right: 16,
+    top: 16,
+    zIndex: 2,
+  },
+  roomCoverStudyBadge: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(8, 17, 31, 0.60)',
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  roomCoverStudyBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  roomCoverFavoriteButton: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(8, 17, 31, 0.72)',
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 46,
+    justifyContent: 'center',
+    width: 46,
+  },
+  roomCoverContent: {
+    gap: 6,
+    paddingRight: 6,
+  },
+  roomCoverName: {
+    color: '#FFFFFF',
+    fontFamily: AULAMA_READ_FONT,
+    fontSize: 27,
+    fontWeight: '900',
+    letterSpacing: -0.4,
+    textShadowColor: 'rgba(0, 0, 0, 0.48)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 10,
+  },
+  roomCoverEnglish: {
+    color: 'rgba(255, 255, 255, 0.82)',
+    fontFamily: AULAMA_READ_FONT,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  roomCoverFavoriteBadge: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255, 224, 138, 0.18)',
+    borderColor: 'rgba(255, 224, 138, 0.34)',
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 5,
+    marginTop: 3,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+  roomCoverFavoriteBadgeText: {
+    color: '#FFE08A',
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  roomCoverMapRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 7,
+    marginTop: 4,
+    minHeight: 28,
+  },
+  roomCoverMapText: {
+    color: 'rgba(255, 255, 255, 0.78)',
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  roomCoverMapLink: {
+    color: '#9BE7FF',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  roomCoverChipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 9,
+  },
+  roomCoverChip: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(33, 90, 135, 0.32)',
+    borderColor: 'rgba(143, 215, 255, 0.14)',
+    borderRadius: 14,
+    borderWidth: 1,
+    flex: 1,
+    flexDirection: 'row',
+    gap: 8,
+    minHeight: 58,
+    minWidth: 134,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  roomCoverChipPrimary: {
+    backgroundColor: 'rgba(10, 119, 86, 0.42)',
+    borderColor: 'rgba(121, 242, 200, 0.22)',
+  },
+  roomCoverChipLabel: {
+    color: 'rgba(255, 255, 255, 0.72)',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  roomCoverChipValue: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '900',
+    marginTop: 2,
   },
   roomIconBadge: {
     alignItems: 'center',
