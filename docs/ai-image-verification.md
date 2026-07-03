@@ -35,7 +35,12 @@ The backend sends a system prompt plus a task-specific prompt.
   transcription, or returning names, student numbers, school names, QR codes,
   barcodes, or any other personal data.
 - Student-card AI `verified` responses below
-  `EASYSTUDY_STUDENT_CARD_AI_MIN_CONFIDENCE` are downgraded to `needs_retake`.
+  `EASYSTUDY_STUDENT_CARD_AI_MIN_CONFIDENCE` are downgraded to `pending` so
+  an admin can review them manually.
+- If backend AI is temporarily unavailable or not configured, student-card
+  uploads with an image become `pending` instead of being auto-approved. They
+  appear in the admin dashboard for manual review.
+- Obvious non-card images should remain `needs_retake` and are not verified.
 - Ambiguous cases must return `needs_retake`; the app should never treat
   uncertain AI output as verified.
 - The model must return only JSON with `status`, `confidence`, and `reason`.
@@ -52,7 +57,7 @@ DASHSCOPE_BASE_URL=https://dashscope-intl.aliyuncs.com/compatible-mode/v1
 DASHSCOPE_VISION_MODEL=qwen3-vl-plus
 DASHSCOPE_REQUIRE_AI=1
 EASYSTUDY_AI_IMAGE_MAX_BYTES=4194304
-EASYSTUDY_STUDENT_CARD_AI_MIN_CONFIDENCE=85
+EASYSTUDY_STUDENT_CARD_AI_MIN_CONFIDENCE=70
 EASYSTUDY_STUDENT_CARD_LOCAL_MIN_CONFIDENCE=90
 EASYSTUDY_ALLOW_LOCAL_STUDENT_CARD_VERIFICATION=0
 ```
@@ -67,6 +72,42 @@ interactive coding tools, with dedicated `coding-intl.dashscope.aliyuncs.com`
 base URLs and usage restrictions. For EasyStudy backend verification, use a
 regular Model Studio pay-as-you-go API key or a workspace API key with the
 matching regional OpenAI-compatible endpoint.
+
+If a `sk-sp-` key is temporarily tested in a controlled developer environment,
+the backend requires all three settings to be explicit:
+
+```bash
+DASHSCOPE_ALLOW_CODING_PLAN=1
+DASHSCOPE_BASE_URL=https://coding-intl.dashscope.aliyuncs.com/v1
+DASHSCOPE_VISION_MODEL=qwen3.7-plus
+```
+
+This mode is not for production EasyStudy traffic. Coding Plan supports exact
+model names only; `qwen3-vl-plus` is not on its Coding Plan vision allowlist.
+
+## 401 Troubleshooting
+
+If Alibaba Cloud returns `invalid_api_key`, `invalid access token or token
+expired`, or `Incorrect API key provided`, do not silently fall back and call
+the result AI verification. Treat the request as not verified and send the
+student-card upload to manual review.
+
+Check the following in order:
+
+1. The secret file or environment variable contains the current complete key,
+   not a masked key copied from the console.
+2. The key type matches the endpoint. Model Studio workspace/pay-as-you-go keys
+   use the workspace compatible-mode endpoint; Coding Plan `sk-sp-` keys use
+   `https://coding-intl.dashscope.aliyuncs.com/v1`.
+3. The model name is supported by that plan. For Coding Plan vision tests, use
+   `qwen3.7-plus`, `qwen3.6-plus`, `qwen3.5-plus`, or `kimi-k2.5`.
+4. If the same key returns 401 even with the matching Coding Plan endpoint and
+   a supported model, reset or regenerate the key in Alibaba Cloud Model Studio.
+
+On 2026-07-03, the VPS key file was tested without printing the secret. It
+returned 401 even against `https://coding-intl.dashscope.aliyuncs.com/v1` with
+`qwen3.7-plus`, so that key must be treated as expired/revoked/invalid until it
+is regenerated.
 
 ## VPS Secret Handling
 

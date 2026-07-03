@@ -13,6 +13,7 @@ import {
   Room,
   SeatMapResponse,
   SeatSession,
+  StudentVerificationReview,
   UserProfile,
   Verification,
 } from '../types/easystudy';
@@ -230,8 +231,8 @@ export const api = {
     local_verification?: LocalVerificationPayload;
     image_base64?: string;
     image_mime_type?: string;
-  }): Promise<{ user: AppUser; verification: Verification }> {
-    return request<{ user: AppUser; verification: Verification }>(`/users/${userId}/student-verification`, {
+  }): Promise<{ user: AppUser; verification: Verification; manual_review?: StudentVerificationReview | null }> {
+    return request<{ user: AppUser; verification: Verification; manual_review?: StudentVerificationReview | null }>(`/users/${userId}/student-verification`, {
       method: 'POST',
       body: JSON.stringify({ user_id: userId, ...input }),
     });

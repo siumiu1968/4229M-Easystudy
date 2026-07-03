@@ -388,9 +388,12 @@ const APP_COPY = {
     studentVerificationBody: '完成學生證驗證後，可豁免登記座位相片驗證，亦會比普通用戶早約 1 分鐘收到收藏自修室的釋出通知。',
     studentVerified: '已驗證學生身份',
     studentNotVerified: '未驗證學生身份',
+    studentPendingReview: '學生身份正在人工審核',
+    studentManualReviewBody: '學生證已提交人工審核，通常需時約一個工作天；審核結果會以通知顯示。',
     studentCardPhoto: '學生證相片',
     verifying: '驗證中...',
     uploadStudentVerify: '上傳學生證並驗證',
+    studentManualReviewSubmitted: '學生證已提交人工審核，通常需時約一個工作天。你會在通知中收到結果。',
     currentSeatTitle: '我目前的座位',
     seat: '座位',
     status: '狀態',
@@ -741,9 +744,12 @@ const APP_COPY = {
     studentVerificationBody: 'After student card verification, seat photo verification can be waived and favourite study-room release notifications arrive about 1 minute earlier.',
     studentVerified: 'Student verified',
     studentNotVerified: 'Student not verified',
+    studentPendingReview: 'Student status under manual review',
+    studentManualReviewBody: 'Your student card has been sent for manual review. This usually takes about one working day, and the result will appear in notifications.',
     studentCardPhoto: 'Student card photo',
     verifying: 'Verifying...',
     uploadStudentVerify: 'Upload student card and verify',
+    studentManualReviewSubmitted: 'Your student card has been sent for manual review. This usually takes about one working day.',
     currentSeatTitle: 'My current seat',
     seat: 'Seat',
     status: 'Status',
@@ -1999,9 +2005,6 @@ export default function App() {
       const user = requireUser();
       if (!studentCardUri) throw new Error('請先上傳學生證相片。');
       const localVerification = await verifyImageLocally({ imageUri: studentCardUri, kind: 'student_card' });
-      if (localVerification?.status === 'needs_retake') {
-        throw new Error(`本地 AI 驗證未通過：${localVerification.reason}`);
-      }
       const response = await api.verifyStudent(user.user_id, {
         student_id: user.student_id,
         photo_hint: localVerification?.status === 'verified'
@@ -2021,7 +2024,9 @@ export default function App() {
           ? localVerification?.status === 'verified'
             ? '學生身份已完成手機本地 AI 驗證，以後可豁免座位相片驗證。'
             : '學生身份已驗證，以後可豁免座位相片驗證並優先看到釋出座位。'
-          : '學生身份驗證未通過，請重新上傳更清晰學生證相片。',
+          : response.user.student_verification_status === 'pending' || response.manual_review
+            ? copy.studentManualReviewSubmitted
+            : '學生身份驗證未通過，請重新上傳更清晰學生證相片。',
       );
     });
   }
@@ -3921,8 +3926,18 @@ function ProfileScreen({
       <View style={styles.card}>
         <Text style={styles.cardTitle}>{copy.studentVerificationTitle}</Text>
         <Text style={styles.cardText}>{copy.studentVerificationBody}</Text>
-        <InfoStrip text={currentUser.is_student_verified ? copy.studentVerified : copy.studentNotVerified} />
-        {!currentUser.is_student_verified ? (
+        <InfoStrip
+          tone={currentUser.student_verification_status === 'pending' ? 'warning' : 'info'}
+          text={
+            currentUser.is_student_verified
+              ? copy.studentVerified
+              : currentUser.student_verification_status === 'pending'
+                ? copy.studentPendingReview
+                : copy.studentNotVerified
+          }
+        />
+        {currentUser.student_verification_status === 'pending' ? <Text style={styles.cardText}>{copy.studentManualReviewBody}</Text> : null}
+        {!currentUser.is_student_verified && currentUser.student_verification_status !== 'pending' ? (
           <UploadBox
             title={copy.studentCardPhoto}
             value={studentCardUri}
@@ -3933,8 +3948,14 @@ function ProfileScreen({
         ) : null}
         <PrimaryAction
           icon={ShieldCheck}
-          label={busy === 'verifyStudent' ? copy.verifying : copy.uploadStudentVerify}
-          disabled={busy === 'verifyStudent' || currentUser.is_student_verified || !studentCardUri}
+          label={
+            busy === 'verifyStudent'
+              ? copy.verifying
+              : currentUser.student_verification_status === 'pending'
+                ? copy.studentPendingReview
+                : copy.uploadStudentVerify
+          }
+          disabled={busy === 'verifyStudent' || currentUser.is_student_verified || currentUser.student_verification_status === 'pending' || !studentCardUri}
           onPress={onVerifyStudent}
         />
       </View>

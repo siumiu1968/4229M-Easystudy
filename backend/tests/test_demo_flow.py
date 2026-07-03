@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -285,7 +286,7 @@ def test_student_verification_without_image_is_rejected(client: TestClient) -> N
     )
 
     assert response["user"]["is_student_verified"] is False
-    assert response["user"]["student_verification_status"] == "pending"
+    assert response["user"]["student_verification_status"] == "none"
     assert response["verification"]["status"] == "needs_retake"
     assert "requires an uploaded image" in response["verification"]["message"]
 
@@ -312,8 +313,10 @@ def test_student_verification_rejects_unsupported_local_without_backend_ai(clien
     )
 
     assert response["user"]["is_student_verified"] is False
-    assert response["verification"]["status"] == "needs_retake"
-    assert "Backend AI student-card verification is not configured" in response["verification"]["message"]
+    assert response["user"]["student_verification_status"] == "pending"
+    assert response["verification"]["status"] == "pending"
+    assert "manual review" in response["verification"]["message"]
+    assert response["manual_review"]["status"] == "pending"
 
 
 def test_student_verification_rejects_client_local_verdict_when_not_allowed(
@@ -342,11 +345,13 @@ def test_student_verification_rejects_client_local_verdict_when_not_allowed(
     )
 
     assert response["user"]["is_student_verified"] is False
-    assert response["verification"]["status"] == "needs_retake"
-    assert "Backend AI student-card verification is not configured" in response["verification"]["message"]
+    assert response["user"]["student_verification_status"] == "pending"
+    assert response["verification"]["status"] == "pending"
+    assert "manual review" in response["verification"]["message"]
+    assert response["manual_review"]["status"] == "pending"
 
 
-def test_student_verification_rejects_low_confidence_ai_verified(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_student_verification_sends_low_confidence_ai_verified_to_manual_review(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     user = _register(client, "student.lowconf@stu.vtc.edu.hk", "Low Confidence AI", "S20005")
     monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "test-key")
     monkeypatch.setattr(main, "STUDENT_CARD_AI_MIN_CONFIDENCE", 85)
@@ -384,9 +389,54 @@ def test_student_verification_rejects_low_confidence_ai_verified(client: TestCli
     )
 
     assert response["user"]["is_student_verified"] is False
-    assert response["verification"]["status"] == "needs_retake"
+    assert response["user"]["student_verification_status"] == "pending"
+    assert response["verification"]["status"] == "pending"
     assert response["verification"]["confidence"] == 72
-    assert "not strong enough" in response["verification"]["message"]
+    assert "manual review" in response["verification"]["message"]
+    assert response["manual_review"]["status"] == "pending"
+
+
+def test_student_verification_rejects_obvious_non_card_ai_result(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    user = _register(client, "student.garbage@stu.vtc.edu.hk", "Garbage Image", "S20007")
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "test-key")
+
+    def fake_post(url: str, headers: dict[str, str], json: dict[str, object], timeout: float):
+        class FakeResponse:
+            def raise_for_status(self) -> None:
+                return None
+
+            def json(self) -> dict[str, object]:
+                return {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": '{"status":"needs_retake","confidence":12,"reason":"The image is blank and not a student card."}'
+                            }
+                        }
+                    ]
+                }
+
+        return FakeResponse()
+
+    monkeypatch.setattr(main.httpx, "post", fake_post)
+
+    response = _json(
+        client.post(
+            f"/api/users/{user['user_id']}/student-verification",
+            json={
+                "user_id": user["user_id"],
+                "student_id": "S20007",
+                "image_base64": "c3R1ZGVudA==",
+                "image_mime_type": "image/jpeg",
+            },
+        )
+    )
+
+    assert response["user"]["is_student_verified"] is False
+    assert response["user"]["student_verification_status"] == "none"
+    assert response["verification"]["status"] == "needs_retake"
+    assert response["verification"]["confidence"] == 12
+    assert response["manual_review"] is None
 
 
 def test_dashscope_payload_uses_guarded_json_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -437,6 +487,59 @@ def test_dashscope_payload_uses_guarded_json_prompt(monkeypatch: pytest.MonkeyPa
     assert content[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
 
 
+def test_coding_plan_key_is_not_used_by_production_backend(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "sk-sp-test-key")
+    monkeypatch.setattr(main, "DASHSCOPE_ALLOW_CODING_PLAN", False)
+
+    with pytest.raises(RuntimeError, match="Coding Plan"):
+        main.validate_dashscope_runtime_config()
+
+
+def test_coding_plan_requires_dedicated_url_and_exact_vision_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "sk-sp-test-key")
+    monkeypatch.setattr(main, "DASHSCOPE_ALLOW_CODING_PLAN", True)
+    monkeypatch.setattr(main, "DASHSCOPE_BASE_URL", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
+    monkeypatch.setattr(main, "DASHSCOPE_VISION_MODEL", "qwen3.7-plus")
+
+    with pytest.raises(RuntimeError, match="coding-intl.dashscope.aliyuncs.com"):
+        main.validate_dashscope_runtime_config()
+
+    monkeypatch.setattr(main, "DASHSCOPE_BASE_URL", main.CODING_PLAN_COMPAT_BASE_URL)
+    monkeypatch.setattr(main, "DASHSCOPE_VISION_MODEL", "qwen3-vl-plus")
+    with pytest.raises(RuntimeError, match="exact supported vision model"):
+        main.validate_dashscope_runtime_config()
+
+    monkeypatch.setattr(main, "DASHSCOPE_VISION_MODEL", "qwen3.7-plus")
+    main.validate_dashscope_runtime_config()
+
+
+def test_dashscope_http_status_errors_include_redacted_body(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "sk-test-key")
+    monkeypatch.setattr(main, "DASHSCOPE_BASE_URL", "https://dashscope.example.test/v1")
+    monkeypatch.setattr(main, "DASHSCOPE_VISION_MODEL", "qwen3-vl-plus")
+
+    request = httpx.Request("POST", "https://dashscope.example.test/v1/chat/completions")
+    response = httpx.Response(
+        401,
+        request=request,
+        text='{"code":"invalid_api_key","message":"bad sk-test-key"}',
+    )
+
+    def fake_post(url: str, headers: dict[str, str], json: dict[str, object], timeout: float):
+        raise httpx.HTTPStatusError("unauthorized", request=request, response=response)
+
+    monkeypatch.setattr(main.httpx, "post", fake_post)
+
+    with pytest.raises(RuntimeError) as exc:
+        main.verify_image_with_dashscope("aW1hZ2U=", "image/jpeg")
+
+    message = str(exc.value)
+    assert "HTTP 401" in message
+    assert "invalid_api_key" in message
+    assert "sk-test-key" not in message
+    assert "[redacted]" in message
+
+
 def test_student_card_prompt_forbids_personal_data_extraction() -> None:
     system_prompt = main.AI_VERIFIER_SYSTEM_PROMPT
     task_prompt = main.ai_verification_prompt(student_card=True)
@@ -446,10 +549,10 @@ def test_student_card_prompt_forbids_personal_data_extraction() -> None:
     assert "Do not OCR" in task_prompt
     assert "student ID" in task_prompt
     assert "institution name/logo" in task_prompt
-    assert "student portrait/photo" in task_prompt
+    assert "portrait/photo" in task_prompt
     assert "student number" in task_prompt
-    assert "cards missing any required category" in task_prompt
-    assert "If uncertain, choose needs_retake" in task_prompt
+    assert "generic business cards" in task_prompt
+    assert "human admin can review" in task_prompt
 
 
 def test_manual_full_seat_handover_flow(client: TestClient) -> None:

@@ -65,15 +65,28 @@ GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 FIREBASE_WEB_API_KEY = os.getenv("FIREBASE_WEB_API_KEY", "")
 FIREBASE_AUTH_LOOKUP_URL = "https://identitytoolkit.googleapis.com/v1/accounts:lookup"
 DASHSCOPE_API_KEY = read_secret_env("DASHSCOPE_API_KEY", "DASHSCOPE_API_KEY_FILE")
+MODEL_STUDIO_COMPAT_BASE_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+CODING_PLAN_COMPAT_BASE_URL = "https://coding-intl.dashscope.aliyuncs.com/v1"
+CODING_PLAN_VISION_MODELS = {"qwen3.7-plus", "qwen3.6-plus", "qwen3.5-plus", "kimi-k2.5"}
+DASHSCOPE_IS_CODING_PLAN_KEY = DASHSCOPE_API_KEY.startswith("sk-sp-")
+DASHSCOPE_ALLOW_CODING_PLAN = os.getenv("DASHSCOPE_ALLOW_CODING_PLAN", "").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
 DASHSCOPE_BASE_URL = os.getenv(
     "DASHSCOPE_BASE_URL",
-    "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+    CODING_PLAN_COMPAT_BASE_URL if DASHSCOPE_IS_CODING_PLAN_KEY else MODEL_STUDIO_COMPAT_BASE_URL,
 ).rstrip("/")
-DASHSCOPE_VISION_MODEL = os.getenv("DASHSCOPE_VISION_MODEL", "qwen3-vl-plus")
+DASHSCOPE_VISION_MODEL = os.getenv(
+    "DASHSCOPE_VISION_MODEL",
+    "qwen3.7-plus" if DASHSCOPE_IS_CODING_PLAN_KEY else "qwen3-vl-plus",
+)
 DASHSCOPE_TIMEOUT_SECONDS = float(os.getenv("DASHSCOPE_TIMEOUT_SECONDS", "30"))
 DASHSCOPE_REQUIRE_AI = os.getenv("DASHSCOPE_REQUIRE_AI", "").strip().lower() in {"1", "true", "yes", "on"}
 AI_IMAGE_MAX_BYTES = int(os.getenv("EASYSTUDY_AI_IMAGE_MAX_BYTES", str(4 * 1024 * 1024)))
-STUDENT_CARD_AI_MIN_CONFIDENCE = int(os.getenv("EASYSTUDY_STUDENT_CARD_AI_MIN_CONFIDENCE", "85"))
+STUDENT_CARD_AI_MIN_CONFIDENCE = int(os.getenv("EASYSTUDY_STUDENT_CARD_AI_MIN_CONFIDENCE", "70"))
 STUDENT_CARD_LOCAL_MIN_CONFIDENCE = int(os.getenv("EASYSTUDY_STUDENT_CARD_LOCAL_MIN_CONFIDENCE", "90"))
 ALLOW_LOCAL_STUDENT_CARD_VERIFICATION = os.getenv("EASYSTUDY_ALLOW_LOCAL_STUDENT_CARD_VERIFICATION", "").strip().lower() in {
     "1",
@@ -820,19 +833,22 @@ def image_data_url(image_base64: str, image_mime_type: str | None) -> str:
 def ai_verification_prompt(student_card: bool) -> str:
     if student_card:
         return (
-            "Task: verify an EasyStudy student-card upload. Accept only when the "
-            "image clearly shows a real physical student ID, school card, university "
-            "card, or college card. To return verified, the visible card must show "
-            "all required evidence categories: (1) a school, college, university, "
-            "or institution name/logo area; (2) a student portrait/photo area; "
-            "(3) a student number, student ID, card number, barcode, QR code, or "
-            "equivalent ID-field area; and (4) physical card boundaries or an "
-            "official card layout. Judge only whether these categories are visibly "
-            "present. Do not OCR, transcribe, summarize, or return any readable "
-            "card details. Reject screenshots, screen photos, unrelated photos, "
-            "blurred or cropped cards, cards missing any required category, "
-            "drawings, generated images, and non-card images. If uncertain, choose "
-            "needs_retake."
+            "Task: verify an EasyStudy student-card upload. Accept a real physical "
+            "student ID, school card, university card, or college card when the "
+            "image shows an official card layout and at least three evidence "
+            "categories are visibly present: (1) institution name/logo area; "
+            "(2) portrait/photo area or person-photo placeholder area; (3) student "
+            "number, student ID, card-number, barcode, QR-code, or equivalent "
+            "ID-field area; and (4) physical card boundaries, plastic card edges, "
+            "lanyard badge holder, or another official card presentation. Judge "
+            "only whether the categories are visibly present. Do not OCR, "
+            "transcribe, summarize, or return any readable card details. Reject "
+            "blank images, unrelated photos, generic business cards, bank cards, "
+            "screenshots, screen photos, drawings, generated images, and non-card "
+            "images. If the upload looks like a real student card but one evidence "
+            "category is unclear, return needs_retake with confidence 45-69 so a "
+            "human admin can review it. Return verified only for clear real student "
+            "cards."
         )
     return (
         "Task: verify an EasyStudy study-room seat upload. Accept only when the "
@@ -879,16 +895,64 @@ def failed_verification(message: str, confidence: int = 0) -> Verification:
     )
 
 
+def pending_manual_review(message: str, confidence: int = 0) -> Verification:
+    return Verification(
+        verification_id=f"ver_{uuid4().hex[:8]}",
+        status="pending",
+        confidence=max(0, min(confidence, 100)),
+        checked_at=iso(now()),
+        message=message,
+    )
+
+
 def harden_student_card_ai_verdict(status: VerificationStatus, confidence: int, reason: str) -> tuple[VerificationStatus, int, str]:
     if status != "verified":
+        if confidence >= 45:
+            return (
+                "pending",
+                confidence,
+                "AI could not approve automatically, so this student card has been sent for manual review.",
+            )
         return status, confidence, reason
     if confidence < STUDENT_CARD_AI_MIN_CONFIDENCE:
         return (
-            "needs_retake",
+            "pending",
             confidence,
-            "Student-card evidence was not strong enough. Please retake a clear full card photo.",
+            "Student-card evidence needs manual review before approval.",
         )
     return status, confidence, reason
+
+
+def is_coding_plan_key(api_key: str | None = None) -> bool:
+    return (api_key if api_key is not None else DASHSCOPE_API_KEY).strip().startswith("sk-sp-")
+
+
+def redact_secret_text(text: str) -> str:
+    return re.sub(r"sk-[A-Za-z0-9_-]+", "[redacted]", text)
+
+
+def validate_dashscope_runtime_config() -> None:
+    if not DASHSCOPE_API_KEY:
+        raise RuntimeError("DashScope API key is not configured")
+    if not is_coding_plan_key():
+        return
+    if not DASHSCOPE_ALLOW_CODING_PLAN:
+        raise RuntimeError(
+            "Configured DashScope key is a Coding Plan sk-sp key. Alibaba Cloud documents "
+            "Coding Plan keys for interactive coding tools, not production application "
+            "backends. Use a Model Studio workspace/pay-as-you-go API key for EasyStudy AI verification."
+        )
+    if DASHSCOPE_BASE_URL.rstrip("/") != CODING_PLAN_COMPAT_BASE_URL:
+        raise RuntimeError(
+            "Coding Plan sk-sp keys must use "
+            f"{CODING_PLAN_COMPAT_BASE_URL}; current DASHSCOPE_BASE_URL is {DASHSCOPE_BASE_URL}."
+        )
+    if DASHSCOPE_VISION_MODEL not in CODING_PLAN_VISION_MODELS:
+        supported = ", ".join(sorted(CODING_PLAN_VISION_MODELS))
+        raise RuntimeError(
+            f"Coding Plan requires an exact supported vision model name. "
+            f"Set DASHSCOPE_VISION_MODEL to one of: {supported}."
+        )
 
 
 def verify_image_with_dashscope(
@@ -897,8 +961,7 @@ def verify_image_with_dashscope(
     *,
     student_card: bool = False,
 ) -> Verification:
-    if not DASHSCOPE_API_KEY:
-        raise RuntimeError("DashScope API key is not configured")
+    validate_dashscope_runtime_config()
 
     endpoint = f"{DASHSCOPE_BASE_URL}/chat/completions"
     payload = {
@@ -916,7 +979,7 @@ def verify_image_with_dashscope(
                 ],
             }
         ],
-        "temperature": 0,
+        "temperature": 0.01,
         "max_tokens": 180,
     }
     try:
@@ -930,6 +993,11 @@ def verify_image_with_dashscope(
             timeout=DASHSCOPE_TIMEOUT_SECONDS,
         )
         response.raise_for_status()
+    except httpx.HTTPStatusError as err:
+        body = redact_secret_text(err.response.text[:600])
+        raise RuntimeError(
+            f"DashScope AI verification request failed with HTTP {err.response.status_code}: {body}"
+        ) from err
     except httpx.HTTPError as err:
         raise RuntimeError(f"DashScope AI verification request failed: {err}") from err
 
@@ -992,12 +1060,16 @@ def verification_from_request(
             except HTTPException:
                 raise
             except Exception as err:
-                return failed_verification(f"AI student-card verification unavailable: {err}")
+                return pending_manual_review(
+                    "AI student-card verification is temporarily unavailable. The upload has been sent for manual review.",
+                )
 
         if ALLOW_LOCAL_STUDENT_CARD_VERIFICATION and local_verification and local_verification.status != "unsupported":
             return trusted_local_student_card_verification(local_verification)
 
-        return failed_verification("Backend AI student-card verification is not configured. Please try again later.")
+        return pending_manual_review(
+            "Backend AI student-card verification is not configured. The upload has been sent for manual review.",
+        )
 
     if DASHSCOPE_REQUIRE_AI and not image_base64:
         return Verification(
@@ -2360,8 +2432,17 @@ def verify_student(user_id: str, request: StudentVerificationRequest) -> dict[st
                 item.reviewed_at = verification.checked_at
                 item.reviewed_by = "ai"
                 item.admin_note = "AI verification passed."
-    else:
+    elif verification.status == "pending":
         review = upsert_student_verification_review(user, verification)
+        add_notification(
+            user.user_id,
+            "student_verification_manual_review",
+            "學生身份已提交人工審核",
+            "AI 未能自動通過學生證，管理員會在後台人工審核，通常需時約一個工作天。",
+            dedupe_key=f"student-review-pending:{review.review_id}:{review.submitted_at}",
+        )
+    else:
+        user.student_verification_status = "none"
     save_state()
     return {
         "user": user.model_dump(),
