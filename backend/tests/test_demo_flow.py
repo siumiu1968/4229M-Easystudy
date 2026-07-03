@@ -501,7 +501,7 @@ def test_coding_plan_requires_dedicated_url_and_exact_vision_model(monkeypatch: 
     monkeypatch.setattr(main, "DASHSCOPE_BASE_URL", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
     monkeypatch.setattr(main, "DASHSCOPE_VISION_MODEL", "qwen3.7-plus")
 
-    with pytest.raises(RuntimeError, match="coding-intl.dashscope.aliyuncs.com"):
+    with pytest.raises(RuntimeError, match="coding.dashscope.aliyuncs.com"):
         main.validate_dashscope_runtime_config()
 
     monkeypatch.setattr(main, "DASHSCOPE_BASE_URL", main.CODING_PLAN_COMPAT_BASE_URL)

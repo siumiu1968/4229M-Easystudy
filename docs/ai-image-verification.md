@@ -68,7 +68,7 @@ For Alibaba Cloud regions with workspace-specific endpoints, replace
 
 Do not use a Coding Plan key that starts with `sk-sp-` for the production app
 backend. Alibaba Cloud documents Coding Plan keys as plan-specific keys for
-interactive coding tools, with dedicated `coding-intl.dashscope.aliyuncs.com`
+interactive coding tools, with dedicated `coding.dashscope.aliyuncs.com`
 base URLs and usage restrictions. For EasyStudy backend verification, use a
 regular Model Studio pay-as-you-go API key or a workspace API key with the
 matching regional OpenAI-compatible endpoint.
@@ -78,7 +78,7 @@ the backend requires all three settings to be explicit:
 
 ```bash
 DASHSCOPE_ALLOW_CODING_PLAN=1
-DASHSCOPE_BASE_URL=https://coding-intl.dashscope.aliyuncs.com/v1
+DASHSCOPE_BASE_URL=https://coding.dashscope.aliyuncs.com/v1
 DASHSCOPE_VISION_MODEL=qwen3.7-plus
 ```
 
@@ -98,16 +98,20 @@ Check the following in order:
    not a masked key copied from the console.
 2. The key type matches the endpoint. Model Studio workspace/pay-as-you-go keys
    use the workspace compatible-mode endpoint; Coding Plan `sk-sp-` keys use
-   `https://coding-intl.dashscope.aliyuncs.com/v1`.
+   `https://coding.dashscope.aliyuncs.com/v1`.
 3. The model name is supported by that plan. For Coding Plan vision tests, use
    `qwen3.7-plus`, `qwen3.6-plus`, `qwen3.5-plus`, or `kimi-k2.5`.
 4. If the same key returns 401 even with the matching Coding Plan endpoint and
    a supported model, reset or regenerate the key in Alibaba Cloud Model Studio.
 
-On 2026-07-03, the VPS key file was tested without printing the secret. It
-returned 401 even against `https://coding-intl.dashscope.aliyuncs.com/v1` with
-`qwen3.7-plus`, so that key must be treated as expired/revoked/invalid until it
-is regenerated.
+On 2026-07-03, the VPS key file was tested without printing the secret. The
+same `sk-sp-` key returned 401 against an incorrect `coding-intl` endpoint, but
+succeeded against the documented Coding Plan endpoint
+`https://coding.dashscope.aliyuncs.com/v1` with `qwen3.7-plus`. A 32x32 blank
+PNG vision probe also succeeded and returned a `needs_retake` verdict. This
+confirms the key can perform Coding Plan image input when configured correctly,
+but the Alibaba Cloud usage policy still does not allow using it for EasyStudy's
+production app backend.
 
 ## VPS Secret Handling
 

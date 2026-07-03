@@ -101,7 +101,7 @@ FIREBASE_WEB_API_KEY=replace-with-firebase-web-api-key
 
 Use a regular Model Studio pay-as-you-go key, not a Coding Plan `sk-sp-...`
 key, for the EasyStudy backend. Alibaba Cloud documents `sk-sp-...` keys as
-Coding Plan keys for interactive coding tools, with separate `coding-intl`
+Coding Plan keys for interactive coding tools, with separate `coding.dashscope`
 base URLs and usage restrictions. If a supplied AI key returns `401
 Unauthorized`, remove `DASHSCOPE_API_KEY_FILE` and set `DASHSCOPE_REQUIRE_AI=0`
 so the app continues to use the on-device/local verifier until a valid backend
