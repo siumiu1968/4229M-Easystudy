@@ -27,8 +27,10 @@ The backend sends a system prompt plus a task-specific prompt.
 - Seat verification accepts only clear real-world study-room/library seating
   photos and rejects screenshots, screen photos, selfies, unrelated objects,
   generated images, unsafe images, and unclear photos.
-- Student-card verification accepts only a clear real physical student card or
-  student ID. A verified card must visibly include the required evidence
+- Student-card verification accepts a clear student card/student ID image. For
+  this coursework demo, a clean scan/template/mock card can pass if it clearly
+  represents a student card and the required evidence categories are present.
+  A verified card must visibly include the required evidence
   categories: an institution name/logo area, a student portrait/photo area, a
   student number/ID/card-number/barcode/QR-code field area, and physical card
   boundaries or an official card layout. It explicitly forbids OCR,

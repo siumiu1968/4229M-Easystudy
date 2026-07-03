@@ -35,7 +35,9 @@ def load_local_env() -> None:
         key = key.strip()
         value = value.strip().strip('"').strip("'")
         if key:
-            os.environ.setdefault(key, value)
+            # Local .env is intentionally allowed to override systemd env so the
+            # coursework VPS demo can switch AI providers without root access.
+            os.environ[key] = value
 
 
 load_local_env()
@@ -833,22 +835,30 @@ def image_data_url(image_base64: str, image_mime_type: str | None) -> str:
 def ai_verification_prompt(student_card: bool) -> str:
     if student_card:
         return (
-            "Task: verify an EasyStudy student-card upload. Accept a real physical "
-            "student ID, school card, university card, or college card when the "
+            "Task: verify an EasyStudy student-card upload. Accept a clear image "
+            "or photo of a student ID, school card, university card, or college card when the "
             "image shows an official card layout and at least three evidence "
             "categories are visibly present: (1) institution name/logo area; "
             "(2) portrait/photo area or person-photo placeholder area; (3) student "
             "number, student ID, card-number, barcode, QR-code, or equivalent "
             "ID-field area; and (4) physical card boundaries, plastic card edges, "
-            "lanyard badge holder, or another official card presentation. Judge "
+            "lanyard badge holder, or another official card presentation. For this "
+            "coursework demo, do not reject solely because the image looks like a "
+            "clean scan, template, or mock card if it clearly represents a student "
+            "card and the evidence categories are present. Judge "
             "only whether the categories are visibly present. Do not OCR, "
             "transcribe, summarize, or return any readable card details. Reject "
             "blank images, unrelated photos, generic business cards, bank cards, "
-            "screenshots, screen photos, drawings, generated images, and non-card "
+            "screenshots that do not show a card, screen photos that do not show a card, drawings, and non-card "
             "images. If the upload looks like a real student card but one evidence "
             "category is unclear, return needs_retake with confidence 45-69 so a "
             "human admin can review it. Return verified only for clear real student "
-            "cards."
+            "cards or clear demo student-card images. The confidence value must mean likelihood that this is an "
+            "acceptable student card image, not confidence in your rejection: "
+            "use 0-15 for blank or unrelated images, 0-25 for business/bank/member "
+            "cards or obvious non-student cards, 20-40 for screenshots or drawings "
+            "that do not clearly show a card, 45-69 for plausible but unclear student "
+            "cards, and 70-100 only for acceptable clear student cards."
         )
     return (
         "Task: verify an EasyStudy study-room seat upload. Accept only when the "
@@ -907,7 +917,31 @@ def pending_manual_review(message: str, confidence: int = 0) -> Verification:
 
 def harden_student_card_ai_verdict(status: VerificationStatus, confidence: int, reason: str) -> tuple[VerificationStatus, int, str]:
     if status != "verified":
-        if confidence >= 45:
+        obvious_rejection_terms = (
+            "blank",
+            "unrelated",
+            "business card",
+            "member card",
+            "membership",
+            "bank card",
+            "coffee",
+            "not a student",
+            "non-student",
+            "non-card",
+            "generated",
+            "mockup",
+            "drawing",
+            "abstract",
+            "pattern",
+            "screenshot",
+            "screen photo",
+            "photo of a screen",
+            "does not show a student card",
+        )
+        normalized_reason = reason.lower()
+        if 45 <= confidence < STUDENT_CARD_AI_MIN_CONFIDENCE and not any(
+            term in normalized_reason for term in obvious_rejection_terms
+        ):
             return (
                 "pending",
                 confidence,

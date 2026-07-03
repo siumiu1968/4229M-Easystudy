@@ -439,6 +439,98 @@ def test_student_verification_rejects_obvious_non_card_ai_result(client: TestCli
     assert response["manual_review"] is None
 
 
+def test_student_verification_rejects_high_confidence_non_card_ai_result(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user = _register(client, "student.businesscard@stu.vtc.edu.hk", "Business Card", "S20008")
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "test-key")
+
+    def fake_post(url: str, headers: dict[str, str], json: dict[str, object], timeout: float):
+        class FakeResponse:
+            def raise_for_status(self) -> None:
+                return None
+
+            def json(self) -> dict[str, object]:
+                return {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": '{"status":"needs_retake","confidence":100,"reason":"The image is a member card, not a student ID card."}'
+                            }
+                        }
+                    ]
+                }
+
+        return FakeResponse()
+
+    monkeypatch.setattr(main.httpx, "post", fake_post)
+
+    response = _json(
+        client.post(
+            f"/api/users/{user['user_id']}/student-verification",
+            json={
+                "user_id": user["user_id"],
+                "student_id": "S20008",
+                "image_base64": "Y2FyZA==",
+                "image_mime_type": "image/jpeg",
+            },
+        )
+    )
+
+    assert response["user"]["is_student_verified"] is False
+    assert response["user"]["student_verification_status"] == "none"
+    assert response["verification"]["status"] == "needs_retake"
+    assert response["verification"]["confidence"] == 100
+    assert response["manual_review"] is None
+
+
+def test_student_verification_sends_unclear_card_to_manual_review(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user = _register(client, "student.unclear@stu.vtc.edu.hk", "Unclear Card", "S20009")
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "test-key")
+
+    def fake_post(url: str, headers: dict[str, str], json: dict[str, object], timeout: float):
+        class FakeResponse:
+            def raise_for_status(self) -> None:
+                return None
+
+            def json(self) -> dict[str, object]:
+                return {
+                    "choices": [
+                        {
+                            "message": {
+                                "content": '{"status":"needs_retake","confidence":58,"reason":"The image looks like a real student card, but one evidence category is unclear."}'
+                            }
+                        }
+                    ]
+                }
+
+        return FakeResponse()
+
+    monkeypatch.setattr(main.httpx, "post", fake_post)
+
+    response = _json(
+        client.post(
+            f"/api/users/{user['user_id']}/student-verification",
+            json={
+                "user_id": user["user_id"],
+                "student_id": "S20009",
+                "image_base64": "Y2FyZA==",
+                "image_mime_type": "image/jpeg",
+            },
+        )
+    )
+
+    assert response["user"]["is_student_verified"] is False
+    assert response["user"]["student_verification_status"] == "pending"
+    assert response["verification"]["status"] == "pending"
+    assert response["verification"]["confidence"] == 58
+    assert response["manual_review"]["status"] == "pending"
+
+
 def test_dashscope_payload_uses_guarded_json_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
     captured: dict[str, object] = {}
     monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "test-key")
@@ -553,6 +645,8 @@ def test_student_card_prompt_forbids_personal_data_extraction() -> None:
     assert "student number" in task_prompt
     assert "generic business cards" in task_prompt
     assert "human admin can review" in task_prompt
+    assert "do not reject solely because the image looks like a clean scan, template, or mock card" in task_prompt
+    assert "likelihood that this is an acceptable student card image" in task_prompt
 
 
 def test_manual_full_seat_handover_flow(client: TestClient) -> None:
