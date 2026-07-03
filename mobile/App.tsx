@@ -159,6 +159,12 @@ type AreaGroup = {
 
 const FOCUS_SECONDS = 25 * 60;
 const BREAK_SECONDS = 5 * 60;
+const OCCUPANCY_LEVEL_PRIORITY: Record<OccupancyLevel, number> = {
+  low: 0,
+  medium: 1,
+  no_data: 2,
+  high: 3,
+};
 const REGION_ORDER = ['Hong Kong Island', 'Kowloon', 'New Territories'];
 const REGION_LABELS: Record<string, string> = {
   'Hong Kong Island': '港島',
@@ -291,6 +297,15 @@ const APP_COPY = {
     quickBrowseTitle: '低佔用',
     quickBrowseBody: '按 App 用戶佔用率排序。',
     quickBrowseAction: '瀏覽',
+    favoriteHomeTitle: '常用自修室',
+    favoriteHomeSubtitle: '收藏後會優先顯示，方便一入 App 即刻選擇。',
+    favoriteHomeCount: '已收藏',
+    favoriteHomeEmptyTitle: '未收藏常用自修室',
+    favoriteHomeEmptyBody: '在自修室卡片按星號，之後會在這裡快速開啟。',
+    favoriteHomeEmptyAction: '瀏覽低佔用',
+    favoritePinnedBadge: '常用',
+    favoriteAddedMessage: '已加入常用自修室，首頁會優先顯示。',
+    favoriteRemovedMessage: '已從常用自修室移除。',
     activeSeatHomeTitle: '目前已有座位',
     activeSeatHomeBody: '如準備離開，請至少 10 分鐘前設定釋出時間。',
     activeSeatManage: '設定釋出',
@@ -635,6 +650,15 @@ const APP_COPY = {
     quickBrowseTitle: 'Quiet rooms',
     quickBrowseBody: 'Sort by app-user occupancy and read low / medium / high levels. Guest mode can use this too.',
     quickBrowseAction: 'Browse',
+    favoriteHomeTitle: 'Favourite rooms',
+    favoriteHomeSubtitle: 'Saved rooms stay near the top for fast access.',
+    favoriteHomeCount: 'Saved',
+    favoriteHomeEmptyTitle: 'No favourite rooms yet',
+    favoriteHomeEmptyBody: 'Tap the star on a room card to open it quickly next time.',
+    favoriteHomeEmptyAction: 'Browse quiet rooms',
+    favoritePinnedBadge: 'Saved',
+    favoriteAddedMessage: 'Added to favourite rooms. It will appear first on Home.',
+    favoriteRemovedMessage: 'Removed from favourite rooms.',
     activeSeatHomeTitle: 'You have a current seat',
     activeSeatHomeBody: 'The app treats you as currently seated. If you are leaving, schedule release at least 10 minutes ahead.',
     activeSeatManage: 'Set release',
@@ -1248,18 +1272,30 @@ function formatDistance(value: number | null, language: AppLanguage) {
   return language === 'en' ? `${rounded} km away` : `距離 ${rounded} km`;
 }
 
+function favoritePriority(a: Room, b: Room) {
+  return Number(b.is_favorite) - Number(a.is_favorite);
+}
+
+function compareRoomName(a: Room, b: Room) {
+  return a.name_zh.localeCompare(b.name_zh, 'zh-Hant');
+}
+
 function sortRooms(rooms: Room[], mode: SortMode, userLocation: Coordinates | null) {
-  const sorted = [...rooms];
-  if (mode === 'default') return sorted;
+  const indexed = rooms.map((room, index) => ({ room, index }));
+  if (mode === 'default' || (mode === 'nearest' && !userLocation)) {
+    return indexed
+      .sort((a, b) => favoritePriority(a.room, b.room) || a.index - b.index)
+      .map((item) => item.room);
+  }
+  const sorted = indexed.map((item) => item.room);
   if (mode === 'nearest') {
-    if (!userLocation) return sorted;
     sorted.sort((a, b) => {
       const aDistance = distanceForRoom(a, userLocation);
       const bDistance = distanceForRoom(b, userLocation);
-      if (aDistance === null && bDistance === null) return a.name_zh.localeCompare(b.name_zh, 'zh-Hant');
+      if (aDistance === null && bDistance === null) return favoritePriority(a, b) || compareRoomName(a, b);
       if (aDistance === null) return 1;
       if (bDistance === null) return -1;
-      return aDistance - bDistance || a.name_zh.localeCompare(b.name_zh, 'zh-Hant');
+      return aDistance - bDistance || favoritePriority(a, b) || compareRoomName(a, b);
     });
     return sorted;
   }
@@ -1267,7 +1303,7 @@ function sortRooms(rooms: Room[], mode: SortMode, userLocation: Coordinates | nu
     const aCount = a.summary.app_occupied_count;
     const bCount = b.summary.app_occupied_count;
     const countDiff = mode === 'least' ? aCount - bCount : bCount - aCount;
-    return countDiff || a.name_zh.localeCompare(b.name_zh, 'zh-Hant');
+    return countDiff || favoritePriority(a, b) || compareRoomName(a, b);
   });
   return sorted;
 }
@@ -1456,6 +1492,15 @@ export default function App() {
   );
 
   const areaGroups = useMemo(() => buildAreaGroups(rooms), [rooms]);
+  const favoriteRooms = useMemo(
+    () => rooms
+      .filter((room) => room.is_favorite)
+      .sort((a, b) => {
+        const occupancyDiff = OCCUPANCY_LEVEL_PRIORITY[a.summary.app_occupancy_level] - OCCUPANCY_LEVEL_PRIORITY[b.summary.app_occupancy_level];
+        return occupancyDiff || b.summary.release_count - a.summary.release_count || compareRoomName(a, b);
+      }),
+    [rooms],
+  );
   const filteredRooms = useMemo(
     () => sortRooms(rooms.filter((room) => matchesRoom(room, search) && matchesArea(room, areaFilter)), sortMode, userLocation),
     [areaFilter, rooms, search, sortMode, userLocation],
@@ -1826,11 +1871,13 @@ export default function App() {
   async function toggleFavorite(room: Room) {
     await run('favorite', async () => {
       const user = requireUser();
+      const wasFavorite = room.is_favorite;
       const response = room.is_favorite
         ? await api.removeFavorite(user.user_id, room.room_id)
         : await api.addFavorite(user.user_id, room.room_id);
       await setUserAndPersist(response.user);
       await refreshUserData(response.user);
+      setMessage(wasFavorite ? copy.favoriteRemovedMessage : copy.favoriteAddedMessage);
     });
   }
 
@@ -2145,6 +2192,7 @@ export default function App() {
     activeTab === 'home' ? (
       <HomeScreen
         rooms={filteredRooms}
+        favoriteRooms={favoriteRooms}
         totalRooms={rooms.length}
         search={search}
         areaFilter={areaFilter}
@@ -3031,6 +3079,83 @@ function HomeFlowDisclosure({ open, onToggle }: { open: boolean; onToggle: () =>
   );
 }
 
+function HomeFavoriteRooms({
+  rooms,
+  userLocation,
+  onRoomPress,
+  onBrowseQuietRooms,
+}: {
+  rooms: Room[];
+  userLocation: Coordinates | null;
+  onRoomPress: (room: Room) => void;
+  onBrowseQuietRooms: () => void;
+}) {
+  const { colors, levelCopy, surfaceGradient, styles } = useDesign();
+  const { copy, language } = useI18n();
+
+  if (rooms.length === 0) {
+    return (
+      <View style={styles.favoriteEmptyNudge}>
+        <View style={styles.favoriteEmptyIcon}>
+          <Star color={colors.warning} size={18} strokeWidth={2.7} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.favoriteEmptyTitle}>{copy.favoriteHomeEmptyTitle}</Text>
+          <Text style={styles.favoriteEmptyBody} numberOfLines={2}>{copy.favoriteHomeEmptyBody}</Text>
+        </View>
+        <Pressable style={styles.favoriteEmptyAction} onPress={onBrowseQuietRooms}>
+          <Text style={styles.favoriteEmptyActionText}>{copy.favoriteHomeEmptyAction}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.favoriteBlock}>
+      <View style={styles.favoriteHeaderRow}>
+        <View style={styles.favoriteTitleRow}>
+          <Star color={colors.warning} fill={colors.tertiaryContainer} size={18} strokeWidth={2.6} />
+          <Text style={styles.sectionTitle}>{copy.favoriteHomeTitle}</Text>
+        </View>
+        <Text style={styles.favoriteCountText}>{copy.favoriteHomeCount} {rooms.length}</Text>
+      </View>
+      <Text style={styles.favoriteSubtitle} numberOfLines={1}>{copy.favoriteHomeSubtitle}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.favoriteShortcutRail}>
+        {rooms.map((room) => {
+          const level = levelCopy[room.summary.app_occupancy_level];
+          const roomName = language === 'en' ? room.name : room.name_zh;
+          const roomArea = language === 'en' ? room.district : room.district_zh;
+          const distanceText = formatDistance(distanceForRoom(room, userLocation), language);
+          return (
+            <Pressable
+              accessibilityLabel={`${copy.favoriteHomeTitle}: ${roomName}`}
+              key={room.room_id}
+              style={styles.favoriteShortcutCard}
+              onPress={() => onRoomPress(room)}
+            >
+              <LinearGradient colors={surfaceGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.favoriteShortcutGradient}>
+                <View style={[styles.favoriteShortcutIcon, { backgroundColor: level.bg }]}>
+                  <Library color={level.color} size={20} strokeWidth={2.6} />
+                </View>
+                <View style={styles.favoriteShortcutTextBlock}>
+                  <Text style={[styles.favoriteShortcutName, styles.libraryNameText]} numberOfLines={1}>{roomName}</Text>
+                  <Text style={styles.favoriteShortcutMeta} numberOfLines={1}>
+                    {roomArea}{distanceText ? ` · ${distanceText}` : ''}
+                  </Text>
+                </View>
+                <View style={[styles.favoriteShortcutLevel, { backgroundColor: level.bg }]}>
+                  <CircleGauge color={level.color} size={13} strokeWidth={2.6} />
+                  <Text style={[styles.favoriteShortcutLevelText, { color: level.color }]}>{level.zh}</Text>
+                </View>
+              </LinearGradient>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 function ActiveSeatHomeCard({
   profile,
   rooms,
@@ -3203,6 +3328,7 @@ function GuestReadOnlyBanner() {
 
 function HomeScreen({
   rooms,
+  favoriteRooms,
   totalRooms,
   search,
   areaFilter,
@@ -3231,6 +3357,7 @@ function HomeScreen({
   onCloseNotifications,
 }: {
   rooms: Room[];
+  favoriteRooms: Room[];
   totalRooms: number;
   search: string;
   areaFilter: AreaFilter;
@@ -3299,6 +3426,15 @@ function HomeScreen({
           style={styles.searchInput}
         />
       </View>
+
+      {!hasSearch && !guestMode ? (
+        <HomeFavoriteRooms
+          rooms={favoriteRooms}
+          userLocation={userLocation}
+          onRoomPress={onRoomPress}
+          onBrowseQuietRooms={onBrowseQuietRooms}
+        />
+      ) : null}
 
       <AreaFilterDropdown
         value={areaFilter}
@@ -4548,9 +4684,15 @@ function RoomCard({
           <View style={styles.flex}>
             <Text style={styles.roomName}>{language === 'en' ? room.name : room.name_zh}</Text>
             <Text style={styles.roomEnglish}>{language === 'en' ? room.name_zh : room.name}</Text>
+            {room.is_favorite ? (
+              <View style={styles.roomFavoriteBadge}>
+                <Star color={colors.warning} fill={colors.tertiaryContainer} size={12} strokeWidth={2.5} />
+                <Text style={styles.roomFavoriteBadgeText}>{copy.favoritePinnedBadge}</Text>
+              </View>
+            ) : null}
           </View>
           {guestMode ? null : (
-            <Pressable style={styles.favoriteButton} onPress={(event) => {
+            <Pressable accessibilityLabel={room.is_favorite ? copy.favoriteRemovedMessage : copy.favoriteAddedMessage} style={styles.favoriteButton} onPress={(event) => {
               event.stopPropagation();
               onToggleFavorite();
             }}>
@@ -5637,6 +5779,123 @@ function createStyles(theme: StitchTheme) {
     fontSize: 12,
     lineHeight: 17,
   },
+  favoriteBlock: {
+    gap: 8,
+  },
+  favoriteHeaderRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  favoriteTitleRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 7,
+  },
+  favoriteCountText: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  favoriteSubtitle: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 17,
+  },
+  favoriteShortcutRail: {
+    gap: 10,
+    paddingRight: 18,
+  },
+  favoriteShortcutCard: {
+    borderRadius: 18,
+    overflow: 'hidden',
+    width: 238,
+    ...cardShadow,
+  },
+  favoriteShortcutGradient: {
+    borderColor: colors.outlineSoft,
+    borderRadius: 18,
+    borderWidth: 1,
+    gap: 11,
+    minHeight: 126,
+    padding: 13,
+  },
+  favoriteShortcutIcon: {
+    alignItems: 'center',
+    borderRadius: 15,
+    height: 42,
+    justifyContent: 'center',
+    width: 42,
+  },
+  favoriteShortcutTextBlock: {
+    gap: 3,
+  },
+  favoriteShortcutName: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '900',
+  },
+  favoriteShortcutMeta: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  favoriteShortcutLevel: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+  },
+  favoriteShortcutLevelText: {
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  favoriteEmptyNudge: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 18,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    padding: 12,
+    ...cardShadow,
+  },
+  favoriteEmptyIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.warningContainer,
+    borderRadius: 15,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
+  favoriteEmptyTitle: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  favoriteEmptyBody: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '700',
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  favoriteEmptyAction: {
+    backgroundColor: activeAccentBg,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  favoriteEmptyActionText: {
+    color: activeAccentText,
+    fontSize: 11,
+    fontWeight: '900',
+  },
   insightGrid: {
     flexDirection: 'row',
     gap: 8,
@@ -6265,6 +6524,22 @@ function createStyles(theme: StitchTheme) {
     fontFamily: AULAMA_READ_FONT,
     fontSize: 13,
     marginTop: 2,
+  },
+  roomFavoriteBadge: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: colors.warningContainer,
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 4,
+    marginTop: 7,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  roomFavoriteBadgeText: {
+    color: colors.warning,
+    fontSize: 11,
+    fontWeight: '900',
   },
   favoriteButton: {
     alignItems: 'center',
