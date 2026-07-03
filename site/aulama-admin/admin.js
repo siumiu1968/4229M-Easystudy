@@ -235,6 +235,7 @@ function renderStudentReviews(reviews) {
       <div class="case-actions">
         <button data-review-approve="${escapeHtml(review.review_id)}">通過</button>
         <button class="danger" data-review-reject="${escapeHtml(review.review_id)}">拒絕</button>
+        <button class="danger" data-review-reset="${escapeHtml(review.user_id)}">重置學生驗證</button>
       </div>
     </div>
   `).join("");
@@ -243,6 +244,9 @@ function renderStudentReviews(reviews) {
   });
   target.querySelectorAll("[data-review-reject]").forEach((button) => {
     button.addEventListener("click", () => updateStudentReview(button.dataset.reviewReject, "reject"));
+  });
+  target.querySelectorAll("[data-review-reset]").forEach((button) => {
+    button.addEventListener("click", () => removeStudentVerification(button.dataset.reviewReset));
   });
 }
 
@@ -316,6 +320,7 @@ function renderEasyUsers(users) {
   body.innerHTML = users.slice(0, 80).map((user) => {
     const verified = Boolean(user.is_student_verified);
     const status = studentStatusLabel(user.student_verification_status, verified);
+    const canReset = verified || user.student_verification_status !== "none" || user.verified_student_name || user.verified_school_name;
     return `
       <tr data-easy-user="${escapeHtml(user.user_id)}">
         <td>
@@ -325,7 +330,7 @@ function renderEasyUsers(users) {
         <td><span class="pill ${verified ? "good" : user.student_verification_status === "pending" ? "warn" : ""}">${escapeHtml(status)}</span></td>
         <td>${Number(user.trust_score ?? 0)}</td>
         <td>${user.status === "blocked" ? '<span class="pill bad">已封鎖</span>' : '<span class="pill good">正常</span>'}</td>
-        <td>${verified ? '<button class="danger" data-remove-student>移除學生身份</button>' : ""}</td>
+        <td>${canReset ? '<button class="danger" data-remove-student>重置學生驗證</button>' : ""}</td>
       </tr>
     `;
   }).join("");

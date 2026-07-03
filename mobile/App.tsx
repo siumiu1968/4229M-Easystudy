@@ -13,7 +13,6 @@ import {
   DimensionValue,
   LogBox,
   Linking,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -520,7 +519,7 @@ const APP_COPY = {
     adminVerifiedStudents: '已驗證',
     adminApprove: '通過',
     adminReject: '拒絕',
-    adminRemoveStudentVerification: '移除學生身份',
+    adminRemoveStudentVerification: '重置學生驗證',
     adminReviewing: '處理中',
     adminResolved: '已處理',
     adminRestoreScore: '回復信用分',
@@ -886,7 +885,7 @@ const APP_COPY = {
     adminVerifiedStudents: 'Verified',
     adminApprove: 'Approve',
     adminReject: 'Reject',
-    adminRemoveStudentVerification: 'Remove student status',
+    adminRemoveStudentVerification: 'Reset student status',
     adminReviewing: 'Reviewing',
     adminResolved: 'Resolved',
     adminRestoreScore: 'Restore score',
@@ -2420,12 +2419,12 @@ export default function App() {
             />
             {message ? <Banner tone="success" text={message} onDismiss={() => setMessage(null)} /> : null}
             {error ? <Banner tone="error" text={error} onDismiss={() => setError(null)} /> : null}
+            <View style={styles.content}>{appContent}</View>
+            {guestMode ? null : <BottomNav active={activeTab} onSelect={selectMainTab} />}
             <StudentVerificationDialog
               result={studentVerificationDialog}
               onDismiss={() => setStudentVerificationDialog(null)}
             />
-            <View style={styles.content}>{appContent}</View>
-            {guestMode ? null : <BottomNav active={activeTab} onSelect={selectMainTab} />}
           </View>
         </I18nContext.Provider>
       </LinearGradient>
@@ -4571,6 +4570,10 @@ function AdminScreen({
               <Pressable style={styles.smallDangerButton} onPress={() => onRejectStudentReview(review.review_id)}>
                 <Text style={styles.smallDangerText}>{copy.adminReject}</Text>
               </Pressable>
+              <Pressable style={styles.smallDangerButton} onPress={() => onRemoveStudentVerification(review.user_id)}>
+                <UserX color={colors.error} size={14} strokeWidth={2.5} />
+                <Text style={styles.smallDangerText}>{copy.adminRemoveStudentVerification}</Text>
+              </Pressable>
             </View>
           </View>
         ))}
@@ -4700,6 +4703,9 @@ function AdminUserRow({
 }) {
   const { colors, styles } = useDesign();
   const { copy } = useI18n();
+  const canResetStudentStatus = user.is_student_verified
+    || user.student_verification_status !== 'none'
+    || Boolean(user.verified_student_name || user.verified_school_name);
   return (
     <View style={styles.adminUserRow}>
       <View style={styles.adminUserIcon}>
@@ -4711,7 +4717,7 @@ function AdminUserRow({
         {user.verified_school_name ? <Text style={styles.mutedText}>{user.verified_school_name}</Text> : null}
         <Text style={styles.mutedText}>{copy.adminTrustScore}: {user.trust_score} · {adminUserStatusLabel(user, copy)}</Text>
       </View>
-      {user.is_student_verified ? (
+      {canResetStudentStatus ? (
         <Pressable style={styles.smallDangerButton} onPress={() => onRemoveStudentVerification(user.user_id)}>
           <UserX color={colors.error} size={14} strokeWidth={2.5} />
           <Text style={styles.smallDangerText}>{copy.adminRemoveStudentVerification}</Text>
@@ -5363,14 +5369,14 @@ function StudentVerificationDialog({
   ].filter(Boolean) as Array<{ label: string; value: string }>;
 
   return (
-    <Modal transparent visible animationType="fade" onRequestClose={isLoading ? () => undefined : onDismiss}>
+    <View style={styles.studentDialogPortal} pointerEvents="auto">
       <View style={styles.studentDialogBackdrop}>
-        <View style={styles.studentDialogCard}>
+        <View style={[styles.studentDialogCard, result.tone === 'manual' && styles.studentDialogCardError]}>
           <View style={[styles.studentDialogIcon, isLoading ? styles.studentDialogIconLoading : iconStyle]}>
             {isLoading ? (
-              <ActivityIndicator color={colors.primary} />
+              <ActivityIndicator color={colors.primary} size="large" />
             ) : (
-              <Icon color={iconColor} size={34} strokeWidth={2.7} />
+              <Icon color={iconColor} size={48} strokeWidth={2.8} />
             )}
           </View>
           <Text style={styles.studentDialogTitle}>{result.title}</Text>
@@ -5386,13 +5392,13 @@ function StudentVerificationDialog({
             </View>
           ) : null}
           {!isLoading ? (
-            <Pressable style={styles.studentDialogAction} onPress={onDismiss}>
+            <Pressable style={[styles.studentDialogAction, result.tone === 'manual' && styles.studentDialogActionError]} onPress={onDismiss}>
               <Text style={styles.studentDialogActionText}>{copy.studentVerificationOk}</Text>
             </Pressable>
           ) : null}
         </View>
       </View>
-    </Modal>
+    </View>
   );
 }
 
@@ -7974,9 +7980,18 @@ function createStyles(theme: StitchTheme) {
   bannerErrorText: {
     color: colors.error,
   },
+  studentDialogPortal: {
+    bottom: 0,
+    elevation: 80,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    zIndex: 9999,
+  },
   studentDialogBackdrop: {
     alignItems: 'center',
-    backgroundColor: theme.dark ? 'rgba(2, 8, 18, 0.74)' : 'rgba(8, 32, 48, 0.32)',
+    backgroundColor: theme.dark ? 'rgba(2, 8, 18, 0.84)' : 'rgba(8, 32, 48, 0.52)',
     flex: 1,
     justifyContent: 'center',
     padding: 24,
@@ -7988,17 +8003,20 @@ function createStyles(theme: StitchTheme) {
     borderRadius: 24,
     borderWidth: 1,
     gap: 12,
-    maxWidth: 380,
-    padding: 22,
+    maxWidth: 400,
+    padding: 24,
     width: '100%',
     ...cardShadow,
+  },
+  studentDialogCardError: {
+    borderColor: theme.dark ? 'rgba(255, 180, 171, 0.48)' : 'rgba(186, 26, 26, 0.28)',
   },
   studentDialogIcon: {
     alignItems: 'center',
     borderRadius: 999,
-    height: 70,
+    height: 94,
     justifyContent: 'center',
-    width: 70,
+    width: 94,
   },
   studentDialogIconLoading: {
     backgroundColor: colors.surfaceLow,
@@ -8011,7 +8029,7 @@ function createStyles(theme: StitchTheme) {
   },
   studentDialogTitle: {
     color: colors.text,
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '900',
     textAlign: 'center',
   },
@@ -8052,6 +8070,9 @@ function createStyles(theme: StitchTheme) {
     minHeight: 46,
     justifyContent: 'center',
     paddingHorizontal: 16,
+  },
+  studentDialogActionError: {
+    backgroundColor: colors.error,
   },
   studentDialogActionText: {
     color: colors.onPrimary,
