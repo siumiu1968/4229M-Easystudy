@@ -27,45 +27,62 @@ import {
 import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
+  BadgeCheck,
   Bell,
   BookOpen,
   Building2,
   ChevronDown,
   CheckCircle2,
+  ChartLine,
   CloudRain,
   Clock3,
+  ClipboardList,
   Coffee,
   CircleGauge,
+  Crop,
   Home,
   Flame,
   Download,
+  Languages,
   Leaf,
   Library,
   LogIn,
   LogOut,
   MapPinned,
   MapPin,
+  Menu,
+  MessageSquareWarning,
   Moon,
+  Palette,
+  Pencil,
   RefreshCw,
   Rows3,
   Search,
   Send,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Star,
   Sun,
   Timer,
   TriangleAlert,
+  UserCheck,
   UserRound,
+  UserX,
   UsersRound,
   VolumeX,
 } from 'lucide-react-native';
+import Svg, { Circle, Polyline } from 'react-native-svg';
 
 import { api } from './src/api/client';
 import { verifyImageLocally } from './src/ai/localVerifier';
 import { signInWithFirebaseEmail, signInWithGoogle } from './src/firebase/googleAuth';
 import {
+  AdminCaseStatus,
+  AdminDashboard,
+  AdminDashboardUser,
+  AdminOccupancyTrend,
   AppUser,
   DemoSeedResponse,
   HandoverRecord,
@@ -95,6 +112,7 @@ const LANGUAGE_STORAGE_KEY = 'easystudy.language.v1';
 const AVATAR_STORAGE_KEY = 'easystudy.avatar.v1';
 const ANDROID_APK_DOWNLOAD_URL = 'https://aulama.org/easystudy/downloads/EasyStudy-aulama-release.apk';
 const AULAMA_CHAT_URL = 'https://aulama.org/chat/';
+const ADMIN_EMAILS = new Set(['siumiu1968@gmail.com', 'info@aulama.org']);
 type GradientStops = readonly [string, string, ...string[]];
 const LIGHT_SCREEN_GRADIENT = ['#F3F8FF', '#EFFAF8', '#FFFFFF'] as const;
 const NIGHT_SCREEN_GRADIENT = ['#07111F', '#0B1E2E', '#071E22'] as const;
@@ -118,7 +136,7 @@ LogBox.ignoreLogs([
 ]);
 
 type AppLanguage = 'zh-Hant' | 'en';
-type MainTab = 'home' | 'room' | 'releases' | 'focus' | 'profile' | 'settings';
+type MainTab = 'home' | 'room' | 'releases' | 'focus' | 'profile' | 'settings' | 'admin';
 type RoomMode = 'register' | 'find';
 type Level = Exclude<OccupancyLevel, 'no_data'>;
 type AreaFilter = 'all' | `region:${string}` | `district:${string}`;
@@ -131,6 +149,7 @@ type Coordinates = {
   latitude: number;
   longitude: number;
 };
+type HeaderIcon = typeof Home;
 type AreaGroup = {
   region: string;
   regionLabel: string;
@@ -197,6 +216,12 @@ const APP_COPY = {
     toggleLight: '切換淺色模式',
     toggleDark: '切換深色模式',
     logout: '登出',
+    adminPanel: '管理後台',
+    adminPanelSubtitle: '審核、投訴、申訴',
+    languageToggle: '語言',
+    languageToggleDetail: '繁中 / English',
+    themeMenuTitle: '外觀',
+    logoutWarning: '結束目前登入',
     authSubtitle: '自修室座位交接',
     authHeroEyebrow: '尋位・登記・交接',
     authHeroHeadline: '自修室座位助手',
@@ -383,7 +408,13 @@ const APP_COPY = {
     avatarPermissionError: '需要相簿權限才可選擇頭像。',
     cameraPermissionError: '需要相機權限才可拍照驗證。',
     avatarUpdated: '頭像已更新。',
+    avatarReadyToSave: '頭像已裁剪，按「儲存」後套用。',
     avatarRemoved: '頭像已移除。',
+    avatarEditorTitle: '調整頭像',
+    avatarEditorBody: '系統已按方形比例裁剪；可重選或儲存。',
+    avatarEditAction: '編輯頭像',
+    avatarSaveAction: '儲存頭像',
+    avatarCancelAction: '取消',
     photoSelected: '已選擇相片，準備驗證。',
     photoPickPrompt: '請拍攝或選擇一張清晰相片。',
     photoCameraAction: '拍照',
@@ -436,6 +467,38 @@ const APP_COPY = {
     aulamaChatBody: '由 Aulama CHAT 提供，只限已完成學生證驗證的用戶使用。',
     aulamaChatBadge: '學生限定',
     aulamaChatAction: '開啟 Aulama CHAT',
+    adminTitle: '管理後台',
+    adminSubtitle: '管理用戶、學生身份、投訴與申訴。',
+    adminRefresh: '重新整理',
+    adminSummary: '總覽',
+    adminUsers: '用戶',
+    adminStudentReviews: '學生審核',
+    adminReports: '投訴',
+    adminAppeals: '申訴',
+    adminTrends: '繁忙趨勢',
+    adminPendingReviews: '待審',
+    adminOpenCases: '待處理',
+    adminActiveSessions: '使用中',
+    adminVerifiedStudents: '已驗證',
+    adminApprove: '通過',
+    adminReject: '拒絕',
+    adminRemoveStudentVerification: '移除學生身份',
+    adminReviewing: '處理中',
+    adminResolved: '已處理',
+    adminRestoreScore: '回復信用分',
+    adminClose: '關閉',
+    adminNoReviews: '暫時沒有學生身份待審。',
+    adminNoReports: '暫時沒有投訴紀錄。',
+    adminNoAppeals: '暫時沒有申訴紀錄。',
+    adminNoTrends: '暫時未有足夠趨勢資料。',
+    adminGeneratedAt: '更新',
+    adminTrustScore: '信用分',
+    adminUserStatus: '狀態',
+    adminBlocked: '已封鎖',
+    adminActive: '正常',
+    adminManualReviewHint: 'AI 未通過的學生證會在此人工審核。',
+    adminTrendHint: '分數由現場回報與 App 使用量估算。',
+    adminNotAllowed: '此帳戶沒有管理員權限。',
     settingsTitle: '設定',
     settingsSubtitle: '調整語言、外觀和帳號操作。',
     languageTitle: '語言',
@@ -497,6 +560,12 @@ const APP_COPY = {
     toggleLight: 'Switch to light mode',
     toggleDark: 'Switch to dark mode',
     logout: 'Sign out',
+    adminPanel: 'Admin',
+    adminPanelSubtitle: 'Reviews, reports, appeals',
+    languageToggle: 'Language',
+    languageToggleDetail: '繁中 / English',
+    themeMenuTitle: 'Appearance',
+    logoutWarning: 'End this session',
     authSubtitle: 'Study room handover',
     authHeroEyebrow: 'Find ・ Register ・ Handover',
     authHeroHeadline: 'Study room seat helper',
@@ -683,7 +752,13 @@ const APP_COPY = {
     avatarPermissionError: 'Photo library permission is required to choose an avatar.',
     cameraPermissionError: 'Camera permission is required for photo verification.',
     avatarUpdated: 'Avatar updated.',
+    avatarReadyToSave: 'Avatar cropped. Tap Save to apply it.',
     avatarRemoved: 'Avatar removed.',
+    avatarEditorTitle: 'Adjust avatar',
+    avatarEditorBody: 'The image is cropped to a square. Reselect or save it.',
+    avatarEditAction: 'Edit avatar',
+    avatarSaveAction: 'Save avatar',
+    avatarCancelAction: 'Cancel',
     photoSelected: 'Photo selected and ready for verification.',
     photoPickPrompt: 'Take or choose a clear photo for verification.',
     photoCameraAction: 'Camera',
@@ -736,6 +811,38 @@ const APP_COPY = {
     aulamaChatBody: 'Provided by Aulama CHAT. Available only to users with verified student status.',
     aulamaChatBadge: 'Verified students',
     aulamaChatAction: 'Open Aulama CHAT',
+    adminTitle: 'Admin dashboard',
+    adminSubtitle: 'Manage users, student status, reports, and appeals.',
+    adminRefresh: 'Refresh',
+    adminSummary: 'Summary',
+    adminUsers: 'Users',
+    adminStudentReviews: 'Student reviews',
+    adminReports: 'Reports',
+    adminAppeals: 'Appeals',
+    adminTrends: 'Busy trends',
+    adminPendingReviews: 'Pending',
+    adminOpenCases: 'Open cases',
+    adminActiveSessions: 'Active seats',
+    adminVerifiedStudents: 'Verified',
+    adminApprove: 'Approve',
+    adminReject: 'Reject',
+    adminRemoveStudentVerification: 'Remove student status',
+    adminReviewing: 'Reviewing',
+    adminResolved: 'Resolved',
+    adminRestoreScore: 'Restore score',
+    adminClose: 'Close',
+    adminNoReviews: 'No student reviews are pending.',
+    adminNoReports: 'No report records yet.',
+    adminNoAppeals: 'No appeal records yet.',
+    adminNoTrends: 'Not enough trend data yet.',
+    adminGeneratedAt: 'Updated',
+    adminTrustScore: 'Trust score',
+    adminUserStatus: 'Status',
+    adminBlocked: 'Blocked',
+    adminActive: 'Active',
+    adminManualReviewHint: 'Student cards that AI cannot approve appear here for manual review.',
+    adminTrendHint: 'Scores combine field reports and app usage.',
+    adminNotAllowed: 'This account does not have admin permission.',
     settingsTitle: 'Settings',
     settingsSubtitle: 'Adjust language, appearance, and account actions.',
     languageTitle: 'Language',
@@ -954,6 +1061,14 @@ function avatarStorageKey(userId: string) {
   return `${AVATAR_STORAGE_KEY}.${userId}`;
 }
 
+function canAccessAdmin(user: AppUser | null) {
+  return Boolean(user && ADMIN_EMAILS.has(user.email.toLowerCase()));
+}
+
+function nextLanguage(language: AppLanguage): AppLanguage {
+  return language === 'zh-Hant' ? 'en' : 'zh-Hant';
+}
+
 function queueStatusLabel(status?: ReleaseOffer['my_queue_status'] | null, copy: AppCopy = APP_COPY['zh-Hant']) {
   switch (status) {
     case 'waiting':
@@ -1020,6 +1135,27 @@ function seatSessionStatusLabel(status: NonNullable<UserProfile['active_session'
     default:
       return status;
   }
+}
+
+function adminCaseStatusLabel(status: AdminCaseStatus, copy: AppCopy = APP_COPY['zh-Hant']) {
+  switch (status) {
+    case 'open':
+      return copy.adminOpenCases;
+    case 'reviewing':
+      return copy.adminReviewing;
+    case 'resolved':
+      return copy.adminResolved;
+    case 'rejected':
+      return copy.adminReject;
+    case 'closed':
+      return copy.adminClose;
+    default:
+      return status;
+  }
+}
+
+function adminUserStatusLabel(user: AppUser, copy: AppCopy = APP_COPY['zh-Hant']) {
+  return user.status === 'blocked' ? copy.adminBlocked : copy.adminActive;
 }
 
 function authTypingDelay(char: string, index: number, mode: 'type' | 'erase') {
@@ -1164,6 +1300,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
   const [guestMode, setGuestMode] = useState(false);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const [avatarDraftUri, setAvatarDraftUri] = useState<string | null>(null);
   const [tab, setTab] = useState<MainTab>('home');
   const [headerMenuCloseSignal, setHeaderMenuCloseSignal] = useState(0);
   const [roomMode, setRoomMode] = useState<RoomMode>('register');
@@ -1186,6 +1323,7 @@ export default function App() {
   const [studentCardMimeType, setStudentCardMimeType] = useState<string | null>(null);
   const [releases, setReleases] = useState<ReleaseOffer[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [adminDashboard, setAdminDashboard] = useState<AdminDashboard | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -1226,11 +1364,13 @@ export default function App() {
     async function restoreAvatar() {
       if (!currentUser) {
         setAvatarUri(null);
+        setAvatarDraftUri(null);
         return;
       }
       const savedAvatar = await AsyncStorage.getItem(avatarStorageKey(currentUser.user_id));
       if (!cancelled) {
         setAvatarUri(savedAvatar);
+        setAvatarDraftUri(null);
       }
     }
 
@@ -1359,6 +1499,12 @@ export default function App() {
     },
     [currentUser, loadRooms],
   );
+
+  const loadAdminDashboard = useCallback(async (user = currentUser) => {
+    if (!user) return;
+    const dashboard = await api.getAdminDashboard(user.user_id);
+    setAdminDashboard(dashboard);
+  }, [currentUser]);
 
   const loadRoomSideData = useCallback(
     async (roomId: string, user = currentUser) => {
@@ -1491,6 +1637,8 @@ export default function App() {
     setReleases([]);
     setNotifications([]);
     setUnreadCount(0);
+    setAdminDashboard(null);
+    setAvatarDraftUri(null);
     setTab('home');
     await setUserAndPersist(null);
     await loadRooms(undefined);
@@ -1529,6 +1677,18 @@ export default function App() {
   function selectMainTab(nextTab: MainTab) {
     setHeaderMenuCloseSignal((value) => value + 1);
     setTab(nextTab);
+  }
+
+  function openAdminPanel() {
+    if (!canAccessAdmin(currentUser)) {
+      setError(copy.adminNotAllowed);
+      return;
+    }
+    setHeaderMenuCloseSignal((value) => value + 1);
+    setTab('admin');
+    void run('admin-dashboard', async () => {
+      await loadAdminDashboard(currentUser);
+    });
   }
 
   async function selectRoom(room: Room) {
@@ -1619,7 +1779,7 @@ export default function App() {
 
   async function pickProfileAvatar() {
     await run('pick-avatar', async () => {
-      const user = requireUser();
+      requireUser();
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
         throw new Error(copy.avatarPermissionError);
@@ -1632,8 +1792,19 @@ export default function App() {
       });
       if (result.canceled || !result.assets?.[0]?.uri) return;
       const uri = result.assets[0].uri;
+      setAvatarDraftUri(uri);
+      setMessage(copy.avatarReadyToSave);
+    });
+  }
+
+  async function saveProfileAvatar() {
+    await run('save-avatar', async () => {
+      const user = requireUser();
+      if (!avatarDraftUri) return;
+      const uri = avatarDraftUri;
       await AsyncStorage.setItem(avatarStorageKey(user.user_id), uri);
       setAvatarUri(uri);
+      setAvatarDraftUri(null);
       setMessage(copy.avatarUpdated);
     });
   }
@@ -1643,8 +1814,13 @@ export default function App() {
       const user = requireUser();
       await AsyncStorage.removeItem(avatarStorageKey(user.user_id));
       setAvatarUri(null);
+      setAvatarDraftUri(null);
       setMessage(copy.avatarRemoved);
     });
+  }
+
+  function cancelProfileAvatarDraft() {
+    setAvatarDraftUri(null);
   }
 
   async function toggleFavorite(room: Room) {
@@ -1828,6 +2004,76 @@ export default function App() {
     });
   }
 
+  async function refreshAdminPanel() {
+    await run('admin-dashboard', async () => {
+      const user = requireUser();
+      await loadAdminDashboard(user);
+    });
+  }
+
+  async function approveStudentReview(reviewId: string) {
+    await run(`admin-approve-${reviewId}`, async () => {
+      const user = requireUser();
+      const dashboard = await api.approveStudentReview(reviewId, {
+        admin_user_id: user.user_id,
+        note: 'Approved in EasyStudy admin dashboard.',
+      });
+      setAdminDashboard(dashboard);
+      await refreshUserData(user);
+    });
+  }
+
+  async function rejectStudentReview(reviewId: string) {
+    await run(`admin-reject-${reviewId}`, async () => {
+      const user = requireUser();
+      const dashboard = await api.rejectStudentReview(reviewId, {
+        admin_user_id: user.user_id,
+        note: 'Rejected in EasyStudy admin dashboard.',
+      });
+      setAdminDashboard(dashboard);
+      await refreshUserData(user);
+    });
+  }
+
+  async function removeStudentVerification(targetUserId: string) {
+    await run(`admin-remove-student-${targetUserId}`, async () => {
+      const user = requireUser();
+      const dashboard = await api.removeStudentVerification(targetUserId, {
+        admin_user_id: user.user_id,
+        note: 'Student verification removed in EasyStudy admin dashboard.',
+      });
+      setAdminDashboard(dashboard);
+      await refreshUserData(user);
+    });
+  }
+
+  async function updateReportCase(reportId: string, status: AdminCaseStatus, restoreScore = false) {
+    await run(`admin-report-${reportId}-${status}`, async () => {
+      const user = requireUser();
+      const dashboard = await api.updateReportStatus(reportId, {
+        admin_user_id: user.user_id,
+        status,
+        restore_score: restoreScore,
+        note: restoreScore ? 'Report reviewed and trust score restored.' : 'Report status updated.',
+      });
+      setAdminDashboard(dashboard);
+      await refreshUserData(user);
+    });
+  }
+
+  async function updateAppealCase(appealId: string, status: AdminCaseStatus) {
+    await run(`admin-appeal-${appealId}-${status}`, async () => {
+      const user = requireUser();
+      const dashboard = await api.updateAppealStatus(appealId, {
+        admin_user_id: user.user_id,
+        status,
+        note: 'Appeal status updated in EasyStudy admin dashboard.',
+      });
+      setAdminDashboard(dashboard);
+      await refreshUserData(user);
+    });
+  }
+
   async function seedDemoAndLogin() {
     await run('demoSeed', async () => {
       const response = await api.seedDemoData();
@@ -1979,6 +2225,18 @@ export default function App() {
         onReset={resetFocusTimer}
         onSound={setFocusSound}
       />
+    ) : activeTab === 'admin' ? (
+      <AdminScreen
+        dashboard={adminDashboard}
+        currentUser={currentUser}
+        busy={busy}
+        onRefresh={refreshAdminPanel}
+        onApproveStudentReview={approveStudentReview}
+        onRejectStudentReview={rejectStudentReview}
+        onRemoveStudentVerification={removeStudentVerification}
+        onUpdateReport={updateReportCase}
+        onUpdateAppeal={updateAppealCase}
+      />
     ) : activeTab === 'settings' ? (
       <SettingsScreen
         currentUser={currentUser}
@@ -1994,6 +2252,7 @@ export default function App() {
         profile={profile}
         currentUser={currentUser}
         avatarUri={displayedAvatarUri}
+        avatarDraftUri={avatarDraftUri}
         hasCustomAvatar={Boolean(avatarUri)}
         studentCardUri={studentCardUri}
         releaseMinutes={releaseMinutes}
@@ -2004,6 +2263,8 @@ export default function App() {
         onReleaseMinutes={setReleaseMinutes}
         onReleaseSeat={releaseMySeat}
         onPickAvatar={pickProfileAvatar}
+        onSaveAvatar={saveProfileAvatar}
+        onCancelAvatarDraft={cancelProfileAvatarDraft}
         onRemoveAvatar={removeProfileAvatar}
         onPickStudentCard={() => pickVerificationImage('student', 'library')}
         onCaptureStudentCard={() => pickVerificationImage('student', 'camera')}
@@ -2030,11 +2291,14 @@ export default function App() {
               unreadCount={unreadCount}
               activeTab={activeTab}
               closeSignal={headerMenuCloseSignal}
+              language={language}
+              themePreference={themePreference}
               onLogout={logout}
               onOpenProfile={() => selectMainTab('profile')}
-              onOpenSettings={() => selectMainTab('settings')}
+              onOpenAdmin={openAdminPanel}
               onOpenNotifications={openNotificationsFromHeader}
-              onToggleTheme={toggleThemePreference}
+              onLanguage={selectLanguage}
+              onThemePreference={selectThemePreference}
             />
             {message ? <Banner tone="success" text={message} onDismiss={() => setMessage(null)} /> : null}
             {error ? <Banner tone="error" text={error} onDismiss={() => setError(null)} /> : null}
@@ -2398,11 +2662,14 @@ function Header({
   unreadCount,
   activeTab,
   closeSignal,
+  language,
+  themePreference,
   onLogout,
   onOpenProfile,
-  onOpenSettings,
+  onOpenAdmin,
   onOpenNotifications,
-  onToggleTheme,
+  onLanguage,
+  onThemePreference,
 }: {
   user: AppUser | null;
   guestMode: boolean;
@@ -2410,25 +2677,30 @@ function Header({
   unreadCount: number;
   activeTab: MainTab;
   closeSignal: number;
+  language: AppLanguage;
+  themePreference: ThemePreference;
   onLogout: () => void;
   onOpenProfile: () => void;
-  onOpenSettings: () => void;
+  onOpenAdmin: () => void;
   onOpenNotifications: () => void;
-  onToggleTheme: () => void;
+  onLanguage: (language: AppLanguage) => void | Promise<void>;
+  onThemePreference: (theme: ThemePreference) => void | Promise<void>;
 }) {
-  const { colors, styles, theme } = useDesign();
+  const { colors, styles } = useDesign();
   const { copy } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const initials = initialsForUser(user, copy.guestMode);
   const notificationDetail = unreadCount > 0 ? notificationBadgeText(unreadCount) : copy.noNotifications;
+  const showMenuIcon = activeTab === 'profile';
+  const showAdmin = canAccessAdmin(user);
 
   useEffect(() => {
     setMenuOpen(false);
   }, [activeTab, closeSignal]);
 
-  function closeAndRun(action: () => void) {
+  function closeAndRun(action: () => void | Promise<void>) {
     setMenuOpen(false);
-    action();
+    void action();
   }
 
   return (
@@ -2442,7 +2714,11 @@ function Header({
       </View>
       <View style={styles.headerActions}>
         <Pressable style={styles.headerAvatarButton} accessibilityLabel={copy.openAccountMenu} onPress={() => setMenuOpen((value) => !value)}>
-          {avatarUri ? (
+          {showMenuIcon ? (
+            <View style={styles.headerAvatarInitials}>
+              <Menu color={colors.primary} size={20} strokeWidth={2.6} />
+            </View>
+          ) : avatarUri ? (
             <Image source={{ uri: avatarUri }} style={styles.headerAvatarImage} />
           ) : (
             <View style={styles.headerAvatarInitials}>
@@ -2469,16 +2745,51 @@ function Header({
                   onPress={() => closeAndRun(onOpenNotifications)}
                 />
                 <HeaderMenuRow icon={UserRound} label={copy.openProfile} detail={user?.display_name ?? user?.email ?? ''} onPress={() => closeAndRun(onOpenProfile)} />
+                {showAdmin ? (
+                  <HeaderMenuRow icon={ShieldAlert} label={copy.adminPanel} detail={copy.adminPanelSubtitle} onPress={() => closeAndRun(onOpenAdmin)} />
+                ) : null}
               </>
             )}
-            <HeaderMenuRow icon={Settings} label={copy.openSettings} detail={copy.settingsSubtitle} onPress={() => closeAndRun(onOpenSettings)} />
             <HeaderMenuRow
-              icon={theme.dark ? Sun : Moon}
-              label={theme.dark ? copy.toggleLight : copy.toggleDark}
-              detail={theme.dark ? copy.lightTheme : copy.darkTheme}
-              onPress={() => closeAndRun(onToggleTheme)}
+              icon={Languages}
+              label={copy.languageToggle}
+              detail={copy.languageToggleDetail}
+              badge={language === 'zh-Hant' ? '繁' : 'EN'}
+              onPress={() => closeAndRun(() => onLanguage(nextLanguage(language)))}
             />
-            <HeaderMenuRow icon={LogOut} label={copy.logout} detail={guestMode ? copy.guestProfileSignIn : copy.signedInAs} onPress={() => closeAndRun(onLogout)} />
+            <View style={styles.headerThemeBlock}>
+              <View style={styles.headerThemeTitleRow}>
+                <Palette color={colors.muted} size={16} strokeWidth={2.4} />
+                <Text style={styles.headerMenuLabel}>{copy.themeMenuTitle}</Text>
+              </View>
+              <View style={styles.headerThemeChoices}>
+                <HeaderThemeChoice
+                  label="Auto"
+                  active={themePreference === 'system'}
+                  icon={Settings}
+                  onPress={() => closeAndRun(() => onThemePreference('system'))}
+                />
+                <HeaderThemeChoice
+                  label={copy.lightTheme}
+                  active={themePreference === 'light'}
+                  icon={Sun}
+                  onPress={() => closeAndRun(() => onThemePreference('light'))}
+                />
+                <HeaderThemeChoice
+                  label={copy.darkTheme}
+                  active={themePreference === 'dark'}
+                  icon={Moon}
+                  onPress={() => closeAndRun(() => onThemePreference('dark'))}
+                />
+              </View>
+            </View>
+            <HeaderMenuRow
+              icon={LogOut}
+              label={copy.logout}
+              detail={guestMode ? copy.guestProfileSignIn : copy.logoutWarning}
+              destructive
+              onPress={() => closeAndRun(onLogout)}
+            />
           </View>
         ) : null}
       </View>
@@ -2491,22 +2802,24 @@ function HeaderMenuRow({
   label,
   detail,
   badge,
+  destructive = false,
   onPress,
 }: {
-  icon: typeof Home;
+  icon: HeaderIcon;
   label: string;
   detail?: string;
   badge?: string;
+  destructive?: boolean;
   onPress: () => void;
 }) {
   const { colors, styles } = useDesign();
   return (
-    <Pressable style={styles.headerMenuRow} onPress={onPress}>
-      <View style={styles.headerMenuIcon}>
-        <Icon color={colors.primary} size={18} strokeWidth={2.4} />
+    <Pressable style={[styles.headerMenuRow, destructive && styles.headerMenuRowDanger]} onPress={onPress}>
+      <View style={[styles.headerMenuIcon, destructive && styles.headerMenuIconDanger]}>
+        <Icon color={destructive ? colors.error : colors.primary} size={18} strokeWidth={2.4} />
       </View>
       <View style={styles.flex}>
-        <Text style={styles.headerMenuLabel}>{label}</Text>
+        <Text style={[styles.headerMenuLabel, destructive && styles.headerMenuLabelDanger]}>{label}</Text>
         {detail ? <Text style={styles.headerMenuDetail} numberOfLines={1}>{detail}</Text> : null}
       </View>
       {badge ? (
@@ -2514,6 +2827,26 @@ function HeaderMenuRow({
           <Text style={styles.headerMenuBadgeText}>{badge}</Text>
         </View>
       ) : null}
+    </Pressable>
+  );
+}
+
+function HeaderThemeChoice({
+  label,
+  active,
+  icon: Icon,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  icon: HeaderIcon;
+  onPress: () => void;
+}) {
+  const { colors, styles } = useDesign();
+  return (
+    <Pressable style={[styles.headerThemeChoice, active && styles.headerThemeChoiceActive]} onPress={onPress}>
+      <Icon color={active ? colors.primary : colors.muted} size={14} strokeWidth={2.4} />
+      <Text style={[styles.headerThemeChoiceText, active && styles.headerThemeChoiceTextActive]}>{label}</Text>
     </Pressable>
   );
 }
@@ -3286,6 +3619,7 @@ function ProfileScreen({
   profile,
   currentUser,
   avatarUri,
+  avatarDraftUri,
   hasCustomAvatar,
   studentCardUri,
   releaseMinutes,
@@ -3296,6 +3630,8 @@ function ProfileScreen({
   onReleaseMinutes,
   onReleaseSeat,
   onPickAvatar,
+  onSaveAvatar,
+  onCancelAvatarDraft,
   onRemoveAvatar,
   onPickStudentCard,
   onCaptureStudentCard,
@@ -3310,6 +3646,7 @@ function ProfileScreen({
   profile: UserProfile | null;
   currentUser: AppUser | null;
   avatarUri: string | null;
+  avatarDraftUri: string | null;
   hasCustomAvatar: boolean;
   studentCardUri: string | null;
   releaseMinutes: string;
@@ -3320,6 +3657,8 @@ function ProfileScreen({
   onReleaseMinutes: (value: string) => void;
   onReleaseSeat: () => void;
   onPickAvatar: () => void;
+  onSaveAvatar: () => void;
+  onCancelAvatarDraft: () => void;
   onRemoveAvatar: () => void;
   onPickStudentCard: () => void;
   onCaptureStudentCard: () => void;
@@ -3342,13 +3681,18 @@ function ProfileScreen({
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       <View style={styles.profileHeader}>
-        <View style={styles.avatar}>
-          {avatarUri ? (
-            <Image source={{ uri: avatarUri }} style={styles.profileAvatarImage} />
-          ) : (
-            <Text style={styles.avatarText}>{initials}</Text>
-          )}
-        </View>
+        <Pressable style={styles.avatarEditable} onPress={onPickAvatar} accessibilityLabel={copy.avatarEditAction}>
+          <View style={styles.avatar}>
+            {avatarUri ? (
+              <Image source={{ uri: avatarUri }} style={styles.profileAvatarImage} />
+            ) : (
+              <Text style={styles.avatarText}>{initials}</Text>
+            )}
+          </View>
+          <View style={styles.avatarEditBadge}>
+            <Pencil color="#FFFFFF" size={13} strokeWidth={2.8} />
+          </View>
+        </Pressable>
         <View style={styles.flex}>
           <Text style={styles.screenTitle}>{currentUser.display_name}</Text>
           <Text style={styles.screenSubtitle}>{currentUser.email}</Text>
@@ -3359,23 +3703,24 @@ function ProfileScreen({
         </View>
       </View>
 
-      <View style={styles.profileAvatarCard}>
-        <View style={styles.profileAvatarPreview}>
-          {avatarUri ? (
-            <Image source={{ uri: avatarUri }} style={styles.profileAvatarImage} />
-          ) : (
-            <Text style={styles.avatarText}>{initials}</Text>
-          )}
-        </View>
-        <View style={styles.flex}>
-          <Text style={styles.cardTitle}>{copy.avatarTitle}</Text>
-          <Text style={styles.cardText}>{copy.avatarBody}</Text>
+      {avatarDraftUri ? (
+        <View style={styles.avatarEditorCard}>
+          <View style={styles.avatarEditorTop}>
+            <View style={styles.avatarEditorTitleRow}>
+              <Crop color={colors.primary} size={18} strokeWidth={2.5} />
+              <Text style={styles.cardTitle}>{copy.avatarEditorTitle}</Text>
+            </View>
+            <SmallAction label={copy.avatarSaveAction} onPress={onSaveAvatar} />
+          </View>
+          <Image source={{ uri: avatarDraftUri }} style={styles.avatarEditorPreview} />
+          <Text style={styles.cardText}>{copy.avatarEditorBody}</Text>
           <View style={styles.profileAvatarActions}>
-            <SmallAction label={hasCustomAvatar ? copy.avatarChangeAction : copy.avatarPickAction} onPress={onPickAvatar} />
+            <SmallAction label={copy.avatarChangeAction} tone="ghost" onPress={onPickAvatar} />
+            <SmallAction label={copy.avatarCancelAction} tone="ghost" onPress={onCancelAvatarDraft} />
             {hasCustomAvatar ? <SmallAction label={copy.avatarRemoveAction} tone="ghost" onPress={onRemoveAvatar} /> : null}
           </View>
         </View>
-      </View>
+      ) : null}
 
       <View style={styles.profileStatRow}>
         <ProfileStatCard
@@ -3844,6 +4189,254 @@ function SettingsScreen({
         <PrimaryAction icon={LogOut} label={copy.signOut} onPress={onLogout} />
       </View>
     </ScrollView>
+  );
+}
+
+function AdminScreen({
+  dashboard,
+  currentUser,
+  busy,
+  onRefresh,
+  onApproveStudentReview,
+  onRejectStudentReview,
+  onRemoveStudentVerification,
+  onUpdateReport,
+  onUpdateAppeal,
+}: {
+  dashboard: AdminDashboard | null;
+  currentUser: AppUser | null;
+  busy: string | null;
+  onRefresh: () => void;
+  onApproveStudentReview: (reviewId: string) => void;
+  onRejectStudentReview: (reviewId: string) => void;
+  onRemoveStudentVerification: (userId: string) => void;
+  onUpdateReport: (reportId: string, status: AdminCaseStatus, restoreScore?: boolean) => void;
+  onUpdateAppeal: (appealId: string, status: AdminCaseStatus) => void;
+}) {
+  const { brandGradient, colors, styles } = useDesign();
+  const { copy, language } = useI18n();
+
+  if (!canAccessAdmin(currentUser)) {
+    return <EmptyState text={copy.adminNotAllowed} />;
+  }
+
+  if (!dashboard) {
+    return (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <Text style={styles.screenTitle}>{copy.adminTitle}</Text>
+        <Text style={styles.screenSubtitle}>{copy.adminSubtitle}</Text>
+        <PrimaryAction icon={RefreshCw} label={busy === 'admin-dashboard' ? copy.processing : copy.adminRefresh} disabled={busy === 'admin-dashboard'} onPress={onRefresh} />
+      </ScrollView>
+    );
+  }
+
+  const pendingReviews = dashboard.student_reviews.filter((item) => item.status === 'pending');
+  const openReports = dashboard.user_reports.filter((item) => item.status === 'open' || item.status === 'reviewing');
+  const openAppeals = dashboard.appeals.filter((item) => item.status === 'open' || item.status === 'reviewing');
+  const topUsers = dashboard.users.slice(0, 8);
+
+  return (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.adminHero}>
+        <View style={styles.adminHeroIcon}>
+          <ShieldAlert color={colors.primary} size={24} strokeWidth={2.6} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.adminHeroTitle}>{copy.adminTitle}</Text>
+          <Text style={styles.adminHeroText}>{copy.adminSubtitle}</Text>
+          <Text style={styles.adminHeroMeta}>{copy.adminGeneratedAt}: {formatTime(dashboard.generated_at, language)}</Text>
+        </View>
+        <IconAction icon={RefreshCw} label={copy.adminRefresh} onPress={onRefresh} />
+      </LinearGradient>
+
+      <View style={styles.adminKpiGrid}>
+        <AdminKpiCard icon={ClipboardList} label={copy.adminPendingReviews} value={String(dashboard.summary.pending_student_reviews)} tone="blue" />
+        <AdminKpiCard icon={MessageSquareWarning} label={copy.adminOpenCases} value={String(dashboard.summary.open_reports + dashboard.summary.open_appeals)} tone="tomato" />
+        <AdminKpiCard icon={Library} label={copy.adminActiveSessions} value={String(dashboard.summary.active_sessions)} tone="green" />
+        <AdminKpiCard icon={BadgeCheck} label={copy.adminVerifiedStudents} value={String(dashboard.summary.student_verified_users)} tone="blue" />
+      </View>
+
+      <View style={styles.card}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>{copy.adminTrends}</Text>
+          <Text style={styles.mutedText}>{copy.adminTrendHint}</Text>
+        </View>
+        {dashboard.occupancy_trends.length === 0 ? <Text style={styles.cardText}>{copy.adminNoTrends}</Text> : null}
+        {dashboard.occupancy_trends.slice(0, 4).map((trend) => (
+          <AdminTrendRow key={trend.room_id} trend={trend} />
+        ))}
+      </View>
+
+      <View style={styles.card}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>{copy.adminStudentReviews}</Text>
+          <Text style={styles.mutedText}>{copy.adminManualReviewHint}</Text>
+        </View>
+        {pendingReviews.length === 0 ? <Text style={styles.cardText}>{copy.adminNoReviews}</Text> : null}
+        {pendingReviews.slice(0, 6).map((review) => (
+          <View key={review.review_id} style={styles.adminCaseCard}>
+            <View style={styles.adminCaseTop}>
+              <View style={styles.adminCaseIcon}>
+                <UserCheck color={colors.success} size={19} strokeWidth={2.5} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.recordTitle}>{review.user?.display_name ?? review.student_id}</Text>
+                <Text style={styles.mutedText}>{review.user?.email ?? review.user_id}</Text>
+              </View>
+              <Text style={styles.adminScoreText}>{review.verification.confidence}%</Text>
+            </View>
+            <Text style={styles.cardText}>{review.verification.message}</Text>
+            <View style={styles.profileAvatarActions}>
+              <SmallAction label={copy.adminApprove} disabled={busy === `admin-approve-${review.review_id}`} onPress={() => onApproveStudentReview(review.review_id)} />
+              <Pressable style={styles.smallDangerButton} onPress={() => onRejectStudentReview(review.review_id)}>
+                <Text style={styles.smallDangerText}>{copy.adminReject}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>{copy.adminReports}</Text>
+        {openReports.length === 0 ? <Text style={styles.cardText}>{copy.adminNoReports}</Text> : null}
+        {openReports.slice(0, 6).map((report) => (
+          <View key={report.report_id} style={styles.adminCaseCard}>
+            <View style={styles.adminCaseTop}>
+              <View style={styles.adminCaseIconTomato}>
+                <MessageSquareWarning color={colors.error} size={18} strokeWidth={2.5} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.recordTitle}>{report.reported_user?.display_name ?? report.reported_user_id}</Text>
+                <Text style={styles.mutedText}>{adminCaseStatusLabel(report.status, copy)} · {formatTime(report.created_at, language)}</Text>
+              </View>
+            </View>
+            <Text style={styles.cardText}>{report.reason}</Text>
+            <View style={styles.profileAvatarActions}>
+              <SmallAction label={copy.adminReviewing} tone="ghost" onPress={() => onUpdateReport(report.report_id, 'reviewing')} />
+              <SmallAction label={copy.adminResolved} onPress={() => onUpdateReport(report.report_id, 'resolved')} />
+              <Pressable style={styles.smallDangerButton} onPress={() => onUpdateReport(report.report_id, 'resolved', true)}>
+                <Text style={styles.smallDangerText}>{copy.adminRestoreScore}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>{copy.adminAppeals}</Text>
+        {openAppeals.length === 0 ? <Text style={styles.cardText}>{copy.adminNoAppeals}</Text> : null}
+        {openAppeals.slice(0, 6).map((appeal) => (
+          <View key={appeal.appeal_id} style={styles.adminCaseCard}>
+            <View style={styles.adminCaseTop}>
+              <View style={styles.adminCaseIcon}>
+                <ShieldCheck color={colors.primary} size={18} strokeWidth={2.5} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.recordTitle}>{appeal.user?.display_name ?? appeal.email}</Text>
+                <Text style={styles.mutedText}>{adminCaseStatusLabel(appeal.status, copy)} · {formatTime(appeal.created_at, language)}</Text>
+              </View>
+            </View>
+            <Text style={styles.cardText}>{appeal.reason}</Text>
+            <View style={styles.profileAvatarActions}>
+              <SmallAction label={copy.adminReviewing} tone="ghost" onPress={() => onUpdateAppeal(appeal.appeal_id, 'reviewing')} />
+              <SmallAction label={copy.adminResolved} onPress={() => onUpdateAppeal(appeal.appeal_id, 'resolved')} />
+              <SmallAction label={copy.adminClose} tone="ghost" onPress={() => onUpdateAppeal(appeal.appeal_id, 'closed')} />
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>{copy.adminUsers}</Text>
+        {topUsers.map((user) => (
+          <AdminUserRow key={user.user_id} user={user} onRemoveStudentVerification={onRemoveStudentVerification} />
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+function AdminKpiCard({
+  icon: Icon,
+  label,
+  value,
+  tone,
+}: {
+  icon: HeaderIcon;
+  label: string;
+  value: string;
+  tone: 'blue' | 'green' | 'tomato';
+}) {
+  const { styles } = useDesign();
+  return (
+    <View style={styles.adminKpiItem}>
+      <ProfileStatCard icon={Icon} value={value} label={label} tone={tone} />
+    </View>
+  );
+}
+
+function AdminTrendRow({ trend }: { trend: AdminOccupancyTrend }) {
+  const { colors, styles } = useDesign();
+  const { language } = useI18n();
+  return (
+    <View style={styles.adminTrendRow}>
+      <View style={styles.flex}>
+        <Text style={styles.recordTitle}>{language === 'en' ? trend.room_name : trend.room_name_zh}</Text>
+        <Text style={styles.mutedText}>{Math.round(trend.average_score)} / 100</Text>
+      </View>
+      <MiniLineChart trend={trend} color={colors.primary} />
+    </View>
+  );
+}
+
+function MiniLineChart({ trend, color }: { trend: AdminOccupancyTrend; color: string }) {
+  const { colors, styles } = useDesign();
+  const width = 132;
+  const height = 46;
+  const points = trend.points.length > 1 ? trend.points : [...trend.points, ...trend.points];
+  const coordinates = points.map((point, index) => {
+    const x = points.length === 1 ? width : (index / (points.length - 1)) * width;
+    const y = height - (Math.min(100, Math.max(0, point.score)) / 100) * height;
+    return { x, y };
+  });
+  const polylinePoints = coordinates.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
+  const last = coordinates[coordinates.length - 1] ?? { x: 0, y: height };
+  return (
+    <View style={styles.miniChartBox}>
+      <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+        <Polyline points={polylinePoints} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <Circle cx={last.x} cy={last.y} r="4" fill={colors.secondary} />
+      </Svg>
+    </View>
+  );
+}
+
+function AdminUserRow({
+  user,
+  onRemoveStudentVerification,
+}: {
+  user: AdminDashboardUser;
+  onRemoveStudentVerification: (userId: string) => void;
+}) {
+  const { colors, styles } = useDesign();
+  const { copy } = useI18n();
+  return (
+    <View style={styles.adminUserRow}>
+      <View style={styles.adminUserIcon}>
+        {user.is_student_verified ? <BadgeCheck color={colors.success} size={18} /> : <UserRound color={colors.muted} size={18} />}
+      </View>
+      <View style={styles.flex}>
+        <Text style={styles.recordTitle}>{user.display_name}</Text>
+        <Text style={styles.mutedText}>{user.email}</Text>
+        <Text style={styles.mutedText}>{copy.adminTrustScore}: {user.trust_score} · {adminUserStatusLabel(user, copy)}</Text>
+      </View>
+      {user.is_student_verified ? (
+        <Pressable style={styles.smallDangerButton} onPress={() => onRemoveStudentVerification(user.user_id)}>
+          <UserX color={colors.error} size={14} strokeWidth={2.5} />
+          <Text style={styles.smallDangerText}>{copy.adminRemoveStudentVerification}</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -4810,6 +5403,9 @@ function createStyles(theme: StitchTheme) {
 	    paddingHorizontal: 8,
 	    paddingVertical: 7,
 	  },
+	  headerMenuRowDanger: {
+	    backgroundColor: colors.errorContainer,
+	  },
 	  headerMenuIcon: {
 	    alignItems: 'center',
 	    backgroundColor: softPrimaryBg,
@@ -4818,10 +5414,16 @@ function createStyles(theme: StitchTheme) {
 	    justifyContent: 'center',
 	    width: 34,
 	  },
+	  headerMenuIconDanger: {
+	    backgroundColor: theme.dark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(224, 68, 53, 0.12)',
+	  },
 	  headerMenuLabel: {
 	    color: colors.text,
 	    fontSize: 14,
 	    fontWeight: '900',
+	  },
+	  headerMenuLabelDanger: {
+	    color: colors.error,
 	  },
 	  headerMenuDetail: {
 	    color: colors.muted,
@@ -4841,6 +5443,48 @@ function createStyles(theme: StitchTheme) {
 	    fontSize: 10,
 	    fontWeight: '900',
 	    textAlign: 'center',
+	  },
+	  headerThemeBlock: {
+	    backgroundColor: colors.surfaceLow,
+	    borderColor: colors.outlineSoft,
+	    borderRadius: 12,
+	    borderWidth: 1,
+	    gap: 9,
+	    padding: 9,
+	  },
+	  headerThemeTitleRow: {
+	    alignItems: 'center',
+	    flexDirection: 'row',
+	    gap: 7,
+	  },
+	  headerThemeChoices: {
+	    flexDirection: 'row',
+	    gap: 6,
+	  },
+	  headerThemeChoice: {
+	    alignItems: 'center',
+	    backgroundColor: colors.surface,
+	    borderColor: colors.outlineSoft,
+	    borderRadius: 999,
+	    borderWidth: 1,
+	    flex: 1,
+	    flexDirection: 'row',
+	    gap: 4,
+	    justifyContent: 'center',
+	    minHeight: 34,
+	    paddingHorizontal: 7,
+	  },
+	  headerThemeChoiceActive: {
+	    backgroundColor: activeAccentBg,
+	    borderColor: activeAccentBorder,
+	  },
+	  headerThemeChoiceText: {
+	    color: colors.muted,
+	    fontSize: 10,
+	    fontWeight: '900',
+	  },
+	  headerThemeChoiceTextActive: {
+	    color: activeAccentText,
 	  },
 	  headerBellButton: {
     alignItems: 'center',
@@ -5702,6 +6346,118 @@ function createStyles(theme: StitchTheme) {
     fontSize: 12,
     fontWeight: '900',
   },
+  adminHero: {
+    alignItems: 'center',
+    borderRadius: 18,
+    flexDirection: 'row',
+    gap: 12,
+    overflow: 'hidden',
+    padding: 15,
+    ...cardShadow,
+  },
+  adminHeroIcon: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    height: 46,
+    justifyContent: 'center',
+    width: 46,
+  },
+  adminHeroTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '900',
+  },
+  adminHeroText: {
+    color: 'rgba(255, 255, 255, 0.88)',
+    fontSize: 13,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  adminHeroMeta: {
+    color: 'rgba(255, 255, 255, 0.74)',
+    fontSize: 11,
+    fontWeight: '800',
+    marginTop: 5,
+  },
+  adminKpiGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  adminKpiItem: {
+    flexBasis: '47%',
+    flexGrow: 1,
+  },
+  adminCaseCard: {
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 9,
+    padding: 11,
+  },
+  adminCaseTop: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+  },
+  adminCaseIcon: {
+    alignItems: 'center',
+    backgroundColor: softPrimaryBg,
+    borderRadius: 14,
+    height: 38,
+    justifyContent: 'center',
+    width: 38,
+  },
+  adminCaseIconTomato: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(224, 68, 53, 0.12)',
+    borderRadius: 14,
+    height: 38,
+    justifyContent: 'center',
+    width: 38,
+  },
+  adminScoreText: {
+    color: colors.primary,
+    fontSize: 15,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '900',
+  },
+  adminTrendRow: {
+    alignItems: 'center',
+    borderTopColor: colors.outlineSoft,
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    gap: 12,
+    paddingTop: 11,
+  },
+  miniChartBox: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 12,
+    borderWidth: 1,
+    height: 58,
+    justifyContent: 'center',
+    width: 148,
+  },
+  adminUserRow: {
+    alignItems: 'center',
+    borderTopColor: colors.outlineSoft,
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    paddingTop: 10,
+  },
+  adminUserIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderRadius: 999,
+    height: 38,
+    justifyContent: 'center',
+    width: 38,
+  },
   cardTitle: {
     color: colors.text,
     fontSize: 18,
@@ -6326,6 +7082,54 @@ function createStyles(theme: StitchTheme) {
 	    flexDirection: 'row',
 	    gap: 12,
 	  },
+	  avatarEditable: {
+	    minHeight: 58,
+	    minWidth: 58,
+	    position: 'relative',
+	  },
+	  avatarEditBadge: {
+	    alignItems: 'center',
+	    backgroundColor: colors.primary,
+	    borderColor: colors.surface,
+	    borderRadius: 999,
+	    borderWidth: 2,
+	    bottom: 2,
+	    height: 24,
+	    justifyContent: 'center',
+	    position: 'absolute',
+	    right: 2,
+	    width: 24,
+	  },
+	  avatarEditorCard: {
+	    backgroundColor: colors.surface,
+	    borderColor: activeAccentBorder,
+	    borderRadius: 16,
+	    borderWidth: 1,
+	    gap: 12,
+	    padding: 13,
+	    ...cardShadow,
+	  },
+	  avatarEditorTop: {
+	    alignItems: 'center',
+	    flexDirection: 'row',
+	    gap: 10,
+	    justifyContent: 'space-between',
+	  },
+	  avatarEditorTitleRow: {
+	    alignItems: 'center',
+	    flexDirection: 'row',
+	    flex: 1,
+	    gap: 8,
+	  },
+	  avatarEditorPreview: {
+	    alignSelf: 'center',
+	    borderColor: colors.outlineSoft,
+	    borderRadius: 999,
+	    borderWidth: 1,
+	    height: 132,
+	    resizeMode: 'cover',
+	    width: 132,
+	  },
 	  profileAvatarCard: {
 	    alignItems: 'center',
 	    backgroundColor: colors.surface,
@@ -6469,8 +7273,12 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '800',
   },
   smallDangerButton: {
+    alignItems: 'center',
     backgroundColor: colors.errorContainer,
     borderRadius: 999,
+    flexDirection: 'row',
+    gap: 5,
+    minHeight: 34,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },

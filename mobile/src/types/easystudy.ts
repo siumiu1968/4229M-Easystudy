@@ -82,6 +82,9 @@ export type Verification = {
   message: string;
 };
 
+export type AdminReviewStatus = 'pending' | 'approved' | 'rejected';
+export type AdminCaseStatus = 'open' | 'reviewing' | 'resolved' | 'rejected' | 'closed';
+
 export type LocalVerificationPayload = {
   status: 'verified' | 'needs_retake' | 'unsupported';
   confidence: number;
@@ -245,6 +248,13 @@ export type UserReport = {
   reason: string;
   created_at: string;
   score_delta: number;
+  status: AdminCaseStatus;
+  reviewed_at?: string | null;
+  reviewed_by?: string | null;
+  admin_note: string;
+  reporter?: AdminDashboardUser | null;
+  reported_user?: AdminDashboardUser | null;
+  handover?: HandoverRecord | null;
 };
 
 export type Appeal = {
@@ -252,8 +262,69 @@ export type Appeal = {
   user_id: string;
   email: string;
   reason: string;
-  status: 'open' | 'reviewing' | 'closed';
+  status: AdminCaseStatus;
   created_at: string;
+  reviewed_at?: string | null;
+  reviewed_by?: string | null;
+  admin_note: string;
+  user?: AdminDashboardUser | null;
+};
+
+export type StudentVerificationReview = {
+  review_id: string;
+  user_id: string;
+  student_id: string;
+  status: AdminReviewStatus;
+  submitted_at: string;
+  verification: Verification;
+  reviewed_at?: string | null;
+  reviewed_by?: string | null;
+  admin_note: string;
+  user?: AdminDashboardUser | null;
+};
+
+export type AdminDashboardSummary = {
+  total_users: number;
+  active_users: number;
+  blocked_users: number;
+  student_verified_users: number;
+  pending_student_reviews: number;
+  open_reports: number;
+  open_appeals: number;
+  active_sessions: number;
+  open_releases: number;
+};
+
+export type AdminDashboardUser = AppUser & {
+  active_session?: SeatSession | null;
+  pending_reports_against: number;
+  appeal_count: number;
+};
+
+export type AdminOccupancyTrendPoint = {
+  date: string;
+  score: number;
+  app_count: number;
+  report_count: number;
+};
+
+export type AdminOccupancyTrend = {
+  room_id: string;
+  room_name: string;
+  room_name_zh: string;
+  average_score: number;
+  points: AdminOccupancyTrendPoint[];
+};
+
+export type AdminDashboard = {
+  generated_at: string;
+  admin_user_id: string;
+  summary: AdminDashboardSummary;
+  users: AdminDashboardUser[];
+  student_reviews: StudentVerificationReview[];
+  user_reports: UserReport[];
+  appeals: Appeal[];
+  occupancy_trends: AdminOccupancyTrend[];
 };
 
 export type UserProfile = {

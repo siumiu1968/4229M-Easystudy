@@ -1,4 +1,6 @@
 import {
+  AdminCaseStatus,
+  AdminDashboard,
   AppUser,
   AuthResponse,
   DemoCompleteResponse,
@@ -232,6 +234,45 @@ export const api = {
     return request<{ user: AppUser; verification: Verification }>(`/users/${userId}/student-verification`, {
       method: 'POST',
       body: JSON.stringify({ user_id: userId, ...input }),
+    });
+  },
+  getAdminDashboard(adminUserId: string, days = 7): Promise<AdminDashboard> {
+    return request<AdminDashboard>(`/admin/dashboard${query({ admin_user_id: adminUserId, days: String(days) })}`);
+  },
+  approveStudentReview(reviewId: string, input: { admin_user_id: string; note?: string }): Promise<AdminDashboard> {
+    return request<AdminDashboard>(`/admin/student-verifications/${reviewId}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ note: '', ...input }),
+    });
+  },
+  rejectStudentReview(reviewId: string, input: { admin_user_id: string; note?: string }): Promise<AdminDashboard> {
+    return request<AdminDashboard>(`/admin/student-verifications/${reviewId}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ note: '', ...input }),
+    });
+  },
+  removeStudentVerification(targetUserId: string, input: { admin_user_id: string; note?: string }): Promise<AdminDashboard> {
+    return request<AdminDashboard>(`/admin/users/${targetUserId}/student-verification/remove`, {
+      method: 'POST',
+      body: JSON.stringify({ note: '', ...input }),
+    });
+  },
+  updateReportStatus(
+    reportId: string,
+    input: { admin_user_id: string; status: AdminCaseStatus; note?: string; restore_score?: boolean },
+  ): Promise<AdminDashboard> {
+    return request<AdminDashboard>(`/admin/reports/${reportId}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ note: '', restore_score: false, ...input }),
+    });
+  },
+  updateAppealStatus(
+    appealId: string,
+    input: { admin_user_id: string; status: AdminCaseStatus; note?: string; restore_score?: boolean },
+  ): Promise<AdminDashboard> {
+    return request<AdminDashboard>(`/admin/appeals/${appealId}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ note: '', restore_score: false, ...input }),
     });
   },
   addFavorite(userId: string, roomId: string): Promise<{ user: AppUser }> {

@@ -81,6 +81,16 @@ ALLOW_LOCAL_STUDENT_CARD_VERIFICATION = os.getenv("EASYSTUDY_ALLOW_LOCAL_STUDENT
     "yes",
     "on",
 }
+ADMIN_EMAILS = {
+    value.strip().lower()
+    for value in os.getenv("EASYSTUDY_ADMIN_EMAILS", "siumiu1968@gmail.com,info@aulama.org").split(",")
+    if value.strip()
+}
+ADMIN_USER_IDS = {
+    value.strip()
+    for value in os.getenv("EASYSTUDY_ADMIN_USER_IDS", "").split(",")
+    if value.strip()
+}
 DEMO_SEED_FIRESTORE_OVERRIDE_ENV = "EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET"
 TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
 ALLOWED_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -105,6 +115,8 @@ VerificationStatus = Literal["verified", "needs_retake", "pending", "not_require
 LocalVerificationStatus = Literal["verified", "needs_retake", "unsupported"]
 UserStatus = Literal["active", "blocked"]
 StudentVerificationStatus = Literal["none", "pending", "verified", "rejected"]
+AdminReviewStatus = Literal["pending", "approved", "rejected"]
+AdminCaseStatus = Literal["open", "reviewing", "resolved", "rejected", "closed"]
 
 
 def now() -> datetime:
@@ -537,6 +549,10 @@ class UserReport(BaseModel):
     reason: str
     created_at: str
     score_delta: int = -20
+    status: AdminCaseStatus = "open"
+    reviewed_at: str | None = None
+    reviewed_by: str | None = None
+    admin_note: str = ""
 
 
 class Appeal(BaseModel):
@@ -544,8 +560,23 @@ class Appeal(BaseModel):
     user_id: str
     email: str
     reason: str
-    status: Literal["open", "reviewing", "closed"] = "open"
+    status: AdminCaseStatus = "open"
     created_at: str
+    reviewed_at: str | None = None
+    reviewed_by: str | None = None
+    admin_note: str = ""
+
+
+class StudentVerificationReview(BaseModel):
+    review_id: str
+    user_id: str
+    student_id: str
+    status: AdminReviewStatus = "pending"
+    submitted_at: str
+    verification: Verification
+    reviewed_at: str | None = None
+    reviewed_by: str | None = None
+    admin_note: str = ""
 
 
 class RegisterRequest(BaseModel):
@@ -628,6 +659,16 @@ class AppealRequest(BaseModel):
     user_id: str
     email: EmailStr
     reason: str = Field(min_length=5, max_length=1000)
+
+
+class AdminActionRequest(BaseModel):
+    admin_user_id: str
+    note: str = Field(default="", max_length=1000)
+
+
+class AdminCaseDecisionRequest(AdminActionRequest):
+    status: AdminCaseStatus
+    restore_score: bool = False
 
 
 def hash_password(password: str, salt: str | None = None) -> str:
@@ -1238,11 +1279,12 @@ notifications: list[Notification] = []
 handover_records: dict[str, HandoverRecord] = {}
 user_reports: list[UserReport] = []
 appeals: list[Appeal] = []
+student_verification_reviews: list[StudentVerificationReview] = []
 
 
 def load_state() -> None:
     global users, password_hashes, seat_sessions, release_offers
-    global availability_reports, notifications, handover_records, user_reports, appeals
+    global availability_reports, notifications, handover_records, user_reports, appeals, student_verification_reviews
     raw = store.load()
     if not raw or raw.get("schema_version") != SCHEMA_VERSION:
         users = {}
@@ -1254,6 +1296,7 @@ def load_state() -> None:
         handover_records = {}
         user_reports = []
         appeals = []
+        student_verification_reviews = []
         return
     users = {key: User(**value) for key, value in raw.get("users", {}).items()}
     password_hashes = dict(raw.get("password_hashes", {}))
@@ -1264,6 +1307,9 @@ def load_state() -> None:
     handover_records = {key: HandoverRecord(**value) for key, value in raw.get("handover_records", {}).items()}
     user_reports = [UserReport(**value) for value in raw.get("user_reports", [])]
     appeals = [Appeal(**value) for value in raw.get("appeals", [])]
+    student_verification_reviews = [
+        StudentVerificationReview(**value) for value in raw.get("student_verification_reviews", [])
+    ]
 
 
 def save_state() -> None:
@@ -1279,6 +1325,7 @@ def save_state() -> None:
             "handover_records": {key: value.model_dump() for key, value in handover_records.items()},
             "user_reports": [item.model_dump() for item in user_reports],
             "appeals": [item.model_dump() for item in appeals],
+            "student_verification_reviews": [item.model_dump() for item in student_verification_reviews],
             "updated_at": iso(now()),
         }
     )
@@ -1297,6 +1344,17 @@ def require_user(user_id: str, allow_blocked: bool = False) -> User:
         raise HTTPException(status_code=401, detail="Please register or log in first")
     if user.status == "blocked" and not allow_blocked:
         raise HTTPException(status_code=403, detail="Account is blocked. Please submit an appeal.")
+    return user
+
+
+def user_is_admin(user: User) -> bool:
+    return user.user_id in ADMIN_USER_IDS or user.email.lower() in ADMIN_EMAILS
+
+
+def require_admin_user(admin_user_id: str) -> User:
+    user = require_user(admin_user_id, allow_blocked=True)
+    if not user_is_admin(user):
+        raise HTTPException(status_code=403, detail="Admin permission is required")
     return user
 
 
@@ -1402,6 +1460,175 @@ def add_notification(
             dedupe_key=dedupe_key,
         )
     )
+
+
+def user_admin_summary(user: User) -> dict[str, Any]:
+    active = active_session_for_user(user.user_id)
+    return user.model_dump() | {
+        "active_session": active.model_dump() if active else None,
+        "pending_reports_against": sum(
+            1 for item in user_reports if item.reported_user_id == user.user_id and item.status in {"open", "reviewing"}
+        ),
+        "appeal_count": sum(1 for item in appeals if item.user_id == user.user_id),
+    }
+
+
+def student_review_payload(review: StudentVerificationReview) -> dict[str, Any]:
+    user = users.get(review.user_id)
+    return review.model_dump() | {
+        "user": user_admin_summary(user) if user else None,
+    }
+
+
+def report_payload(report: UserReport) -> dict[str, Any]:
+    reporter = users.get(report.reporter_user_id)
+    reported = users.get(report.reported_user_id)
+    handover = handover_records.get(report.handover_id)
+    return report.model_dump() | {
+        "reporter": user_admin_summary(reporter) if reporter else None,
+        "reported_user": user_admin_summary(reported) if reported else None,
+        "handover": handover.model_dump() if handover else None,
+    }
+
+
+def appeal_payload(appeal: Appeal) -> dict[str, Any]:
+    user = users.get(appeal.user_id)
+    return appeal.model_dump() | {
+        "user": user_admin_summary(user) if user else None,
+    }
+
+
+def level_to_score(level: str) -> int:
+    if level == "high":
+        return 90
+    if level == "medium":
+        return 60
+    if level == "low":
+        return 25
+    return 0
+
+
+def occupancy_trends(days: int = 7) -> list[dict[str, Any]]:
+    safe_days = min(max(days, 1), 30)
+    today = now().date()
+    start_day = today - timedelta(days=safe_days - 1)
+    day_keys = [(start_day + timedelta(days=index)).isoformat() for index in range(safe_days)]
+    room_ids = {
+        item.room_id for item in availability_reports if parse_dt(item.submitted_at).date() >= start_day
+    } | {
+        session.room_id for session in seat_sessions.values() if session.status in {"active", "releasing", "handover_pending"}
+    } | {
+        release.room_id for release in release_offers.values() if release.status in {"open", "claimed"}
+    }
+    if not room_ids:
+        room_ids = {item.room_id for item in ROOM_CATALOG[:5]}
+
+    trends: list[dict[str, Any]] = []
+    for room_id in sorted(room_ids):
+        room_item = ROOM_BY_ID.get(room_id)
+        if not room_item:
+            continue
+        per_day = {key: {"date": key, "score": 0, "app_count": 0, "report_count": 0} for key in day_keys}
+        for report in availability_reports:
+            if report.room_id != room_id:
+                continue
+            report_day = parse_dt(report.submitted_at).date()
+            if report_day < start_day or report_day > today:
+                continue
+            key = report_day.isoformat()
+            per_day[key]["score"] = max(per_day[key]["score"], level_to_score(report.level))
+            per_day[key]["report_count"] += 1
+
+        current_count = len(active_sessions_for_room(room_id))
+        if current_count:
+            today_key = today.isoformat()
+            app_score = min(100, round((current_count / max(room_item.capacity, 1)) * 100))
+            per_day[today_key]["score"] = max(per_day[today_key]["score"], app_score)
+            per_day[today_key]["app_count"] = current_count
+
+        points = [per_day[key] for key in day_keys]
+        average_score = round(sum(point["score"] for point in points) / len(points), 1)
+        trends.append(
+            {
+                "room_id": room_id,
+                "room_name": room_item.name,
+                "room_name_zh": room_item.name_zh,
+                "average_score": average_score,
+                "points": points,
+            }
+        )
+
+    trends.sort(key=lambda item: item["average_score"], reverse=True)
+    return trends[:8]
+
+
+def admin_dashboard_payload(admin_user_id: str, days: int = 7) -> dict[str, Any]:
+    pending_reviews = [item for item in student_verification_reviews if item.status == "pending"]
+    open_reports = [item for item in user_reports if item.status in {"open", "reviewing"}]
+    open_appeals = [item for item in appeals if item.status in {"open", "reviewing"}]
+    active_session_count = sum(
+        1 for item in seat_sessions.values() if item.status in {"active", "releasing", "handover_pending"}
+    )
+    return {
+        "generated_at": iso(now()),
+        "admin_user_id": admin_user_id,
+        "summary": {
+            "total_users": len(users),
+            "active_users": sum(1 for item in users.values() if item.status == "active"),
+            "blocked_users": sum(1 for item in users.values() if item.status == "blocked"),
+            "student_verified_users": sum(1 for item in users.values() if item.is_student_verified),
+            "pending_student_reviews": len(pending_reviews),
+            "open_reports": len(open_reports),
+            "open_appeals": len(open_appeals),
+            "active_sessions": active_session_count,
+            "open_releases": sum(1 for item in release_offers.values() if item.status in {"open", "claimed"}),
+        },
+        "users": [
+            user_admin_summary(item)
+            for item in sorted(users.values(), key=lambda user: user.created_at, reverse=True)
+        ],
+        "student_reviews": [
+            student_review_payload(item)
+            for item in sorted(student_verification_reviews, key=lambda review: review.submitted_at, reverse=True)
+        ],
+        "user_reports": [
+            report_payload(item)
+            for item in sorted(user_reports, key=lambda report: report.created_at, reverse=True)
+        ],
+        "appeals": [
+            appeal_payload(item)
+            for item in sorted(appeals, key=lambda appeal: appeal.created_at, reverse=True)
+        ],
+        "occupancy_trends": occupancy_trends(days),
+    }
+
+
+def upsert_student_verification_review(user: User, verification: Verification) -> StudentVerificationReview:
+    existing = next(
+        (
+            item
+            for item in student_verification_reviews
+            if item.user_id == user.user_id and item.status == "pending"
+        ),
+        None,
+    )
+    if existing:
+        existing.student_id = user.student_id
+        existing.verification = verification
+        existing.submitted_at = verification.checked_at
+        existing.admin_note = ""
+        return existing
+
+    review = StudentVerificationReview(
+        review_id=f"student_review_{uuid4().hex[:10]}",
+        user_id=user.user_id,
+        student_id=user.student_id,
+        status="pending",
+        submitted_at=verification.checked_at,
+        verification=verification,
+    )
+    student_verification_reviews.append(review)
+    return review
 
 
 def user_can_see_release(user: User | None, release: ReleaseOffer) -> bool:
@@ -2066,8 +2293,22 @@ def verify_student(user_id: str, request: StudentVerificationRequest) -> dict[st
         user.student_id = request.student_id
     user.student_verification_status = "verified" if verification.status == "verified" else "pending"
     user.is_student_verified = verification.status == "verified"
+    review: StudentVerificationReview | None = None
+    if verification.status == "verified":
+        for item in student_verification_reviews:
+            if item.user_id == user.user_id and item.status == "pending":
+                item.status = "approved"
+                item.reviewed_at = verification.checked_at
+                item.reviewed_by = "ai"
+                item.admin_note = "AI verification passed."
+    else:
+        review = upsert_student_verification_review(user, verification)
     save_state()
-    return {"user": user.model_dump(), "verification": verification.model_dump()}
+    return {
+        "user": user.model_dump(),
+        "verification": verification.model_dump(),
+        "manual_review": review.model_dump() if review else None,
+    }
 
 
 @app.post("/api/users/{user_id}/favorites/{room_id}")
@@ -2188,6 +2429,147 @@ def activity() -> dict[str, Any]:
     }
 
 
+@app.get("/api/admin/dashboard")
+def get_admin_dashboard(admin_user_id: str, days: int = Query(default=7, ge=1, le=30)) -> dict[str, Any]:
+    admin = require_admin_user(admin_user_id)
+    return admin_dashboard_payload(admin.user_id, days)
+
+
+@app.post("/api/admin/student-verifications/{review_id}/approve")
+def approve_student_verification(review_id: str, request: AdminActionRequest) -> dict[str, Any]:
+    admin = require_admin_user(request.admin_user_id)
+    review = next((item for item in student_verification_reviews if item.review_id == review_id), None)
+    if not review:
+        raise HTTPException(status_code=404, detail="Student verification review not found")
+    target = require_user(review.user_id, allow_blocked=True)
+    stamp = iso(now())
+    review.status = "approved"
+    review.reviewed_at = stamp
+    review.reviewed_by = admin.user_id
+    review.admin_note = request.note
+    target.is_student_verified = True
+    target.student_verification_status = "verified"
+    target.student_id = review.student_id
+    add_notification(
+        target.user_id,
+        "student_verification_approved",
+        "學生身份已通過人工審核",
+        "你的學生身份已由管理員確認，之後可享有學生驗證權限。",
+        dedupe_key=f"student-approve:{review.review_id}",
+    )
+    save_state()
+    return admin_dashboard_payload(admin.user_id)
+
+
+@app.post("/api/admin/student-verifications/{review_id}/reject")
+def reject_student_verification(review_id: str, request: AdminActionRequest) -> dict[str, Any]:
+    admin = require_admin_user(request.admin_user_id)
+    review = next((item for item in student_verification_reviews if item.review_id == review_id), None)
+    if not review:
+        raise HTTPException(status_code=404, detail="Student verification review not found")
+    target = require_user(review.user_id, allow_blocked=True)
+    stamp = iso(now())
+    review.status = "rejected"
+    review.reviewed_at = stamp
+    review.reviewed_by = admin.user_id
+    review.admin_note = request.note
+    target.is_student_verified = False
+    target.student_verification_status = "rejected"
+    add_notification(
+        target.user_id,
+        "student_verification_rejected",
+        "學生身份審核未通過",
+        "請重新上傳更清晰並包含學校名稱、相片及學生編號的學生證。",
+        dedupe_key=f"student-reject:{review.review_id}",
+    )
+    save_state()
+    return admin_dashboard_payload(admin.user_id)
+
+
+@app.post("/api/admin/users/{target_user_id}/student-verification/remove")
+def remove_student_verification(target_user_id: str, request: AdminActionRequest) -> dict[str, Any]:
+    admin = require_admin_user(request.admin_user_id)
+    target = require_user(target_user_id, allow_blocked=True)
+    stamp = iso(now())
+    target.is_student_verified = False
+    target.student_verification_status = "none"
+    for review in student_verification_reviews:
+        if review.user_id == target.user_id and review.status in {"pending", "approved"}:
+            review.status = "rejected"
+            review.reviewed_at = stamp
+            review.reviewed_by = admin.user_id
+            review.admin_note = request.note or "Student verification removed by admin."
+    add_notification(
+        target.user_id,
+        "student_verification_removed",
+        "學生身份已被移除",
+        "管理員已移除你的學生身份驗證。如有疑問，請提交申訴。",
+        dedupe_key=f"student-remove:{target.user_id}:{stamp}",
+    )
+    save_state()
+    return admin_dashboard_payload(admin.user_id)
+
+
+@app.post("/api/admin/reports/{report_id}/status")
+def update_report_status(report_id: str, request: AdminCaseDecisionRequest) -> dict[str, Any]:
+    admin = require_admin_user(request.admin_user_id)
+    report = next((item for item in user_reports if item.report_id == report_id), None)
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    previous_status = report.status
+    report.status = request.status
+    report.reviewed_at = iso(now())
+    report.reviewed_by = admin.user_id
+    report.admin_note = request.note
+
+    reported = users.get(report.reported_user_id)
+    if reported and request.restore_score and previous_status not in {"resolved", "rejected", "closed"}:
+        reported.trust_score = min(100, reported.trust_score + abs(report.score_delta))
+        reported.reports_count = max(0, reported.reports_count - 1)
+        if reported.trust_score > 0 and reported.status == "blocked":
+            reported.status = "active"
+        add_notification(
+            reported.user_id,
+            "report_score_restored",
+            "投訴已由管理員處理",
+            "管理員已檢視投訴並回復相關信用分。",
+            handover_id=report.handover_id,
+            dedupe_key=f"report-restore:{report.report_id}",
+        )
+    elif reported:
+        add_notification(
+            reported.user_id,
+            "report_status_updated",
+            "投訴狀態已更新",
+            "管理員已更新與你相關的投訴紀錄。",
+            handover_id=report.handover_id,
+            dedupe_key=f"report-status:{report.report_id}:{report.status}:{report.reviewed_at}",
+        )
+    save_state()
+    return admin_dashboard_payload(admin.user_id)
+
+
+@app.post("/api/admin/appeals/{appeal_id}/status")
+def update_appeal_status(appeal_id: str, request: AdminCaseDecisionRequest) -> dict[str, Any]:
+    admin = require_admin_user(request.admin_user_id)
+    appeal = next((item for item in appeals if item.appeal_id == appeal_id), None)
+    if not appeal:
+        raise HTTPException(status_code=404, detail="Appeal not found")
+    appeal.status = request.status
+    appeal.reviewed_at = iso(now())
+    appeal.reviewed_by = admin.user_id
+    appeal.admin_note = request.note
+    add_notification(
+        appeal.user_id,
+        "appeal_status_updated",
+        "申訴狀態已更新",
+        "管理員已更新你的申訴紀錄，請在個人頁查看最新狀態。",
+        dedupe_key=f"appeal-status:{appeal.appeal_id}:{appeal.status}:{appeal.reviewed_at}",
+    )
+    save_state()
+    return admin_dashboard_payload(admin.user_id)
+
+
 def ensure_demo_admin_allowed() -> bool:
     firestore_override = env_flag(DEMO_SEED_FIRESTORE_OVERRIDE_ENV)
     if store.backend != "local_json" and not firestore_override:
@@ -2204,7 +2586,7 @@ def ensure_demo_admin_allowed() -> bool:
 @app.post("/api/admin/demo-seed")
 def seed_demo_state() -> dict[str, Any]:
     global users, password_hashes, seat_sessions, release_offers, availability_reports
-    global notifications, handover_records, user_reports, appeals, tokens
+    global notifications, handover_records, user_reports, appeals, student_verification_reviews, tokens
 
     firestore_override = ensure_demo_admin_allowed()
 
@@ -2310,6 +2692,7 @@ def seed_demo_state() -> dict[str, Any]:
     new_handover_records: dict[str, HandoverRecord] = {}
     new_user_reports: list[UserReport] = []
     new_appeals: list[Appeal] = []
+    new_student_verification_reviews: list[StudentVerificationReview] = []
 
     store.save(
         {
@@ -2323,6 +2706,7 @@ def seed_demo_state() -> dict[str, Any]:
             "handover_records": {key: value.model_dump() for key, value in new_handover_records.items()},
             "user_reports": [item.model_dump() for item in new_user_reports],
             "appeals": [item.model_dump() for item in new_appeals],
+            "student_verification_reviews": [item.model_dump() for item in new_student_verification_reviews],
             "updated_at": iso(now()),
         }
     )
@@ -2337,6 +2721,7 @@ def seed_demo_state() -> dict[str, Any]:
     handover_records = new_handover_records
     user_reports = new_user_reports
     appeals = new_appeals
+    student_verification_reviews = new_student_verification_reviews
 
     queue_release_payload = release_payload(release, user_id=queue_student.user_id)
     return {
@@ -2468,7 +2853,7 @@ def complete_demo_handover() -> dict[str, Any]:
 @app.post("/api/admin/reset")
 def reset_state() -> dict[str, str]:
     global users, password_hashes, seat_sessions, release_offers, availability_reports
-    global notifications, handover_records, user_reports, appeals, tokens
+    global notifications, handover_records, user_reports, appeals, student_verification_reviews, tokens
     store.clear()
     tokens = {}
     users = {}
@@ -2480,5 +2865,6 @@ def reset_state() -> dict[str, str]:
     handover_records = {}
     user_reports = []
     appeals = []
+    student_verification_reviews = []
     save_state()
     return {"status": "reset", "storage": store.backend}
