@@ -377,7 +377,7 @@ h3 {
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 0.8rem;
 }
 
@@ -408,6 +408,48 @@ h3 {
 .section-heading p {
   max-width: 34rem;
   line-height: 1.55;
+}
+
+.section-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.section-toolbar button,
+.model-policy-card button,
+.terminal-form button,
+.compact-heading button,
+.ghost-action {
+  min-height: 2.45rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 0.95rem;
+  color: var(--text);
+  background: rgba(148, 163, 184, 0.12);
+  cursor: pointer;
+}
+
+.model-policy-card button,
+.terminal-form button {
+  border-color: rgba(34, 197, 94, 0.38);
+  color: #d9f99d;
+  background: rgba(34, 197, 94, 0.13);
+}
+
+.compact-heading {
+  align-items: flex-start;
+  margin-bottom: 0.9rem;
+}
+
+.compact-heading h3 {
+  margin-bottom: 0;
+}
+
+.compact-heading span,
+.model-policy-card span,
+.muted-copy {
+  color: var(--muted);
 }
 
 .table-wrap,
@@ -529,6 +571,162 @@ input[disabled] {
 .case-actions .ghost {
   color: var(--text);
   background: rgba(148, 163, 184, 0.14);
+}
+
+.model-policy-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+  border-color: rgba(34, 197, 94, 0.24);
+  background:
+    linear-gradient(120deg, rgba(34, 197, 94, 0.12), transparent 58%),
+    rgba(15, 23, 42, 0.72);
+}
+
+#model-policy-status {
+  min-width: 4.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.policy-grid,
+.model-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.85rem;
+}
+
+.policy-role-card,
+.model-grid article {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.2rem;
+  background: rgba(15, 23, 42, 0.64);
+}
+
+.policy-role-card header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 0.8rem;
+}
+
+.policy-role-card header strong,
+.policy-role-card header small,
+.policy-model-check b,
+.policy-model-check small,
+.model-list b,
+.model-list code,
+.model-list small {
+  display: block;
+}
+
+.policy-role-card header small,
+.policy-model-check small,
+.model-list small {
+  color: var(--muted);
+}
+
+.policy-role-card header span {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.75rem;
+}
+
+.policy-model-list,
+.model-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.policy-model-list {
+  max-height: 24rem;
+  overflow: auto;
+  padding-right: 0.2rem;
+}
+
+.policy-model-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 0.9rem;
+  background: rgba(2, 6, 23, 0.24);
+}
+
+.policy-model-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent);
+}
+
+.policy-model-check b,
+.policy-model-check small,
+.model-list b,
+.model-list code,
+.model-list small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-list div {
+  padding: 0.75rem;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 0.9rem;
+  background: rgba(2, 6, 23, 0.28);
+}
+
+.model-list code {
+  margin: 0.2rem 0;
+  color: #bae6fd;
+}
+
+.terminal-form {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.terminal-form input,
+.terminal-form textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  color: var(--text);
+  background: #0f172a;
+  padding: 0.75rem 0.85rem;
+}
+
+.terminal-form textarea {
+  min-height: 6rem;
+  resize: vertical;
+  font-family: "Fira Code", monospace;
+}
+
+.terminal-output {
+  min-height: 12rem;
+  max-height: 32rem;
+  margin: 0.9rem 0 0;
+  padding: 0.9rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 1rem;
+  color: #d9f99d;
+  background: rgba(2, 6, 23, 0.66);
+  font: 0.82rem/1.5 "Fira Code", monospace;
+}
+
+.codex-output {
+  min-height: 9rem;
 }
 
 .pill {

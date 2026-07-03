@@ -1814,9 +1814,9 @@ def user_from_firebase_account(account: dict[str, Any]) -> User:
     return user
 
 
-def aulama_session_is_admin(cookie_header: str | None, expected_email: str) -> bool:
+def aulama_admin_session(cookie_header: str | None) -> dict[str, Any] | None:
     if not cookie_header:
-        return False
+        return None
     try:
         response = httpx.get(
             AULAMA_AUTH_ME_URL,
@@ -1825,20 +1825,64 @@ def aulama_session_is_admin(cookie_header: str | None, expected_email: str) -> b
             verify=AULAMA_AUTH_VERIFY_TLS,
         )
     except httpx.HTTPError:
-        return False
+        return None
     if response.status_code != 200:
-        return False
+        return None
     try:
         session = response.json()
     except ValueError:
-        return False
+        return None
     session_email = str(session.get("email") or "").strip().lower()
-    return bool(session.get("is_admin") and session_email and session_email == expected_email.strip().lower())
+    if not session.get("is_admin") or not session_email:
+        return None
+    session["email"] = session_email
+    return session
+
+
+def aulama_session_is_admin(cookie_header: str | None, expected_email: str) -> bool:
+    session = aulama_admin_session(cookie_header)
+    return bool(session and session["email"] == expected_email.strip().lower())
+
+
+def user_from_aulama_session(session: dict[str, Any]) -> User:
+    email = str(session.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=401, detail="Aulama admin session has no email")
+
+    user = find_user_by_email(email)
+    display_name = first_text(
+        session.get("display_name"),
+        session.get("name"),
+        session.get("username"),
+        email.split("@", 1)[0],
+    ) or email.split("@", 1)[0]
+    photo_url = first_text(session.get("photo_url"), session.get("avatar_url"), session.get("picture"))
+
+    if not user:
+        user = User(
+            user_id=f"user_{uuid4().hex[:10]}",
+            display_name=display_name,
+            student_id=f"aulama-{hashlib.sha1(email.encode()).hexdigest()[:8]}",
+            email=email,
+            photo_url=photo_url,
+        )
+        users[user.user_id] = user
+    else:
+        if display_name and user.display_name in {"", user.email.split("@", 1)[0]}:
+            user.display_name = display_name
+        if photo_url and user.photo_url != photo_url:
+            user.photo_url = photo_url
+    return user
 
 
 def admin_user_from_bearer(authorization: str | None, cookie_header: str | None = None) -> User:
     if not authorization:
-        raise HTTPException(status_code=401, detail="Authorization bearer token is required")
+        session = aulama_admin_session(cookie_header)
+        if not session:
+            raise HTTPException(status_code=401, detail="Aulama admin session is required")
+        user = user_from_aulama_session(session)
+        save_state()
+        return user
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not token.strip():
         raise HTTPException(status_code=401, detail="Authorization header must be Bearer <Firebase ID token>")

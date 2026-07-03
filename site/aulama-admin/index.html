@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Aulama Admin</title>
   <link rel="icon" href="/assets/aulama-logo-192.png" type="image/png">
-  <link rel="stylesheet" href="/admin/admin.css?v=20260703-easystudy-admin">
+  <link rel="stylesheet" href="/admin/admin.css?v=20260703-aulama-session">
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -82,7 +82,11 @@
             <p class="eyebrow">AULAMA CHAT</p>
             <h2>用戶與權限</h2>
           </div>
-          <p>在此可把用戶設為免費、高級或管理員。Peter 帳戶作為最高管理員顯示為鎖定。</p>
+          <p>在此可管理 Aulama Chat 用戶角色、quota、模型權限，以及受保護的遠端工具。Peter 帳戶作為最高管理員顯示為鎖定。</p>
+        </div>
+        <div class="section-toolbar">
+          <button id="reload-users" type="button">刷新用戶</button>
+          <button id="reload-models" type="button">刷新模型</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -100,6 +104,50 @@
               <tr><td colspan="6">載入中...</td></tr>
             </tbody>
           </table>
+        </div>
+
+        <article class="panel-card model-policy-card">
+          <div>
+            <p class="eyebrow">MODEL ACCESS</p>
+            <h3>角色模型權限</h3>
+            <span>免費及高級用戶只會看見已勾選的安全聊天模型；管理員與最高管理員保留後台工具權限。</span>
+          </div>
+          <button id="save-model-policies" type="button">保存模型權限</button>
+          <span id="model-policy-status"></span>
+        </article>
+        <div class="policy-grid" id="model-policy-grid"></div>
+        <article class="panel-card">
+          <h3>模型清單</h3>
+          <div class="model-grid" id="model-grid"></div>
+        </article>
+        <div class="split-grid">
+          <article class="panel-card">
+            <div class="section-heading compact-heading">
+              <div>
+                <p class="eyebrow">TERMINAL</p>
+                <h3>受保護 Terminal</h3>
+              </div>
+              <span id="terminal-info">只限最高管理員</span>
+            </div>
+            <form class="terminal-form" id="terminal-form">
+              <input id="terminal-cwd" value="/home/ubuntu/.hermes" aria-label="工作目錄">
+              <textarea id="terminal-command" rows="3" placeholder="例如：systemctl --no-pager status hermes-client-upload.service"></textarea>
+              <button type="submit">執行</button>
+            </form>
+            <pre class="terminal-output" id="terminal-output">等待 command...</pre>
+          </article>
+          <article class="panel-card">
+            <div class="section-heading compact-heading">
+              <div>
+                <p class="eyebrow">CODEX</p>
+                <h3>Codex 狀態</h3>
+              </div>
+              <button id="reload-codex" type="button">檢查</button>
+            </div>
+            <pre class="terminal-output codex-output" id="codex-status">等待檢查...</pre>
+            <p class="muted-copy">Aulama 只會使用官方 Codex CLI / OAuth 登入狀態，不會複製瀏覽器或 Codex App cookie。</p>
+            <button class="ghost-action" data-terminal-command="codex login" type="button">在 Terminal 填入 codex login</button>
+          </article>
         </div>
       </section>
 
@@ -149,6 +197,6 @@
     </section>
   </main>
 
-  <script type="module" src="/admin/admin.js?v=20260703-reset-student"></script>
+  <script type="module" src="/admin/admin.js?v=20260703-aulama-session"></script>
 </body>
 </html>

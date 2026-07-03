@@ -1,11 +1,20 @@
-import { requireAdmin, signOutToLogin } from "/auth-guard.js?v=20260703-easystudy-admin";
-
 const SUPER_ADMIN_EMAIL = "chrispeter1022@gmail.com";
+const ROLE_LABELS = {
+  free: "免費",
+  user: "免費",
+  premium: "高級",
+  admin: "管理員",
+  super_admin: "最高管理員",
+};
+const MODEL_POLICY_ROLES = ["free", "premium", "admin", "super_admin"];
+
 const state = {
-  auth: null,
-  firebaseToken: "",
+  me: null,
   aulamaUsers: [],
   easyStudy: null,
+  models: [],
+  modelPolicies: null,
+  codex: null,
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -19,8 +28,23 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
+function normalizeRole(role) {
+  if (role === "user") return "free";
+  if (role === "superadmin" || role === "super-admin" || role === "owner" || role === "root") return "super_admin";
+  return ROLE_LABELS[role] ? role : "free";
+}
+
 function roleLabel(role) {
-  return { free: "免費", user: "免費", premium: "高級", admin: "管理員" }[role] || "免費";
+  return ROLE_LABELS[normalizeRole(role)] || "免費";
+}
+
+function isAdminRole(role) {
+  const normalized = normalizeRole(role);
+  return normalized === "admin" || normalized === "super_admin";
+}
+
+function isSuperAdminRole(role) {
+  return normalizeRole(role) === "super_admin";
 }
 
 function studentStatusLabel(status, verified) {
@@ -61,22 +85,16 @@ async function api(path, options = {}) {
     data = { raw: text };
   }
   if (!response.ok) {
-    throw new Error(data?.detail || data?.error || data?.message || `HTTP ${response.status}`);
+    const error = new Error(data?.detail || data?.error || data?.message || `HTTP ${response.status}`);
+    error.status = response.status;
+    error.data = data;
+    throw error;
   }
   return data;
 }
 
-async function easyApi(path, options = {}) {
-  if (!state.firebaseToken) {
-    state.firebaseToken = await state.auth.user.getIdToken();
-  }
-  return api(`/easystudy-api/api${path}`, {
-    ...options,
-    headers: {
-      Authorization: `Bearer ${state.firebaseToken}`,
-      ...(options.headers || {}),
-    },
-  });
+function easyApi(path, options = {}) {
+  return api(`/easystudy-api/api${path}`, options);
 }
 
 function setPanel(name) {
@@ -103,20 +121,40 @@ function bindNavigation() {
       history.replaceState(null, "", `#${panel}`);
     });
   });
+
   const initial = location.hash.replace("#", "");
   if (["overview", "aulama-chat", "easystudy"].includes(initial)) {
     setPanel(initial);
   }
 }
 
+async function loadSession() {
+  try {
+    state.me = await api("/hermes-auth/me");
+  } catch (error) {
+    location.replace(`/login.html?next=${encodeURIComponent("/admin/")}`);
+    throw error;
+  }
+
+  if (!state.me?.is_admin) {
+    location.replace(`/admin-forbidden.html?next=${encodeURIComponent("/admin/")}`);
+    throw new Error("Admin permission is required");
+  }
+
+  $("#me-email").textContent = state.me.email || "-";
+  $("#me-role").textContent = roleLabel(state.me.role || "admin");
+}
+
 function renderOverview() {
-  const easy = state.easyStudy;
-  const summary = easy?.summary || {};
+  const summary = state.easyStudy?.summary || {};
+  const codexStatus = state.codex ? (state.codex.installed ? "已安裝" : "未安裝") : "-";
   $("#overview-kpis").innerHTML = [
-    ["Aulama 用戶", state.aulamaUsers.length],
+    ["Aulama 用戶", state.aulamaUsers.length || "-"],
+    ["Chat 模型", state.models.length || "-"],
     ["EasyStudy 用戶", summary.total_users ?? "-"],
     ["學生待審", summary.pending_student_reviews ?? "-"],
-    ["投訴 / 申訴", easy ? (summary.open_reports || 0) + (summary.open_appeals || 0) : "-"],
+    ["投訴 / 申訴", state.easyStudy ? (summary.open_reports || 0) + (summary.open_appeals || 0) : "-"],
+    ["Codex", codexStatus],
   ].map(([label, value]) => `<article class="kpi"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span></article>`).join("");
 }
 
@@ -132,24 +170,26 @@ function renderAulamaUsers() {
     body.innerHTML = '<tr><td colspan="6">暫時沒有用戶。</td></tr>';
     return;
   }
+
   body.innerHTML = state.aulamaUsers.map((user) => {
     const email = String(user.email || "").toLowerCase();
-    const role = user.role === "user" ? "free" : (user.role || "free");
-    const locked = Boolean(user.locked) || email === SUPER_ADMIN_EMAIL;
-    const quotaDisabled = locked || role === "admin";
+    const role = normalizeRole(user.role || "free");
+    const locked = Boolean(user.locked) || email === SUPER_ADMIN_EMAIL || role === "super_admin";
+    const quotaDisabled = locked || isAdminRole(role);
+    const roleOptions = [
+      ["free", "免費"],
+      ["premium", "高級"],
+      ["admin", "管理員"],
+      ...(role === "super_admin" ? [["super_admin", "最高管理員"]] : []),
+    ].map(([value, label]) => `<option value="${value}" ${role === value ? "selected" : ""}>${label}</option>`).join("");
+
     return `
       <tr data-email="${escapeHtml(email)}">
         <td>
           <strong>${escapeHtml(user.email)}</strong>
           <small>${email === SUPER_ADMIN_EMAIL ? "最高管理員" : escapeHtml(user.display_name || user.source || "")}</small>
         </td>
-        <td>
-          <select data-field="role" ${locked ? "disabled" : ""}>
-            <option value="free" ${role === "free" ? "selected" : ""}>免費</option>
-            <option value="premium" ${role === "premium" ? "selected" : ""}>高級</option>
-            <option value="admin" ${role === "admin" ? "selected" : ""}>管理員</option>
-          </select>
-        </td>
+        <td><select data-field="role" ${locked ? "disabled" : ""}>${roleOptions}</select></td>
         <td><input type="checkbox" data-field="blocked" ${user.blocked ? "checked" : ""} ${quotaDisabled ? "disabled" : ""}></td>
         <td><input type="number" min="0" max="100000" data-field="daily_limit" value="${Number(user.daily_limit || 0)}" ${quotaDisabled ? "disabled" : ""}></td>
         <td>${Number(user.used_today || 0)}</td>
@@ -161,10 +201,10 @@ function renderAulamaUsers() {
   body.querySelectorAll('[data-field="role"]').forEach((select) => {
     select.addEventListener("change", () => {
       const row = select.closest("tr");
-      const isAdmin = select.value === "admin";
-      row.querySelector('[data-field="blocked"]').disabled = isAdmin;
-      row.querySelector('[data-field="daily_limit"]').disabled = isAdmin;
-      if (isAdmin) {
+      const adminRole = isAdminRole(select.value);
+      row.querySelector('[data-field="blocked"]').disabled = adminRole;
+      row.querySelector('[data-field="daily_limit"]').disabled = adminRole;
+      if (adminRole) {
         row.querySelector('[data-field="blocked"]').checked = false;
         row.querySelector('[data-field="daily_limit"]').value = "0";
       }
@@ -189,7 +229,6 @@ async function saveAulamaUser(row) {
     });
     setStatus("Aulama 用戶權限已保存。", "good");
     await loadAulamaUsers();
-    await loadEasyStudy();
     renderOverview();
   } catch (error) {
     setStatus(`保存失敗：${error.message}`);
@@ -198,10 +237,173 @@ async function saveAulamaUser(row) {
   }
 }
 
+async function loadModels() {
+  const [data, policyData] = await Promise.all([
+    api("/hermes-api/models/curated"),
+    api("/hermes-api/admin/model-policies"),
+  ]);
+  const groups = data.groups || [];
+  state.models = groups.flatMap((group) => (group.models || []).map((model) => ({ ...model, group: group.group })));
+  state.modelPolicies = policyData;
+
+  const grid = $("#model-grid");
+  grid.innerHTML = "";
+  for (const group of groups) {
+    const card = document.createElement("article");
+    card.innerHTML = `<h3>${escapeHtml(group.group)}</h3>`;
+    const list = document.createElement("div");
+    list.className = "model-list";
+    for (const model of group.models || []) {
+      const item = document.createElement("div");
+      item.innerHTML = `<b>${escapeHtml(model.name || model.id)}</b><code>${escapeHtml(model.id)}</code><small>${escapeHtml(model.note || "")}</small>`;
+      list.append(item);
+    }
+    card.append(list);
+    grid.append(card);
+  }
+
+  renderModelPolicies();
+}
+
+function renderModelPolicies() {
+  const container = $("#model-policy-grid");
+  const policyData = state.modelPolicies || {};
+  const safeModels = (policyData.available_groups || []).flatMap((group) =>
+    (group.models || []).map((model) => ({ ...model, group: group.group }))
+  );
+  const allModels = state.models.length ? state.models : safeModels;
+  const policies = policyData.policies || {};
+  container.innerHTML = "";
+
+  for (const role of MODEL_POLICY_ROLES) {
+    const card = document.createElement("article");
+    card.className = "policy-role-card";
+    const locked = isAdminRole(role);
+    const displayModels = isSuperAdminRole(role) ? allModels : safeModels;
+    const selected = isSuperAdminRole(role)
+      ? new Set(allModels.map((model) => model.id))
+      : role === "admin"
+        ? new Set(safeModels.map((model) => model.id))
+        : new Set(policies[role] || []);
+
+    card.innerHTML = `
+      <header>
+        <div>
+          <strong>${ROLE_LABELS[role]}</strong>
+          <small>${isSuperAdminRole(role) ? "固定完整權限：Codex、Hermès Agent、VPS 工具" : role === "admin" ? "可管理後台；聊天仍使用安全模型清單" : "只可使用已勾選純聊天模型"}</small>
+        </div>
+        <span>${locked ? "Locked" : `${selected.size}/${safeModels.length}`}</span>
+      </header>
+    `;
+
+    const list = document.createElement("div");
+    list.className = "policy-model-list";
+    for (const model of displayModels) {
+      const label = document.createElement("label");
+      label.className = "policy-model-check";
+      label.innerHTML = `
+        <input type="checkbox" data-policy-role="${role}" value="${escapeHtml(model.id)}" ${selected.has(model.id) ? "checked" : ""} ${locked ? "disabled" : ""}>
+        <span>
+          <b>${escapeHtml(model.name || model.id)}</b>
+          <small>${escapeHtml(model.group)} · ${escapeHtml(model.id)}</small>
+        </span>
+      `;
+      list.append(label);
+    }
+    card.append(list);
+    container.append(card);
+  }
+}
+
+async function saveModelPolicies() {
+  const status = $("#model-policy-status");
+  const policies = { free: [], premium: [] };
+  document.querySelectorAll("#model-policy-grid input[data-policy-role]:checked").forEach((input) => {
+    const role = normalizeRole(input.dataset.policyRole);
+    if (role === "free" || role === "premium") {
+      policies[role].push(input.value);
+    }
+  });
+
+  status.textContent = "保存中...";
+  try {
+    const data = await api("/hermes-api/admin/model-policies", {
+      method: "POST",
+      body: JSON.stringify({ policies }),
+    });
+    state.modelPolicies = data;
+    renderModelPolicies();
+    status.textContent = "已保存";
+    setStatus("模型權限已保存。", "good");
+    setTimeout(() => {
+      if (status.textContent === "已保存") status.textContent = "";
+    }, 1800);
+  } catch (error) {
+    status.textContent = error.message;
+    setStatus(`模型權限保存失敗：${error.message}`);
+  }
+}
+
+async function loadCodex() {
+  try {
+    const data = await api("/hermes-api/admin/codex/status");
+    state.codex = data;
+    $("#codex-status").textContent = JSON.stringify(data, null, 2);
+  } catch (error) {
+    state.codex = null;
+    $("#codex-status").textContent = error.message;
+    throw error;
+  }
+}
+
+async function loadTerminalInfo() {
+  try {
+    const data = await api("/hermes-api/admin/terminal/info");
+    $("#terminal-info").textContent = `允許目錄：${(data.allowed_cwds || []).join(", ")}`;
+  } catch (error) {
+    $("#terminal-info").textContent = error.message;
+    throw error;
+  }
+}
+
+async function runTerminal(command, cwd) {
+  const output = $("#terminal-output");
+  output.textContent = "執行中...";
+  try {
+    const data = await api("/hermes-api/admin/terminal/run", {
+      method: "POST",
+      body: JSON.stringify({ command, cwd, timeout: 60 }),
+    });
+    output.textContent = [
+      `$ ${command}`,
+      `exit ${data.exit_code} · ${data.duration_ms}ms`,
+      "",
+      data.stdout || "",
+      data.stderr ? `\n[stderr]\n${data.stderr}` : "",
+    ].join("\n");
+  } catch (error) {
+    output.textContent = error.message;
+  }
+}
+
 async function loadEasyStudy() {
-  state.firebaseToken = await state.auth.user.getIdToken();
-  state.easyStudy = await easyApi("/admin/dashboard-token?days=14");
-  renderEasyStudy();
+  try {
+    state.easyStudy = await easyApi("/admin/dashboard-token?days=14");
+    renderEasyStudy();
+  } catch (error) {
+    state.easyStudy = null;
+    renderEasyStudyError(error);
+    throw error;
+  }
+}
+
+function renderEasyStudyError(error) {
+  const message = escapeHtml(error?.message || "無法載入 EasyStudy 後台資料。");
+  $("#easystudy-kpis").innerHTML = `<article class="kpi"><strong>!</strong><span>${message}</span></article>`;
+  $("#student-reviews").innerHTML = `<div class="case-item"><strong>學生身份審核無法載入。</strong><span>${message}</span></div>`;
+  $("#easy-cases").innerHTML = `<div class="case-item"><strong>投訴與申訴無法載入。</strong><span>${message}</span></div>`;
+  $("#easy-trends").innerHTML = `<div class="trend-item"><strong>繁忙趨勢無法載入。</strong><span>${message}</span></div>`;
+  $("#easy-users-body").innerHTML = `<tr><td colspan="5">${message}</td></tr>`;
 }
 
 function renderEasyStudy() {
@@ -259,14 +461,14 @@ function renderEasyCases(reports, appeals) {
     ...openAppeals.map((item) => ({ type: "appeal", item })),
   ];
   if (!items.length) {
-    target.innerHTML = '<div class="case-item"><strong>暫時沒有待處理個案。</strong><span>投訴同申訴會集中顯示喺呢度。</span></div>';
+    target.innerHTML = '<div class="case-item"><strong>暫時沒有待處理個案。</strong><span>投訴與申訴會集中顯示在此。</span></div>';
     return;
   }
   target.innerHTML = items.slice(0, 12).map(({ type, item }) => {
     const title = type === "report"
       ? `投訴：${item.reported_user?.display_name || item.reported_user?.email || item.reported_user_id}`
       : `申訴：${item.user?.display_name || item.email || item.user_id}`;
-    const body = type === "report" ? item.reason : item.reason;
+    const body = item.reason;
     const id = type === "report" ? item.report_id : item.appeal_id;
     return `
       <div class="case-item">
@@ -393,29 +595,65 @@ async function updateCase(type, id, status, restoreScore = false) {
 }
 
 async function refreshAll() {
-  setStatus("");
-  await Promise.allSettled([loadAulamaUsers(), loadEasyStudy()]).then((results) => {
-    const failed = results.filter((item) => item.status === "rejected");
-    if (failed.length) {
-      setStatus(failed.map((item) => item.reason?.message || "載入失敗").join("；"));
-    }
-  });
+  setStatus("正在載入後台資料...", "info");
+  const tasks = [
+    ["Aulama 用戶", loadAulamaUsers()],
+    ["Chat 模型", loadModels()],
+    ["Codex 狀態", loadCodex()],
+    ["Terminal 狀態", loadTerminalInfo()],
+    ["EasyStudy", loadEasyStudy()],
+  ];
+  const results = await Promise.allSettled(tasks.map(([, task]) => task));
+  const failed = results
+    .map((result, index) => result.status === "rejected" ? `${tasks[index][0]}：${result.reason?.message || "載入失敗"}` : "")
+    .filter(Boolean);
   renderOverview();
+  if (failed.length) {
+    setStatus(`部分資料載入失敗：${failed.join("；")}`);
+  } else {
+    setStatus("後台資料已更新。", "good");
+    setTimeout(() => {
+      const banner = $("#status-banner");
+      if (banner.dataset.tone === "good") setStatus("");
+    }, 1600);
+  }
+}
+
+function bindActions() {
+  $("#logout-button").addEventListener("click", async () => {
+    await fetch("/hermes-auth/logout", { method: "POST", credentials: "include" }).catch(() => null);
+    location.href = `/login.html?logout=1&next=${encodeURIComponent("/admin/")}`;
+  });
+  $("#refresh-button").addEventListener("click", refreshAll);
+  $("#reload-users")?.addEventListener("click", () => loadAulamaUsers().then(renderOverview).catch((error) => setStatus(error.message)));
+  $("#reload-models")?.addEventListener("click", () => loadModels().then(renderOverview).catch((error) => setStatus(error.message)));
+  $("#save-model-policies")?.addEventListener("click", saveModelPolicies);
+  $("#reload-codex")?.addEventListener("click", () => loadCodex().then(renderOverview).catch((error) => setStatus(error.message)));
+  $("#terminal-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    runTerminal($("#terminal-command").value, $("#terminal-cwd").value);
+  });
+  document.querySelectorAll("[data-terminal-command]").forEach((button) => {
+    button.addEventListener("click", () => {
+      $("#terminal-command").value = button.dataset.terminalCommand || "";
+      setPanel("aulama-chat");
+      $("#terminal-command").focus();
+    });
+  });
 }
 
 async function boot() {
   try {
     bindNavigation();
-    state.auth = await requireAdmin({ next: "/admin/" });
-    $("#me-email").textContent = state.auth.user.email || "-";
-    $("#me-role").textContent = state.auth.user.email?.toLowerCase() === SUPER_ADMIN_EMAIL ? "super admin" : "admin";
-    $("#logout-button").addEventListener("click", () => signOutToLogin("/admin/"));
-    $("#refresh-button").addEventListener("click", () => refreshAll());
+    await loadSession();
+    bindActions();
     $("#boot").hidden = true;
     $("#app").hidden = false;
     await refreshAll();
   } catch (error) {
-    $("#boot").innerHTML = `<div><strong>後台載入失敗</strong><span>${escapeHtml(error.message || error)}</span></div>`;
+    if (!document.hidden) {
+      $("#boot").innerHTML = `<div><strong>後台載入失敗</strong><span>${escapeHtml(error.message || error)}</span></div>`;
+    }
   }
 }
 
