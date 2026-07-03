@@ -114,6 +114,7 @@ const AVATAR_STORAGE_KEY = 'easystudy.avatar.v1';
 const ANDROID_APK_DOWNLOAD_URL = 'https://aulama.org/easystudy/downloads/EasyStudy-aulama-release.apk';
 const AULAMA_CHAT_URL = 'https://aulama.org/chat/';
 const ADMIN_EMAILS = new Set(['siumiu1968@gmail.com', 'info@aulama.org']);
+const IS_WEB = Platform.OS === 'web';
 type GradientStops = readonly [string, string, ...string[]];
 const LIGHT_SCREEN_GRADIENT = ['#F3F8FF', '#EFFAF8', '#FFFFFF'] as const;
 const NIGHT_SCREEN_GRADIENT = ['#07111F', '#0B1E2E', '#071E22'] as const;
@@ -5433,7 +5434,7 @@ function createStyles(theme: StitchTheme) {
     alignSelf: 'center',
     flex: 1,
     maxWidth: 520,
-    paddingTop: 48,
+    paddingTop: IS_WEB ? 18 : 48,
     width: '100%',
   },
   content: {
@@ -5675,7 +5676,7 @@ function createStyles(theme: StitchTheme) {
 	    flexDirection: 'row',
 	    justifyContent: 'space-between',
 	    paddingHorizontal: 18,
-	    paddingBottom: 12,
+	    paddingBottom: IS_WEB ? 8 : 12,
 	    position: 'relative',
 	    zIndex: 40,
 	  },
@@ -5868,8 +5869,9 @@ function createStyles(theme: StitchTheme) {
   },
   scroll: {
     gap: 14,
-    padding: 18,
-    paddingBottom: 240,
+    paddingHorizontal: 18,
+    paddingTop: IS_WEB ? 10 : 18,
+    paddingBottom: IS_WEB ? 118 : 240,
   },
   homeHero: {
     backgroundColor: colors.surfaceHigh,
@@ -7933,9 +7935,9 @@ function createStyles(theme: StitchTheme) {
     bottom: 0,
     flexDirection: 'row',
     left: 0,
-    paddingBottom: 24,
+    paddingBottom: IS_WEB ? 10 : 24,
     paddingHorizontal: 10,
-    paddingTop: 8,
+    paddingTop: IS_WEB ? 6 : 8,
     position: 'absolute',
     right: 0,
     ...navShadow,
@@ -7945,7 +7947,7 @@ function createStyles(theme: StitchTheme) {
     borderRadius: 999,
     flex: 1,
     gap: 3,
-    paddingVertical: 8,
+    paddingVertical: IS_WEB ? 6 : 8,
   },
   navItemActive: {
     backgroundColor: activeNavBg,
