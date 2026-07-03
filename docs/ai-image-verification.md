@@ -33,19 +33,34 @@ The backend sends a system prompt plus a task-specific prompt.
   A verified card must visibly include the required evidence
   categories: an institution name/logo area, a student portrait/photo area, a
   student number/ID/card-number/barcode/QR-code field area, and physical card
-  boundaries or an official card layout. It explicitly forbids OCR,
-  transcription, or returning names, student numbers, school names, QR codes,
-  barcodes, or any other personal data.
+  boundaries or an official card layout.
+- Student-card verification returns only the minimum identity fields needed by
+  the app: `student_name` and `school_name`. It explicitly forbids returning
+  student numbers, card numbers, QR/barcode contents, addresses, dates of birth,
+  phone numbers, or other card data.
+- A student-card AI `verified` response is accepted only when the backend can
+  read both the student name and school name, and the school name matches Hong
+  Kong school records. The backend first uses a curated tertiary/VTC alias list
+  and then checks the Education Bureau / DATA.GOV.HK school location CSV:
+  `http://www.edb.gov.hk/attachment/en/student-parents/sch-info/sch-search/sch-location-info/SCH_LOC_EDB.csv`.
+  If the school cannot be matched or the official feed is unavailable, the
+  upload is downgraded to `pending` for manual admin review instead of being
+  auto-approved.
 - Student-card AI `verified` responses below
   `EASYSTUDY_STUDENT_CARD_AI_MIN_CONFIDENCE` are downgraded to `pending` so
   an admin can review them manually.
 - If backend AI is temporarily unavailable or not configured, student-card
   uploads with an image become `pending` instead of being auto-approved. They
   appear in the admin dashboard for manual review.
-- Obvious non-card images should remain `needs_retake` and are not verified.
+- Obvious non-card images remain `needs_retake` and are not verified. When an
+  image was submitted, the user is still moved into `pending` manual review so
+  the admin can make the final decision and the app can show the one-working-day
+  review flow.
 - Ambiguous cases must return `needs_retake`; the app should never treat
   uncertain AI output as verified.
-- The model must return only JSON with `status`, `confidence`, and `reason`.
+- The model must return only JSON. Seat verification uses `status`,
+  `confidence`, and `reason`; student-card verification uses `status`,
+  `confidence`, `reason`, `student_name`, and `school_name`.
 
 ## Environment Variables
 
@@ -62,6 +77,8 @@ EASYSTUDY_AI_IMAGE_MAX_BYTES=4194304
 EASYSTUDY_STUDENT_CARD_AI_MIN_CONFIDENCE=70
 EASYSTUDY_STUDENT_CARD_LOCAL_MIN_CONFIDENCE=90
 EASYSTUDY_ALLOW_LOCAL_STUDENT_CARD_VERIFICATION=0
+EASYSTUDY_HK_SCHOOL_CACHE_SECONDS=21600
+EASYSTUDY_HK_SCHOOL_LOOKUP_TIMEOUT_SECONDS=4
 ```
 
 For Alibaba Cloud regions with workspace-specific endpoints, replace
@@ -156,3 +173,9 @@ rotate it in Model Studio before production use.
   `https://help.aliyun.com/zh/model-studio/qwen-vl-compatible-with-openai`
 - OpenAI-compatible Qwen chat endpoint:
   `https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope`
+- DATA.GOV.HK Education Bureau School Location and Information dataset:
+  `https://data.gov.hk/en-data/dataset/hk-edb-schinfo-school-location-and-information`
+- Education Bureau local higher education institutions:
+  `https://www.edb.gov.hk/en/edu-system/postsecondary/local-higher-edu/institutions/index.html`
+- Vocational Training Council member institutions:
+  `https://www.vtc.edu.hk/en/home/member-institutions.html`

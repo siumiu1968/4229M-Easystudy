@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import base64
 import binascii
+import csv
 import hashlib
 import hmac
+import io
 import json
 import os
 import re
@@ -116,15 +118,18 @@ TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
 ALLOWED_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
 AI_VERIFIER_SYSTEM_PROMPT = (
     "You are EasyStudy's safety-focused image verifier. Decide only whether the "
-    "uploaded image is acceptable for the requested verification task. Never "
-    "identify people, never extract names, student numbers, school names, QR "
-    "codes, barcodes, addresses, or any other personal data, and never include "
-    "private data in the reason. If the image is ambiguous, cropped, too blurry, "
+    "uploaded image is acceptable for the requested verification task. For "
+    "student-card verification only, extract the visible student_name and "
+    "school_name fields needed for verification. Never extract student numbers, "
+    "card numbers, QR codes, barcodes, addresses, dates of birth, phone numbers, "
+    "or any other personal data, and never include those private fields in the "
+    "reason. If the image is ambiguous, cropped, too blurry, "
     "a screenshot, a photo of a screen, generated artwork, a drawing, unrelated, "
     "or unsafe, return needs_retake. Return only valid JSON with exactly these "
-    "keys: status, confidence, reason. status must be verified or needs_retake; "
-    "confidence must be an integer from 0 to 100; reason must be one short safe "
-    "sentence."
+    "keys for seat verification: status, confidence, reason. For student-card "
+    "verification return exactly: status, confidence, reason, student_name, "
+    "school_name. status must be verified or needs_retake; confidence must be an "
+    "integer from 0 to 100; reason must be one short safe sentence."
 )
 
 OccupancyLevel = Literal["low", "medium", "high", "no_data"]
@@ -462,12 +467,21 @@ ROOM_MAP_DETAILS: dict[str, dict[str, str | float]] = {
 }
 
 
+class StudentCardDetails(BaseModel):
+    student_name: str = ""
+    school_name: str = ""
+    school_verified: bool = False
+    school_match: str = ""
+    school_verification_source: str = ""
+
+
 class Verification(BaseModel):
     verification_id: str
     status: VerificationStatus
     confidence: int
     checked_at: str
     message: str
+    details: StudentCardDetails | None = None
 
 
 class User(BaseModel):
@@ -483,6 +497,9 @@ class User(BaseModel):
     status: UserStatus = "active"
     is_student_verified: bool = False
     student_verification_status: StudentVerificationStatus = "none"
+    verified_student_name: str = ""
+    verified_school_name: str = ""
+    verified_school_source: str = ""
     favorite_room_ids: list[str] = Field(default_factory=list)
     created_at: str = Field(default_factory=lambda: iso(now()))
 
@@ -832,6 +849,251 @@ def image_data_url(image_base64: str, image_mime_type: str | None) -> str:
     return f"data:{mime_type};base64,{compact}"
 
 
+OFFICIAL_HK_SCHOOL_CSV_URL = (
+    "http://www.edb.gov.hk/attachment/en/student-parents/sch-info/"
+    "sch-search/sch-location-info/SCH_LOC_EDB.csv"
+)
+OFFICIAL_HK_SCHOOL_SOURCE = "Education Bureau / DATA.GOV.HK School Location and Information CSV"
+HK_TERTIARY_SCHOOL_SOURCE = "Education Bureau local higher education institutions list"
+VTC_SCHOOL_SOURCE = "Vocational Training Council member institutions list"
+HK_SCHOOL_CACHE_SECONDS = int(os.getenv("EASYSTUDY_HK_SCHOOL_CACHE_SECONDS", str(6 * 60 * 60)))
+HK_SCHOOL_LOOKUP_TIMEOUT_SECONDS = float(os.getenv("EASYSTUDY_HK_SCHOOL_LOOKUP_TIMEOUT_SECONDS", "4"))
+_hk_school_cache: tuple[float, list[tuple[str, str]]] | None = None
+
+CURATED_HK_SCHOOL_RECORDS: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    (
+        "Hong Kong Institute of Information Technology",
+        (
+            "HKIIT",
+            "VTC HKIIT",
+            "Hong Kong Institute of Information Technology",
+            "香港資訊科技學院",
+        ),
+        VTC_SCHOOL_SOURCE,
+    ),
+    (
+        "Vocational Training Council",
+        ("VTC", "Vocational Training Council", "職業訓練局"),
+        VTC_SCHOOL_SOURCE,
+    ),
+    (
+        "Hong Kong Institute of Vocational Education",
+        ("IVE", "Hong Kong Institute of Vocational Education", "香港專業教育學院"),
+        VTC_SCHOOL_SOURCE,
+    ),
+    (
+        "Hong Kong Design Institute",
+        ("HKDI", "Hong Kong Design Institute", "香港知專設計學院"),
+        VTC_SCHOOL_SOURCE,
+    ),
+    (
+        "Technological and Higher Education Institute of Hong Kong",
+        ("THEi", "Technological and Higher Education Institute of Hong Kong", "香港高等教育科技學院"),
+        VTC_SCHOOL_SOURCE,
+    ),
+    (
+        "School for Higher and Professional Education",
+        ("SHAPE", "School for Higher and Professional Education", "才晉高等教育學院"),
+        VTC_SCHOOL_SOURCE,
+    ),
+    (
+        "Hotel and Tourism Institute",
+        ("HTI", "Hotel and Tourism Institute", "酒店及旅遊學院"),
+        VTC_SCHOOL_SOURCE,
+    ),
+    (
+        "Chinese Culinary Institute",
+        ("CCI", "Chinese Culinary Institute", "中華廚藝學院"),
+        VTC_SCHOOL_SOURCE,
+    ),
+    (
+        "International Culinary Institute",
+        ("ICI", "International Culinary Institute", "國際廚藝學院"),
+        VTC_SCHOOL_SOURCE,
+    ),
+    (
+        "The University of Hong Kong",
+        ("HKU", "University of Hong Kong", "The University of Hong Kong", "香港大學"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "The Chinese University of Hong Kong",
+        ("CUHK", "Chinese University of Hong Kong", "香港中文大學"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "The Hong Kong University of Science and Technology",
+        ("HKUST", "Hong Kong University of Science and Technology", "香港科技大學"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "The Hong Kong Polytechnic University",
+        ("PolyU", "Hong Kong Polytechnic University", "香港理工大學"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "City University of Hong Kong",
+        ("CityU", "City University of Hong Kong", "香港城市大學"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "Hong Kong Baptist University",
+        ("HKBU", "Hong Kong Baptist University", "香港浸會大學"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "Lingnan University",
+        ("Lingnan University", "嶺南大學"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "The Education University of Hong Kong",
+        ("EdUHK", "Education University of Hong Kong", "香港教育大學"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "Hong Kong Metropolitan University",
+        ("HKMU", "Hong Kong Metropolitan University", "The Open University of Hong Kong", "香港都會大學", "香港公開大學"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "Hong Kong Shue Yan University",
+        ("HKSYU", "Hong Kong Shue Yan University", "香港樹仁大學"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "The Hang Seng University of Hong Kong",
+        ("HSUHK", "Hang Seng University of Hong Kong", "香港恒生大學"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "Saint Francis University",
+        ("Saint Francis University", "Caritas Institute of Higher Education", "聖方濟各大學", "明愛專上學院"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "Hong Kong Academy for Performing Arts",
+        ("HKAPA", "Hong Kong Academy for Performing Arts", "香港演藝學院"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "UOW College Hong Kong",
+        ("UOW College Hong Kong", "香港伍倫貢學院"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "HKCT Institute of Higher Education",
+        ("HKCT Institute of Higher Education", "港專學院"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "Hong Kong College of Technology",
+        ("Hong Kong College of Technology", "香港專業進修學校"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "Yew Chung College of Early Childhood Education",
+        ("YCCECE", "Yew Chung College of Early Childhood Education", "耀中幼教學院"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "Gratia Christian College",
+        ("Gratia Christian College", "宏恩基督教學院"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+    (
+        "Hong Kong Chu Hai College",
+        ("Hong Kong Chu Hai College", "Chu Hai College of Higher Education", "香港珠海學院"),
+        HK_TERTIARY_SCHOOL_SOURCE,
+    ),
+)
+
+
+def normalize_school_name(value: str) -> str:
+    text = value.casefold().replace("&", " and ")
+    text = re.sub(r"\b(hk|h\.k\.)\b", "hong kong", text)
+    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", text)
+
+
+def clean_ai_detail(value: Any, *, max_length: int = 120) -> str:
+    if not isinstance(value, str):
+        return ""
+    cleaned = re.sub(r"\s+", " ", value).strip(" \t\r\n:：-")
+    if cleaned.lower() in {"unknown", "not visible", "n/a", "na", "none", "unclear"}:
+        return ""
+    return cleaned[:max_length]
+
+
+def curated_hk_school_records() -> list[tuple[str, str]]:
+    records: list[tuple[str, str]] = []
+    for canonical, aliases, source in CURATED_HK_SCHOOL_RECORDS:
+        records.append((canonical, source))
+        for alias in aliases:
+            records.append((alias, source))
+    return records
+
+
+def official_hk_school_records() -> list[tuple[str, str]]:
+    global _hk_school_cache
+    timestamp = now().timestamp()
+    if _hk_school_cache and timestamp - _hk_school_cache[0] < HK_SCHOOL_CACHE_SECONDS:
+        return _hk_school_cache[1]
+
+    records = curated_hk_school_records()
+    try:
+        with urllib.request.urlopen(OFFICIAL_HK_SCHOOL_CSV_URL, timeout=HK_SCHOOL_LOOKUP_TIMEOUT_SECONDS) as response:
+            text = response.read().decode("utf-16")
+        reader = csv.DictReader(io.StringIO(text))
+        for row in reader:
+            for key in ("ENGLISH NAME", "中文名稱"):
+                name = clean_ai_detail(row.get(key), max_length=160)
+                if name:
+                    records.append((name, OFFICIAL_HK_SCHOOL_SOURCE))
+    except Exception:
+        # Verification remains safe when the official feed is temporarily down:
+        # unmatched schools are sent to manual review instead of being approved.
+        pass
+
+    deduped: dict[str, tuple[str, str]] = {}
+    for name, source in records:
+        normalized = normalize_school_name(name)
+        if len(normalized) >= 3 and normalized not in deduped:
+            deduped[normalized] = (name, source)
+    _hk_school_cache = (timestamp, list(deduped.values()))
+    return _hk_school_cache[1]
+
+
+def match_hk_school(school_name: str) -> tuple[bool, str, str]:
+    normalized_candidate = normalize_school_name(school_name)
+    if len(normalized_candidate) < 3:
+        return False, "", ""
+
+    for canonical, aliases, source in CURATED_HK_SCHOOL_RECORDS:
+        normalized_values = [normalize_school_name(canonical), *(normalize_school_name(alias) for alias in aliases)]
+        if any(normalized_candidate == value for value in normalized_values if value):
+            return True, canonical, source
+        if len(normalized_candidate) >= 8 and any(
+            normalized_candidate in value or value in normalized_candidate
+            for value in normalized_values
+            if len(value) >= 8
+        ):
+            return True, canonical, source
+
+    for official_name, source in official_hk_school_records():
+        normalized_official = normalize_school_name(official_name)
+        if not normalized_official:
+            continue
+        exact_or_alias = normalized_candidate == normalized_official
+        contained_match = (
+            len(normalized_candidate) >= 8
+            and len(normalized_official) >= 8
+            and (normalized_candidate in normalized_official or normalized_official in normalized_candidate)
+        )
+        if exact_or_alias or contained_match:
+            return True, official_name, source
+    return False, "", ""
+
+
 def ai_verification_prompt(student_card: bool) -> str:
     if student_card:
         return (
@@ -846,19 +1108,23 @@ def ai_verification_prompt(student_card: bool) -> str:
             "coursework demo, do not reject solely because the image looks like a "
             "clean scan, template, or mock card if it clearly represents a student "
             "card and the evidence categories are present. Judge "
-            "only whether the categories are visibly present. Do not OCR, "
-            "transcribe, summarize, or return any readable card details. Reject "
+            "only whether the categories are visibly present. Read and return only "
+            "the visible student_name and school_name. Never return student ID "
+            "numbers, card numbers, QR/barcode content, addresses, dates of birth, "
+            "or contact details. Reject "
             "blank images, unrelated photos, generic business cards, bank cards, "
             "screenshots that do not show a card, screen photos that do not show a card, drawings, and non-card "
             "images. If the upload looks like a real student card but one evidence "
             "category is unclear, return needs_retake with confidence 45-69 so a "
             "human admin can review it. Return verified only for clear real student "
-            "cards or clear demo student-card images. The confidence value must mean likelihood that this is an "
+            "cards or clear demo student-card images where the student name and "
+            "school name are readable. The confidence value must mean likelihood that this is an "
             "acceptable student card image, not confidence in your rejection: "
             "use 0-15 for blank or unrelated images, 0-25 for business/bank/member "
             "cards or obvious non-student cards, 20-40 for screenshots or drawings "
             "that do not clearly show a card, 45-69 for plausible but unclear student "
-            "cards, and 70-100 only for acceptable clear student cards."
+            "cards, and 70-100 only for acceptable clear student cards. Return only "
+            "valid JSON with keys status, confidence, reason, student_name, school_name."
         )
     return (
         "Task: verify an EasyStudy study-room seat upload. Accept only when the "
@@ -870,7 +1136,7 @@ def ai_verification_prompt(student_card: bool) -> str:
     )
 
 
-def parse_ai_verdict(content: str) -> tuple[VerificationStatus, int, str]:
+def parse_ai_verdict_with_details(content: str) -> tuple[VerificationStatus, int, str, dict[str, str]]:
     cleaned = content.strip()
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(?:json)?", "", cleaned, flags=re.IGNORECASE).strip()
@@ -892,7 +1158,29 @@ def parse_ai_verdict(content: str) -> tuple[VerificationStatus, int, str]:
         confidence = 0
     confidence = max(0, min(confidence, 100))
     reason = str(data.get("reason") or "No reason provided by AI verifier.").strip()
-    return status, confidence, reason[:500]
+    details = {
+        "student_name": clean_ai_detail(data.get("student_name")),
+        "school_name": clean_ai_detail(data.get("school_name")),
+    }
+    return status, confidence, reason[:500], details
+
+
+def parse_ai_verdict(content: str) -> tuple[VerificationStatus, int, str]:
+    status, confidence, reason, _details = parse_ai_verdict_with_details(content)
+    return status, confidence, reason
+
+
+def student_card_details_from_ai(raw_details: dict[str, str]) -> StudentCardDetails:
+    student_name = clean_ai_detail(raw_details.get("student_name"))
+    school_name = clean_ai_detail(raw_details.get("school_name"))
+    school_verified, school_match, source = match_hk_school(school_name)
+    return StudentCardDetails(
+        student_name=student_name,
+        school_name=school_name,
+        school_verified=school_verified,
+        school_match=school_match,
+        school_verification_source=source,
+    )
 
 
 def failed_verification(message: str, confidence: int = 0) -> Verification:
@@ -915,7 +1203,12 @@ def pending_manual_review(message: str, confidence: int = 0) -> Verification:
     )
 
 
-def harden_student_card_ai_verdict(status: VerificationStatus, confidence: int, reason: str) -> tuple[VerificationStatus, int, str]:
+def harden_student_card_ai_verdict(
+    status: VerificationStatus,
+    confidence: int,
+    reason: str,
+    details: StudentCardDetails,
+) -> tuple[VerificationStatus, int, str]:
     if status != "verified":
         obvious_rejection_terms = (
             "blank",
@@ -953,6 +1246,18 @@ def harden_student_card_ai_verdict(status: VerificationStatus, confidence: int, 
             "pending",
             confidence,
             "Student-card evidence needs manual review before approval.",
+        )
+    if not details.student_name or not details.school_name:
+        return (
+            "pending",
+            confidence,
+            "Student name or school name could not be read clearly, so this upload has been sent for manual review.",
+        )
+    if not details.school_verified:
+        return (
+            "pending",
+            confidence,
+            "School name could not be matched against official Hong Kong school records, so this upload has been sent for manual review.",
         )
     return status, confidence, reason
 
@@ -1014,7 +1319,7 @@ def verify_image_with_dashscope(
             }
         ],
         "temperature": 0.01,
-        "max_tokens": 180,
+        "max_tokens": 260,
     }
     try:
         response = httpx.post(
@@ -1043,15 +1348,18 @@ def verify_image_with_dashscope(
     )
     if not content:
         raise RuntimeError("DashScope AI verification returned no content")
-    status, confidence, reason = parse_ai_verdict(content)
+    status, confidence, reason, raw_details = parse_ai_verdict_with_details(content)
+    details: StudentCardDetails | None = None
     if student_card:
-        status, confidence, reason = harden_student_card_ai_verdict(status, confidence, reason)
+        details = student_card_details_from_ai(raw_details)
+        status, confidence, reason = harden_student_card_ai_verdict(status, confidence, reason, details)
     return Verification(
         verification_id=f"ver_{uuid4().hex[:8]}",
         status=status,
         confidence=confidence,
         checked_at=iso(now()),
         message=f"AI verification via {DASHSCOPE_VISION_MODEL}: {reason}",
+        details=details,
     )
 
 
@@ -2460,13 +2768,19 @@ def verify_student(user_id: str, request: StudentVerificationRequest) -> dict[st
     user.is_student_verified = verification.status == "verified"
     review: StudentVerificationReview | None = None
     if verification.status == "verified":
+        if verification.details:
+            user.verified_student_name = verification.details.student_name
+            user.verified_school_name = verification.details.school_match or verification.details.school_name
+            user.verified_school_source = verification.details.school_verification_source
         for item in student_verification_reviews:
             if item.user_id == user.user_id and item.status == "pending":
                 item.status = "approved"
                 item.reviewed_at = verification.checked_at
                 item.reviewed_by = "ai"
                 item.admin_note = "AI verification passed."
-    elif verification.status == "pending":
+    elif verification.status == "pending" or request.image_base64:
+        user.student_verification_status = "pending"
+        user.is_student_verified = False
         review = upsert_student_verification_review(user, verification)
         add_notification(
             user.user_id,
@@ -2477,6 +2791,9 @@ def verify_student(user_id: str, request: StudentVerificationRequest) -> dict[st
         )
     else:
         user.student_verification_status = "none"
+        user.verified_student_name = ""
+        user.verified_school_name = ""
+        user.verified_school_source = ""
     save_state()
     return {
         "user": user.model_dump(),
@@ -2616,6 +2933,14 @@ def approve_student_verification_for_admin(admin: User, review_id: str, note: st
     target.is_student_verified = True
     target.student_verification_status = "verified"
     target.student_id = review.student_id
+    if review.verification.details:
+        target.verified_student_name = review.verification.details.student_name
+        target.verified_school_name = review.verification.details.school_match or review.verification.details.school_name
+        target.verified_school_source = review.verification.details.school_verification_source or "Manual admin review"
+    else:
+        target.verified_student_name = ""
+        target.verified_school_name = ""
+        target.verified_school_source = "Manual admin review"
     add_notification(
         target.user_id,
         "student_verification_approved",
@@ -2639,6 +2964,9 @@ def reject_student_verification_for_admin(admin: User, review_id: str, note: str
     review.admin_note = note
     target.is_student_verified = False
     target.student_verification_status = "rejected"
+    target.verified_student_name = ""
+    target.verified_school_name = ""
+    target.verified_school_source = ""
     add_notification(
         target.user_id,
         "student_verification_rejected",
@@ -2655,6 +2983,9 @@ def remove_student_verification_for_admin(admin: User, target_user_id: str, note
     stamp = iso(now())
     target.is_student_verified = False
     target.student_verification_status = "none"
+    target.verified_student_name = ""
+    target.verified_school_name = ""
+    target.verified_school_source = ""
     for review in student_verification_reviews:
         if review.user_id == target.user_id and review.status in {"pending", "approved"}:
             review.status = "rejected"
@@ -2811,6 +3142,14 @@ def approve_student_verification(review_id: str, request: AdminActionRequest) ->
     target.is_student_verified = True
     target.student_verification_status = "verified"
     target.student_id = review.student_id
+    if review.verification.details:
+        target.verified_student_name = review.verification.details.student_name
+        target.verified_school_name = review.verification.details.school_match or review.verification.details.school_name
+        target.verified_school_source = review.verification.details.school_verification_source or "Manual admin review"
+    else:
+        target.verified_student_name = ""
+        target.verified_school_name = ""
+        target.verified_school_source = "Manual admin review"
     add_notification(
         target.user_id,
         "student_verification_approved",
@@ -2836,6 +3175,9 @@ def reject_student_verification(review_id: str, request: AdminActionRequest) -> 
     review.admin_note = request.note
     target.is_student_verified = False
     target.student_verification_status = "rejected"
+    target.verified_student_name = ""
+    target.verified_school_name = ""
+    target.verified_school_source = ""
     add_notification(
         target.user_id,
         "student_verification_rejected",
@@ -2854,6 +3196,9 @@ def remove_student_verification(target_user_id: str, request: AdminActionRequest
     stamp = iso(now())
     target.is_student_verified = False
     target.student_verification_status = "none"
+    target.verified_student_name = ""
+    target.verified_school_name = ""
+    target.verified_school_source = ""
     for review in student_verification_reviews:
         if review.user_id == target.user_id and review.status in {"pending", "approved"}:
             review.status = "rejected"

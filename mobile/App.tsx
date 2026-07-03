@@ -13,6 +13,7 @@ import {
   DimensionValue,
   LogBox,
   Linking,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -72,6 +73,7 @@ import {
   UserX,
   UsersRound,
   VolumeX,
+  XCircle,
 } from 'lucide-react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 
@@ -145,6 +147,14 @@ type ThemePreference = 'system' | 'light' | 'dark';
 type AuthMode = 'signIn' | 'register';
 type FocusMode = 'focus' | 'break';
 type FocusSound = 'silent' | 'forest' | 'rain' | 'whiteNoise';
+type StudentVerificationDialogState = {
+  tone: 'loading' | 'success' | 'manual';
+  title: string;
+  body: string;
+  studentName?: string;
+  schoolName?: string;
+  source?: string;
+};
 type Coordinates = {
   latitude: number;
   longitude: number;
@@ -394,6 +404,16 @@ const APP_COPY = {
     verifying: '驗證中...',
     uploadStudentVerify: '上傳學生證並驗證',
     studentManualReviewSubmitted: '學生證已提交人工審核，通常需時約一個工作天。你會在通知中收到結果。',
+    studentVerificationCheckingTitle: '正在驗證學生證',
+    studentVerificationCheckingBody: 'AI 正在讀取學生姓名及學校，並核對香港官方院校資料。',
+    studentVerificationSuccessTitle: '學生身份驗證成功',
+    studentVerificationSuccessBody: '已確認學生身份，之後可享有學生驗證權限。',
+    studentVerificationManualTitle: '需要人工驗證',
+    studentVerificationManualBody: '未能自動確認學生證或學校資料，請等待一個工作天後回覆。',
+    studentNameLabel: '學生姓名',
+    studentSchoolLabel: '學校',
+    studentSchoolSourceLabel: '核對來源',
+    studentVerificationOk: '知道',
     currentSeatTitle: '我目前的座位',
     seat: '座位',
     status: '狀態',
@@ -750,6 +770,16 @@ const APP_COPY = {
     verifying: 'Verifying...',
     uploadStudentVerify: 'Upload student card and verify',
     studentManualReviewSubmitted: 'Your student card has been sent for manual review. This usually takes about one working day.',
+    studentVerificationCheckingTitle: 'Verifying student card',
+    studentVerificationCheckingBody: 'AI is reading the student name and school, then checking official Hong Kong school records.',
+    studentVerificationSuccessTitle: 'Student verification successful',
+    studentVerificationSuccessBody: 'Student status is confirmed. Student-only privileges are now enabled.',
+    studentVerificationManualTitle: 'Manual verification needed',
+    studentVerificationManualBody: 'The app could not automatically confirm the student card or school. Please wait about one working day.',
+    studentNameLabel: 'Student name',
+    studentSchoolLabel: 'School',
+    studentSchoolSourceLabel: 'Source',
+    studentVerificationOk: 'OK',
     currentSeatTitle: 'My current seat',
     seat: 'Seat',
     status: 'Status',
@@ -1383,6 +1413,7 @@ export default function App() {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [studentVerificationDialog, setStudentVerificationDialog] = useState<StudentVerificationDialogState | null>(null);
 
   useEffect(() => {
     async function restorePreferences() {
@@ -1690,6 +1721,7 @@ export default function App() {
     setUnreadCount(0);
     setAdminDashboard(null);
     setAvatarDraftUri(null);
+    setStudentVerificationDialog(null);
     setTab('home');
     await setUserAndPersist(null);
     await loadRooms(undefined);
@@ -2004,30 +2036,63 @@ export default function App() {
     await run('verifyStudent', async () => {
       const user = requireUser();
       if (!studentCardUri) throw new Error('請先上傳學生證相片。');
-      const localVerification = await verifyImageLocally({ imageUri: studentCardUri, kind: 'student_card' });
-      const response = await api.verifyStudent(user.user_id, {
-        student_id: user.student_id,
-        photo_hint: localVerification?.status === 'verified'
-          ? 'on-device verified student card school id photo'
-          : `uploaded student card school id photo ${studentCardUri}`,
-        local_verification: localVerification ?? undefined,
-        image_base64: studentCardBase64 ?? undefined,
-        image_mime_type: studentCardMimeType ?? undefined,
+      setStudentVerificationDialog({
+        tone: 'loading',
+        title: copy.studentVerificationCheckingTitle,
+        body: copy.studentVerificationCheckingBody,
       });
-      setStudentCardUri(null);
-      setStudentCardBase64(null);
-      setStudentCardMimeType(null);
-      await setUserAndPersist(response.user);
-      await refreshUserData(response.user);
-      setMessage(
-        response.user.is_student_verified
-          ? localVerification?.status === 'verified'
-            ? '學生身份已完成手機本地 AI 驗證，以後可豁免座位相片驗證。'
-            : '學生身份已驗證，以後可豁免座位相片驗證並優先看到釋出座位。'
-          : response.user.student_verification_status === 'pending' || response.manual_review
-            ? copy.studentManualReviewSubmitted
-            : '學生身份驗證未通過，請重新上傳更清晰學生證相片。',
-      );
+      try {
+        const localVerification = await verifyImageLocally({ imageUri: studentCardUri, kind: 'student_card' });
+        const response = await api.verifyStudent(user.user_id, {
+          student_id: user.student_id,
+          photo_hint: localVerification?.status === 'verified'
+            ? 'on-device verified student card school id photo'
+            : `uploaded student card school id photo ${studentCardUri}`,
+          local_verification: localVerification ?? undefined,
+          image_base64: studentCardBase64 ?? undefined,
+          image_mime_type: studentCardMimeType ?? undefined,
+        });
+        setStudentCardUri(null);
+        setStudentCardBase64(null);
+        setStudentCardMimeType(null);
+        await setUserAndPersist(response.user);
+        await refreshUserData(response.user);
+
+        const details = response.verification.details;
+        const studentName = response.user.verified_student_name || details?.student_name || '';
+        const schoolName = response.user.verified_school_name || details?.school_match || details?.school_name || '';
+        const source = response.user.verified_school_source || details?.school_verification_source || '';
+
+        if (response.user.is_student_verified) {
+          setStudentVerificationDialog({
+            tone: 'success',
+            title: copy.studentVerificationSuccessTitle,
+            body: copy.studentVerificationSuccessBody,
+            studentName,
+            schoolName,
+            source,
+          });
+          setMessage(copy.studentVerificationSuccessTitle);
+          return;
+        }
+
+        setStudentVerificationDialog({
+          tone: 'manual',
+          title: copy.studentVerificationManualTitle,
+          body: copy.studentVerificationManualBody,
+          studentName,
+          schoolName,
+          source,
+        });
+        setMessage(copy.studentManualReviewSubmitted);
+      } catch (err) {
+        setStudentVerificationDialog({
+          tone: 'manual',
+          title: copy.studentVerificationManualTitle,
+          body: copy.studentVerificationManualBody,
+        });
+        throw err;
+      }
     });
   }
 
@@ -2355,6 +2420,10 @@ export default function App() {
             />
             {message ? <Banner tone="success" text={message} onDismiss={() => setMessage(null)} /> : null}
             {error ? <Banner tone="error" text={error} onDismiss={() => setError(null)} /> : null}
+            <StudentVerificationDialog
+              result={studentVerificationDialog}
+              onDismiss={() => setStudentVerificationDialog(null)}
+            />
             <View style={styles.content}>{appContent}</View>
             {guestMode ? null : <BottomNav active={activeTab} onSelect={selectMainTab} />}
           </View>
@@ -3936,6 +4005,25 @@ function ProfileScreen({
                 : copy.studentNotVerified
           }
         />
+        {currentUser.is_student_verified && (currentUser.verified_student_name || currentUser.verified_school_name) ? (
+          <View style={styles.studentIdentityCard}>
+            <View style={styles.studentIdentityIcon}>
+              <BadgeCheck color={colors.success} size={18} strokeWidth={2.7} />
+            </View>
+            <View style={styles.flex}>
+              {currentUser.verified_student_name ? (
+                <Text style={styles.studentIdentityText}>
+                  {copy.studentNameLabel}: {currentUser.verified_student_name}
+                </Text>
+              ) : null}
+              {currentUser.verified_school_name ? (
+                <Text style={styles.studentIdentityText}>
+                  {copy.studentSchoolLabel}: {currentUser.verified_school_name}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
         {currentUser.student_verification_status === 'pending' ? <Text style={styles.cardText}>{copy.studentManualReviewBody}</Text> : null}
         {!currentUser.is_student_verified && currentUser.student_verification_status !== 'pending' ? (
           <UploadBox
@@ -4620,6 +4708,7 @@ function AdminUserRow({
       <View style={styles.flex}>
         <Text style={styles.recordTitle}>{user.display_name}</Text>
         <Text style={styles.mutedText}>{user.email}</Text>
+        {user.verified_school_name ? <Text style={styles.mutedText}>{user.verified_school_name}</Text> : null}
         <Text style={styles.mutedText}>{copy.adminTrustScore}: {user.trust_score} · {adminUserStatusLabel(user, copy)}</Text>
       </View>
       {user.is_student_verified ? (
@@ -5247,6 +5336,63 @@ function Banner({ tone, text, onDismiss }: { tone: 'success' | 'error'; text: st
     <Pressable style={[styles.banner, tone === 'error' ? styles.bannerError : styles.bannerSuccess]} onPress={onDismiss}>
       <Text style={[styles.bannerText, tone === 'error' ? styles.bannerErrorText : styles.bannerSuccessText]}>{text}</Text>
     </Pressable>
+  );
+}
+
+function StudentVerificationDialog({
+  result,
+  onDismiss,
+}: {
+  result: StudentVerificationDialogState | null;
+  onDismiss: () => void;
+}) {
+  const { colors, styles } = useDesign();
+  const { copy } = useI18n();
+  if (!result) return null;
+
+  const isLoading = result.tone === 'loading';
+  const Icon = result.tone === 'success' ? CheckCircle2 : XCircle;
+  const iconColor = result.tone === 'success' ? colors.success : colors.error;
+  const iconStyle = result.tone === 'success'
+    ? styles.studentDialogIconSuccess
+    : styles.studentDialogIconError;
+  const detailRows = [
+    result.studentName ? { label: copy.studentNameLabel, value: result.studentName } : null,
+    result.schoolName ? { label: copy.studentSchoolLabel, value: result.schoolName } : null,
+    result.source ? { label: copy.studentSchoolSourceLabel, value: result.source } : null,
+  ].filter(Boolean) as Array<{ label: string; value: string }>;
+
+  return (
+    <Modal transparent visible animationType="fade" onRequestClose={isLoading ? () => undefined : onDismiss}>
+      <View style={styles.studentDialogBackdrop}>
+        <View style={styles.studentDialogCard}>
+          <View style={[styles.studentDialogIcon, isLoading ? styles.studentDialogIconLoading : iconStyle]}>
+            {isLoading ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <Icon color={iconColor} size={34} strokeWidth={2.7} />
+            )}
+          </View>
+          <Text style={styles.studentDialogTitle}>{result.title}</Text>
+          <Text style={styles.studentDialogBody}>{result.body}</Text>
+          {detailRows.length ? (
+            <View style={styles.studentDialogDetails}>
+              {detailRows.map((row) => (
+                <View key={row.label} style={styles.studentDialogDetailRow}>
+                  <Text style={styles.studentDialogDetailLabel}>{row.label}</Text>
+                  <Text style={styles.studentDialogDetailValue}>{row.value}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {!isLoading ? (
+            <Pressable style={styles.studentDialogAction} onPress={onDismiss}>
+              <Text style={styles.studentDialogActionText}>{copy.studentVerificationOk}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -7495,10 +7641,35 @@ function createStyles(theme: StitchTheme) {
 	    gap: 8,
 	    marginTop: 10,
 	  },
-	  profileStatRow: {
-	    flexDirection: 'row',
-	    gap: 10,
-	  },
+		  profileStatRow: {
+		    flexDirection: 'row',
+		    gap: 10,
+		  },
+  studentIdentityCard: {
+    alignItems: 'center',
+    backgroundColor: colors.successContainer,
+    borderColor: theme.dark ? 'rgba(125, 221, 183, 0.34)' : 'rgba(15, 122, 91, 0.18)',
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  studentIdentityIcon: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(125, 221, 183, 0.16)' : 'rgba(255, 255, 255, 0.72)',
+    borderRadius: 999,
+    height: 34,
+    justifyContent: 'center',
+    width: 34,
+  },
+  studentIdentityText: {
+    color: colors.success,
+    fontSize: 13,
+    fontWeight: '900',
+    lineHeight: 18,
+  },
   profileStatCard: {
     backgroundColor: colors.surface,
     borderColor: colors.outlineSoft,
@@ -7802,6 +7973,91 @@ function createStyles(theme: StitchTheme) {
   },
   bannerErrorText: {
     color: colors.error,
+  },
+  studentDialogBackdrop: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(2, 8, 18, 0.74)' : 'rgba(8, 32, 48, 0.32)',
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+  },
+  studentDialogCard: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 24,
+    borderWidth: 1,
+    gap: 12,
+    maxWidth: 380,
+    padding: 22,
+    width: '100%',
+    ...cardShadow,
+  },
+  studentDialogIcon: {
+    alignItems: 'center',
+    borderRadius: 999,
+    height: 70,
+    justifyContent: 'center',
+    width: 70,
+  },
+  studentDialogIconLoading: {
+    backgroundColor: colors.surfaceLow,
+  },
+  studentDialogIconSuccess: {
+    backgroundColor: colors.successContainer,
+  },
+  studentDialogIconError: {
+    backgroundColor: colors.errorContainer,
+  },
+  studentDialogTitle: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  studentDialogBody: {
+    color: colors.muted,
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  studentDialogDetails: {
+    alignSelf: 'stretch',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 8,
+    padding: 12,
+  },
+  studentDialogDetailRow: {
+    gap: 2,
+  },
+  studentDialogDetailLabel: {
+    color: colors.muted,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  studentDialogDetailValue: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '900',
+    lineHeight: 19,
+  },
+  studentDialogAction: {
+    alignSelf: 'stretch',
+    backgroundColor: colors.primaryContainer,
+    borderRadius: 999,
+    minHeight: 46,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  studentDialogActionText: {
+    color: colors.onPrimary,
+    fontSize: 15,
+    fontWeight: '900',
+    textAlign: 'center',
   },
   errorText: {
     color: colors.error,

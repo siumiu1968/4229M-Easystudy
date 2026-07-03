@@ -23,6 +23,9 @@ export type AppUser = {
   status: 'active' | 'blocked';
   is_student_verified: boolean;
   student_verification_status: 'none' | 'pending' | 'verified' | 'rejected';
+  verified_student_name?: string;
+  verified_school_name?: string;
+  verified_school_source?: string;
   favorite_room_ids: string[];
   created_at: string;
 };
@@ -74,12 +77,21 @@ export type DemoCompleteResponse = {
   profile: UserProfile;
 };
 
+export type StudentCardDetails = {
+  student_name: string;
+  school_name: string;
+  school_verified: boolean;
+  school_match: string;
+  school_verification_source: string;
+};
+
 export type Verification = {
   verification_id: string;
   status: 'verified' | 'needs_retake' | 'pending' | 'not_required' | 'waived';
   confidence: number;
   checked_at: string;
   message: string;
+  details?: StudentCardDetails | null;
 };
 
 export type AdminReviewStatus = 'pending' | 'approved' | 'rejected';
