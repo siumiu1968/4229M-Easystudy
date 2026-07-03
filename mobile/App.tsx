@@ -62,6 +62,7 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Sun,
@@ -3285,7 +3286,6 @@ function HomeFavoriteRooms({
         </View>
         <Text style={styles.favoriteCountText}>{copy.favoriteHomeCount} {rooms.length}</Text>
       </View>
-      <Text style={styles.favoriteSubtitle} numberOfLines={1}>{copy.favoriteHomeSubtitle}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.favoriteShortcutRail}>
         {rooms.map((room) => {
           const level = levelCopy[room.summary.app_occupancy_level];
@@ -3419,15 +3419,6 @@ function HomeQuickStart({
       bg: 'rgba(47, 128, 237, 0.15)',
       onPress: onStartRegister,
     },
-    {
-      icon: Flame,
-      title: copy.quickBrowseTitle,
-      body: copy.quickBrowseBody,
-      action: copy.quickBrowseAction,
-      color: '#E04435',
-      bg: 'rgba(239, 68, 68, 0.14)',
-      onPress: onBrowseQuietRooms,
-    },
   ];
   return (
     <View style={styles.quickStartBlock}>
@@ -3448,11 +3439,7 @@ function HomeQuickStart({
               <View style={[styles.quickActionIcon, { backgroundColor: item.bg }]}>
                 <Icon color={item.color} size={20} strokeWidth={2.7} />
               </View>
-              <View style={styles.flex}>
-                <Text style={styles.quickActionTitle} numberOfLines={1}>{item.title}</Text>
-                <Text style={styles.quickActionBody} numberOfLines={1}>{item.body}</Text>
-              </View>
-              <Text style={[styles.quickActionCta, index === 0 && styles.quickActionCtaPrimary]}>{item.action}</Text>
+              <Text style={styles.quickActionTitle} numberOfLines={1}>{item.title}</Text>
             </Pressable>
           );
         })}
@@ -3536,7 +3523,50 @@ function HomeScreen({
   const { colors, heroOverlayGradient, styles } = useDesign();
   const { copy, language } = useI18n();
   const [flowOpen, setFlowOpen] = useState(false);
+  const [sortToastLabel, setSortToastLabel] = useState('');
+  const sortToastAnim = useRef(new Animated.Value(0)).current;
   const hasSearch = search.trim().length > 0;
+  const roomCountLabel = rooms.length === totalRooms ? `${totalRooms} ${copy.roomsUnit}` : `${rooms.length}/${totalRooms} ${copy.roomsUnit}`;
+  const showSortToast = useCallback(
+    (mode: SortMode) => {
+      const label =
+        mode === 'least'
+          ? copy.sortLeast
+          : mode === 'most'
+            ? copy.sortMost
+            : mode === 'nearest'
+              ? copy.sortNearest
+              : copy.sortDefault;
+      setSortToastLabel(label);
+      sortToastAnim.stopAnimation();
+      sortToastAnim.setValue(0);
+      Animated.sequence([
+        Animated.timing(sortToastAnim, {
+          toValue: 1,
+          duration: 160,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.delay(650),
+        Animated.timing(sortToastAnim, {
+          toValue: 0,
+          duration: 170,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]).start(({ finished }) => {
+        if (finished) setSortToastLabel('');
+      });
+    },
+    [copy.sortDefault, copy.sortLeast, copy.sortMost, copy.sortNearest, sortToastAnim],
+  );
+  const handleSortMode = useCallback(
+    (mode: SortMode) => {
+      showSortToast(mode);
+      void onSortMode(mode);
+    },
+    [onSortMode, showSortToast],
+  );
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       {!hasSearch ? (
@@ -3563,18 +3593,6 @@ function HomeScreen({
 
         </>
       ) : null}
-
-      <View style={styles.searchBox}>
-        <Search color={colors.muted} size={18} />
-        <TextInput
-          value={search}
-          onChangeText={onSearch}
-          placeholder={copy.searchPlaceholder}
-          placeholderTextColor={colors.muted}
-          style={styles.searchInput}
-        />
-      </View>
-
       {!hasSearch && !guestMode ? (
         <HomeFavoriteRooms
           rooms={favoriteRooms}
@@ -3583,17 +3601,6 @@ function HomeScreen({
           onBrowseQuietRooms={onBrowseQuietRooms}
         />
       ) : null}
-
-      <AreaFilterDropdown
-        value={areaFilter}
-        label={areaFilterLabel}
-        groups={areaGroups}
-        open={areaDropdownOpen}
-        onToggle={onToggleAreaDropdown}
-        onSelect={onAreaFilter}
-      />
-
-      <SortControls value={sortMode} locationBusy={locationBusy} locationError={locationError} onChange={onSortMode} />
 
       {!hasSearch && !guestMode ? (
         <HomeQuickStart
@@ -3619,9 +3626,68 @@ function HomeScreen({
 
       {showNotifications ? <NotificationsPanel notifications={notifications} onClose={onCloseNotifications} /> : null}
 
+      <View style={styles.searchBox}>
+        <Search color={colors.muted} size={18} />
+        <TextInput
+          value={search}
+          onChangeText={onSearch}
+          placeholder={copy.searchPlaceholder}
+          placeholderTextColor={colors.muted}
+          style={styles.searchInput}
+        />
+        <Pressable
+          accessibilityLabel={`${copy.areaFilter}: ${areaFilterLabel}`}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: areaDropdownOpen, selected: areaFilter !== 'all' }}
+          style={[styles.searchFilterButton, areaFilter !== 'all' && styles.searchFilterButtonActive]}
+          onPress={onToggleAreaDropdown}
+        >
+          <SlidersHorizontal color={areaFilter !== 'all' ? colors.secondary : colors.primary} size={18} strokeWidth={2.6} />
+        </Pressable>
+      </View>
+
+      <AreaFilterDropdown
+        value={areaFilter}
+        groups={areaGroups}
+        open={areaDropdownOpen}
+        onSelect={onAreaFilter}
+      />
+
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>{copy.rooms}</Text>
-        <Text style={styles.mutedText}>{rooms.length === totalRooms ? `${totalRooms} ${copy.roomsUnit}` : `${rooms.length}/${totalRooms} ${copy.roomsUnit}`}</Text>
+        <View style={styles.roomsTitleRow}>
+          <Text style={styles.sectionTitle}>{copy.rooms}</Text>
+          <Text style={styles.mutedText}>{roomCountLabel}</Text>
+        </View>
+        <View style={styles.roomsSortCluster}>
+          {sortToastLabel ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.sortToast,
+                {
+                  opacity: sortToastAnim,
+                  transform: [
+                    {
+                      translateY: sortToastAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [-6, 0],
+                      }),
+                    },
+                    {
+                      scale: sortToastAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0.96, 1],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            >
+              <Text style={styles.sortToastText}>{sortToastLabel}</Text>
+            </Animated.View>
+          ) : null}
+          <SortControls value={sortMode} locationBusy={locationBusy} onChange={handleSortMode} />
+        </View>
       </View>
       {rooms.length === 0 ? <EmptyState text={copy.noRooms} /> : null}
       {rooms.map((room) => (
@@ -4895,61 +4961,48 @@ function RoomCard({
 
 function AreaFilterDropdown({
   value,
-  label,
   groups,
   open,
-  onToggle,
   onSelect,
 }: {
   value: AreaFilter;
-  label: string;
   groups: AreaGroup[];
   open: boolean;
-  onToggle: () => void;
   onSelect: (value: AreaFilter) => void;
 }) {
-  const { colors, styles } = useDesign();
+  const { styles } = useDesign();
   const { copy, language } = useI18n();
+  if (!open) return null;
   return (
     <View style={styles.areaFilter}>
-      <Pressable style={styles.areaFilterButton} onPress={onToggle}>
-        <View style={styles.areaFilterLabelRow}>
-          <MapPinned color={colors.primary} size={16} strokeWidth={2.5} />
-          <Text style={styles.areaFilterPrefix}>{copy.areaFilter}</Text>
-          <Text style={styles.areaFilterValue} numberOfLines={1}>{label}</Text>
-        </View>
-        <ChevronDown color={colors.primary} size={20} />
-      </Pressable>
-      {open ? (
-        <View style={styles.areaFilterMenu}>
-          <AreaOption
-            label={copy.allAreas}
-            count={groups.reduce((sum, group) => sum + group.count, 0)}
-            active={value === 'all'}
-            onPress={() => onSelect('all')}
-          />
-          {groups.map((group) => (
-            <View key={group.region} style={styles.areaGroup}>
+      <View style={styles.areaFilterMenu}>
+        <AreaOption
+          label={copy.allAreas}
+          count={groups.reduce((sum, group) => sum + group.count, 0)}
+          active={value === 'all'}
+          onPress={() => onSelect('all')}
+        />
+        {groups.map((group) => (
+          <View key={group.region} style={styles.areaGroup}>
+            <AreaOption
+              label={`-- ${language === 'en' ? group.region : group.regionLabel}`}
+              count={group.count}
+              active={value === `region:${group.region}`}
+              onPress={() => onSelect(`region:${group.region}`)}
+            />
+            {group.districts.map((district) => (
               <AreaOption
-                label={`-- ${language === 'en' ? group.region : group.regionLabel}`}
-                count={group.count}
-                active={value === `region:${group.region}`}
-                onPress={() => onSelect(`region:${group.region}`)}
+                key={district.value}
+                label={language === 'en' ? district.value : district.label}
+                count={district.count}
+                active={value === `district:${district.value}`}
+                inset
+                onPress={() => onSelect(`district:${district.value}`)}
               />
-              {group.districts.map((district) => (
-                <AreaOption
-                  key={district.value}
-                  label={language === 'en' ? district.value : district.label}
-                  count={district.count}
-                  active={value === `district:${district.value}`}
-                  inset
-                  onPress={() => onSelect(`district:${district.value}`)}
-                />
-              ))}
-            </View>
-          ))}
-        </View>
-      ) : null}
+            ))}
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -4980,12 +5033,10 @@ function AreaOption({
 function SortControls({
   value,
   locationBusy,
-  locationError,
   onChange,
 }: {
   value: SortMode;
   locationBusy: boolean;
-  locationError: string | null;
   onChange: (value: SortMode) => void;
 }) {
   const { styles } = useDesign();
@@ -5001,18 +5052,11 @@ function SortControls({
             : copy.sortNearest
           : copy.sortDefault;
   return (
-    <View accessibilityLabel={`${copy.sortByPeople}: ${activeLabel}`} style={styles.sortPanel}>
-      <View style={styles.sortTextBlock}>
-        <Text style={styles.sortControlTitle}>{copy.sortControlTitle}</Text>
-        <Text style={styles.sortActiveLabel} numberOfLines={1}>{activeLabel}</Text>
-        {value === 'nearest' && locationError ? <Text style={styles.sortHint}>{locationError}</Text> : null}
-      </View>
-      <View style={styles.sortButtonRow}>
-        <SortIconButton icon={Rows3} active={value === 'default'} label={copy.sortDefault} onPress={() => onChange('default')} />
-        <SortIconButton icon={ArrowUpNarrowWide} active={value === 'least'} label={copy.sortLeast} onPress={() => onChange('least')} />
-        <SortIconButton icon={ArrowDownWideNarrow} active={value === 'most'} label={copy.sortMost} onPress={() => onChange('most')} />
-        <SortIconButton icon={MapPin} active={value === 'nearest'} label={copy.sortNearest} onPress={() => onChange('nearest')} />
-      </View>
+    <View accessibilityLabel={`${copy.sortByPeople}: ${activeLabel}`} style={styles.sortButtonRow}>
+      <SortIconButton icon={Rows3} active={value === 'default'} label={copy.sortDefault} onPress={() => onChange('default')} />
+      <SortIconButton icon={ArrowUpNarrowWide} active={value === 'least'} label={copy.sortLeast} onPress={() => onChange('least')} />
+      <SortIconButton icon={ArrowDownWideNarrow} active={value === 'most'} label={copy.sortMost} onPress={() => onChange('most')} />
+      <SortIconButton icon={MapPin} active={value === 'nearest'} label={copy.sortNearest} onPress={() => onChange('nearest')} />
     </View>
   );
 }
@@ -5232,6 +5276,7 @@ function OccupancyChip({ label, level }: { label: string; level: OccupancyLevel 
 function BottomNav({ active, onSelect, onAskAi }: { active: MainTab; onSelect: (tab: MainTab) => void; onAskAi: () => void }) {
   const { colors, navGradient, styles } = useDesign();
   const { copy } = useI18n();
+  const [askAiActive, setAskAiActive] = useState(false);
   const leftItems: Array<{ key: MainTab; label: string; icon: typeof Home }> = [
     { key: 'home', label: copy.bottomHome, icon: Home },
     { key: 'releases', label: copy.bottomReleases, icon: UsersRound },
@@ -5262,7 +5307,16 @@ function BottomNav({ active, onSelect, onAskAi }: { active: MainTab; onSelect: (
       {leftItems.map(renderItem)}
       <View style={styles.navAskAiSlot}>
         <View style={styles.navAskAiGlow} pointerEvents="none" />
-        <Pressable accessibilityRole="button" accessibilityLabel={copy.aulamaChatAction} style={styles.navAskAiButton} onPress={onAskAi}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copy.aulamaChatAction}
+          style={[styles.navAskAiButton, askAiActive && styles.navAskAiButtonHover]}
+          onHoverIn={() => setAskAiActive(true)}
+          onHoverOut={() => setAskAiActive(false)}
+          onPressIn={() => setAskAiActive(true)}
+          onPressOut={() => setAskAiActive(false)}
+          onPress={onAskAi}
+        >
           <Image source={askAiIcon} style={styles.navAskAiIcon} accessibilityLabel={copy.bottomAskAi} />
         </Pressable>
       </View>
@@ -6479,23 +6533,22 @@ function createStyles(theme: StitchTheme) {
     textAlign: 'right',
   },
   quickActionRail: {
+    flexDirection: 'row',
     gap: 8,
   },
   quickActionPill: {
     alignItems: 'center',
     backgroundColor: 'transparent',
-    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.18)' : 'rgba(8, 122, 141, 0.16)',
-    borderRadius: 18,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 10,
-    minHeight: 58,
-    paddingHorizontal: 11,
-    paddingVertical: 9,
+    borderRadius: 16,
+    flex: 1,
+    gap: 7,
+    justifyContent: 'center',
+    minHeight: 72,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
   },
   quickActionPillPrimary: {
-    backgroundColor: theme.dark ? 'rgba(8, 145, 166, 0.18)' : 'rgba(232, 244, 248, 0.86)',
-    borderColor: activeAccentBorder,
+    backgroundColor: 'transparent',
   },
   quickActionIcon: {
     alignItems: 'center',
@@ -6508,6 +6561,7 @@ function createStyles(theme: StitchTheme) {
     color: colors.text,
     fontSize: 13,
     fontWeight: '900',
+    textAlign: 'center',
   },
   quickActionBody: {
     color: colors.muted,
@@ -6716,6 +6770,17 @@ function createStyles(theme: StitchTheme) {
     gap: 9,
     paddingHorizontal: 12,
   },
+  searchFilterButton: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(143, 215, 255, 0.10)' : 'rgba(8, 122, 141, 0.08)',
+    borderRadius: 999,
+    height: 34,
+    justifyContent: 'center',
+    width: 34,
+  },
+  searchFilterButtonActive: {
+    backgroundColor: activeAccentBg,
+  },
   searchInput: {
     color: colors.text,
     flex: 1,
@@ -6723,19 +6788,7 @@ function createStyles(theme: StitchTheme) {
     height: 46,
   },
   areaFilter: {
-    gap: 8,
-  },
-  areaFilterButton: {
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.outlineSoft,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    minHeight: 46,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    marginTop: -4,
   },
   areaFilterLabelRow: {
     alignItems: 'center',
@@ -6832,7 +6885,7 @@ function createStyles(theme: StitchTheme) {
   },
   sortButtonRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 7,
   },
   sortIconButton: {
     alignItems: 'center',
@@ -6852,6 +6905,40 @@ function createStyles(theme: StitchTheme) {
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: 12,
+  },
+  roomsTitleRow: {
+    alignItems: 'baseline',
+    flex: 1,
+    flexDirection: 'row',
+    gap: 9,
+    minWidth: 0,
+  },
+  roomsSortCluster: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    position: 'relative',
+  },
+  sortToast: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(143, 215, 255, 0.16)' : 'rgba(8, 122, 141, 0.12)',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.28)' : 'rgba(8, 122, 141, 0.20)',
+    borderRadius: 999,
+    borderWidth: 1,
+    minWidth: 92,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    position: 'absolute',
+    right: 178,
+    top: 5,
+    zIndex: 10,
+  },
+  sortToastText: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '900',
+    textAlign: 'center',
   },
   sectionTitle: {
     color: colors.primary,
@@ -8153,30 +8240,34 @@ function createStyles(theme: StitchTheme) {
     overflow: 'visible',
   },
   navAskAiGlow: {
-    backgroundColor: theme.dark ? 'rgba(34, 211, 238, 0.06)' : 'rgba(14, 165, 233, 0.05)',
-    borderColor: theme.dark ? 'rgba(34, 211, 238, 0.34)' : 'rgba(14, 165, 233, 0.24)',
+    backgroundColor: theme.dark ? 'rgba(34, 211, 238, 0.08)' : 'rgba(14, 165, 233, 0.08)',
     borderRadius: 999,
-    borderWidth: 2,
     elevation: theme.dark ? 0 : 6,
-    height: 68,
+    height: 76,
     position: 'absolute',
     shadowColor: theme.dark ? '#22D3EE' : '#0EA5E9',
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: theme.dark ? 0.18 : 0.14,
-    shadowRadius: 12,
-    top: -29,
-    width: 68,
+    shadowOpacity: theme.dark ? 0.30 : 0.20,
+    shadowRadius: 18,
+    top: -34,
+    width: 76,
   },
   navAskAiButton: {
-    backgroundColor: colors.nav,
-    borderColor: theme.dark ? 'rgba(219, 245, 255, 0.78)' : 'rgba(255, 255, 255, 0.82)',
+    backgroundColor: 'transparent',
     borderRadius: 999,
-    borderWidth: 2,
-    height: 58,
-    marginTop: -24,
+    height: 70,
+    marginTop: -31,
     overflow: 'hidden',
-    width: 58,
-    ...cardShadow,
+    shadowColor: theme.dark ? '#22D3EE' : '#0EA5E9',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    width: 70,
+  },
+  navAskAiButtonHover: {
+    shadowOpacity: 0.38,
+    shadowRadius: 22,
+    transform: [{ translateY: -3 }, { scale: 1.06 }],
   },
   navAskAiIcon: {
     height: '100%',
