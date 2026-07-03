@@ -3305,13 +3305,15 @@ function HomeFavoriteRooms({
                 </View>
                 <View style={styles.favoriteShortcutTextBlock}>
                   <Text style={[styles.favoriteShortcutName, styles.libraryNameText]} numberOfLines={1}>{roomName}</Text>
-                  <Text style={styles.favoriteShortcutMeta} numberOfLines={1}>
-                    {roomArea}{distanceText ? ` · ${distanceText}` : ''}
-                  </Text>
-                </View>
-                <View style={[styles.favoriteShortcutLevel, { backgroundColor: level.bg }]}>
-                  <CircleGauge color={level.color} size={13} strokeWidth={2.6} />
-                  <Text style={[styles.favoriteShortcutLevelText, { color: level.color }]}>{level.zh}</Text>
+                  <View style={styles.favoriteShortcutMetaRow}>
+                    <Text style={styles.favoriteShortcutMeta} numberOfLines={1}>
+                      {roomArea}{distanceText ? ` · ${distanceText}` : ''}
+                    </Text>
+                    <View style={[styles.favoriteShortcutLevel, { backgroundColor: level.bg }]}>
+                      <CircleGauge color={level.color} size={13} strokeWidth={2.6} />
+                      <Text style={[styles.favoriteShortcutLevelText, { color: level.color }]}>{level.zh}</Text>
+                    </View>
+                  </View>
                 </View>
               </LinearGradient>
             </Pressable>
@@ -6226,9 +6228,10 @@ function createStyles(theme: StitchTheme) {
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',
-    gap: 9,
+    gap: 10,
     minHeight: 72,
-    paddingHorizontal: 11,
+    paddingLeft: 11,
+    paddingRight: 14,
     paddingVertical: 10,
   },
   favoriteShortcutIcon: {
@@ -6239,7 +6242,9 @@ function createStyles(theme: StitchTheme) {
     width: 36,
   },
   favoriteShortcutTextBlock: {
+    flex: 1,
     gap: 3,
+    minWidth: 0,
   },
   favoriteShortcutName: {
     color: colors.text,
@@ -6248,13 +6253,22 @@ function createStyles(theme: StitchTheme) {
   },
   favoriteShortcutMeta: {
     color: colors.muted,
+    flex: 1,
     fontSize: 12,
     fontWeight: '700',
+    minWidth: 0,
+  },
+  favoriteShortcutMetaRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'space-between',
   },
   favoriteShortcutLevel: {
     alignItems: 'center',
     borderRadius: 999,
     flexDirection: 'row',
+    flexShrink: 0,
     gap: 5,
     paddingHorizontal: 8,
     paddingVertical: 5,
