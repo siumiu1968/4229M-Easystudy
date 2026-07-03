@@ -1,6 +1,6 @@
 # EasyStudy Manual Test Flow
 
-This is the demo narrative for the 4229M + 4231 + 4213 group project. It is written for honest evidence capture: Expo Go can prove UI and guest/internal demo paths, while real Firebase Google sign-in requires a native Android development or production build.
+This is the demo narrative for the 4229M + 4231 + 4213 group project. It is written for honest evidence capture: Expo Go can prove UI and guest/internal demo paths, while real Firebase/Google sign-in requires a native Android development or production build.
 
 ## Project Group
 
@@ -72,11 +72,11 @@ use `docs/submission-evidence-checklist.md`.
 
    The script starts Metro on port `8082` and launches Expo Go. This is useful for UI checks, guest browsing, Focus tools, and quick smoke tests.
 
-3. Confirm the login screen shows Firebase account/password fields and a Google account option underneath, with no Expo Go fallback action.
+3. Confirm the login screen shows Aulama ID email/password fields and a Google account option underneath, with no Expo Go fallback action.
 4. Tap guest mode to verify the public study-room list and occupancy UI.
 5. Check Settings, language switching, and Focus tools if a quick UI smoke test is needed.
 
-Expo Go cannot load the native Google Sign-In module or the custom Android AICore verifier. Do not use Expo Go as proof of completed Firebase login.
+Expo Go cannot load the native Google Sign-In module or the custom Android AICore verifier. Do not use Expo Go as proof of completed native Google/Firebase login.
 
 ## Controlled Seeded Test Data Flow
 
@@ -103,7 +103,7 @@ For one-emulator screenshot capture, `POST /api/admin/demo-complete` can complet
 ## Manual Two-User Handover Flow
 
 1. Reset backend state with `POST /api/admin/reset`.
-2. Open the native Android build and complete Firebase email/password or Google Sign-In for User A. If native Google account setup fails, record it as a boundary and do not label seeded test data as Firebase login.
+2. Open the native Android build and complete Aulama ID email/password or Google Sign-In for User A. If native Google account setup fails, record it as a boundary and do not label seeded test data as Firebase/Google login.
 3. On Home, confirm study rooms load and the initial reported occupancy is empty or `No data`.
 4. User A opens a study room, selects seat 12, uploads the required demo verification photo if prompted, and registers the seat.
 5. User A sets a release time of at least 10 minutes.
@@ -115,7 +115,7 @@ For one-emulator screenshot capture, `POST /api/admin/demo-complete` can complet
 
 ## Google And Firebase Boundary
 
-Expo Go, guest browsing, and controlled seeded test data are not Firebase login proof. They do not prove Google OAuth, Firebase Auth, Play Services, Android package registration, or SHA fingerprint setup.
+Expo Go, guest browsing, and controlled seeded test data are not native Google/Firebase login proof. They do not prove Google OAuth, Firebase Auth, Play Services, Android package registration, or SHA fingerprint setup.
 
 For real Firebase Google sign-in:
 
@@ -126,8 +126,8 @@ For real Firebase Google sign-in:
 5. Download the matching `google-services.json` and set `EXPO_GOOGLE_SERVICES_JSON`.
 6. Start the backend with `FIREBASE_WEB_API_KEY` from the same Firebase project.
 7. Run the native path with `npm run android:native`.
-8. Sign in with Firebase email/password, or tap `使用 Google 登入` and complete the Google Play Services account flow with a real Google account.
-9. Confirm the backend accepts the Firebase ID token at `POST /api/auth/firebase` and returns a normal EasyStudy `AuthResponse`.
+8. Sign in with Aulama ID email/password, or tap `使用 Google 登入` and complete the Google Play Services account flow with a real Google account.
+9. Confirm the backend accepts the returned ID token at `POST /api/auth/aulama-token` or the direct Firebase proof endpoint `POST /api/auth/firebase` and returns a normal EasyStudy `AuthResponse`.
 
 If the emulator stops at Google account setup, treat it as a Google Play Services/account configuration blocker, not proof that EasyStudy login is broken.
 
@@ -136,7 +136,7 @@ If the emulator stops at Google account setup, treat it as a Google Play Service
 4229M evidence:
 
 - SDLC and project planning: the demo can be reset, replayed, and described as a planned study-room handover workflow.
-- AI verification: seat and student-card photo checks are represented through local verifier contracts and rollback-safe unsupported states; unsupported fallback should not be described as completed local AI.
+- AI verification: seat/student-card photo checks and handover report evidence can use backend DashScope/Qwen-VL when configured; local Android verifier checks remain rollback-safe native-boundary evidence.
 - Git and delivery evidence: use commit history, branch status, README, and this manual flow as implementation traceability.
 - DFD and system boundaries: mobile app, FastAPI backend, local JSON/Firebase storage, Firebase Auth, and Google Play Services are separable components.
 - Android UI: emulator smoke tests demonstrate the core mobile UI flow; native-only Google/AICore checks require a development or production build.
@@ -145,12 +145,12 @@ If the emulator stops at Google account setup, treat it as a Google Play Service
 
 - Mobile cloud/backend API: the app talks to the FastAPI backend through `https://aulama.org/easystudy-api/api` for shared mobile/web demo data. `http://10.0.2.2:8016/api` is a local-only emulator override.
 - API functionality: auth, study-room endpoints, seat sessions, releases, queues, handovers, reports, notifications, and reset are observable through the demo.
-- Firebase login boundary: the app now routes sign-in through Firebase Auth using email/password or Google. Real Firebase Google login still needs the configured Firebase project, package, matching SHA fingerprints, Web OAuth client ID, and a real Google account. The current native emulator proof reaches Google Play Services account setup, but token exchange is still unproven until a real account is completed.
+- Auth boundary: the app now routes sign-in through Aulama ID using email/password or Google. Real native Google login still needs the configured Firebase project, package, matching SHA fingerprints, Web OAuth client ID, and a real Google account. The current native emulator proof reaches Google Play Services account setup, but token exchange is still unproven until a real account is completed.
 - Storage boundary: the current deployed shared state is on the VPS backend; local JSON is valid for local testing, while Firestore storage requires credentials and should be identified separately in evidence.
 
 4213 evidence:
 
-- UX/UI flow: the demo shows login, study-room discovery, seat registration, release/queue, confirmation, profile, and reporting journeys.
+- UX/UI flow: the demo shows Aulama ID login, guest browsing, study-room discovery, seat registration, release/queue, confirmation, Ask AI, Focus, profile, admin/review where permitted, and reporting journeys.
 - Persona/use case: students need to find available study spaces, release seats responsibly, and reduce wasted search time.
 - Accessibility/usability: capture evidence of readable labels, clear button states, feedback messages, error handling, and the guest path that keeps public browsing usable when Google auth is blocked.
-- Usability honesty: document where the user is in a demo-only path versus a real authenticated Firebase path.
+- Usability honesty: document where the user is in a demo-only path versus a real authenticated Aulama/Firebase token path.

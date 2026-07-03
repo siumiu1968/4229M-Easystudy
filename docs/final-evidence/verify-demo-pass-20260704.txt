@@ -1,0 +1,17 @@
+== EasyStudy backend flow tests ==
+RUN manual_full_seat_handover_flow
+PASS manual_full_seat_handover_flow
+RUN seeded_test_data_contract
+PASS seeded_test_data_contract
+RUN seeded_test_accounts_can_login
+PASS seeded_test_accounts_can_login
+RUN seeded_handover_completion_creates_profile
+PASS seeded_handover_completion_creates_profile
+4 backend flow tests passed.
+
+== EasyStudy mobile typecheck ==
+
+== EasyStudy design token check ==
+design tokens JSON ok
+
+EasyStudy demo verification passed.

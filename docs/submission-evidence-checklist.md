@@ -20,9 +20,9 @@ Expected evidence:
 - Design token check prints `design tokens JSON ok`.
 - Script ends with `EasyStudy demo verification passed.`
 
-This proves the repeatable local demo flow. It does not prove real Firebase
-Google Sign-In or Android AICore; those remain separate native-build/device
-checks.
+This proves the repeatable local demo flow. It does not prove real native
+Google/Firebase token exchange or Android AICore; those remain separate
+native-build/device checks.
 
 ## 2. Screenshot Set
 
@@ -41,13 +41,14 @@ Report and presentation screenshots unless the assessor asks for Chinese UI.
 | `08-settings-language.png` | Settings screen showing language and appearance controls. |
 | `09-focus-tools.png` | Focus tools screen showing the 25/5 Pomodoro timer and local study sound playback status. |
 
-If real Firebase Google Sign-In is demonstrated, add these optional screenshots:
+If real native Google/Firebase Sign-In is demonstrated, add these optional
+screenshots:
 
 | File | Evidence |
 | --- | --- |
 | `10-firebase-google-provider.png` | Firebase Authentication Google provider enabled. |
-| `10-native-google-login-release-emulator.png` | Native Android APK showing the real Firebase login screen and Google account option. |
-| `11-google-play-services-account-setup.png` | Native Android APK entering the Google Play Services account setup flow. This is boundary evidence only, not completed Firebase login. |
+| `10-native-google-login-release-emulator.png` | Native Android APK showing the Aulama ID login screen and Google account option. |
+| `11-google-play-services-account-setup.png` | Native Android APK entering the Google Play Services account setup flow. This is boundary evidence only, not completed native Google/Firebase login. |
 | `11-native-google-login.png` | Development/native build completing real Google sign-in, if a real Google account is used and token exchange succeeds. |
 
 If Android local AI verification is demonstrated, add these optional
@@ -58,7 +59,7 @@ screenshots/log captures:
 | `12-local-verifier-unsupported.png` | Development build showing the rollback-safe unsupported fallback on an unsupported Android runtime. |
 | `13-local-verifier-result.png` | Development build showing a real `verified` or `needs_retake` local verifier result. |
 
-Do not label Expo Go, guest browsing, or controlled seeded test data as real Firebase login.
+Do not label Expo Go, guest browsing, or controlled seeded test data as real native Google/Firebase login.
 
 ## 3. Submission Package Rules
 
@@ -93,8 +94,11 @@ When presenting completion, split the status honestly:
   data where clearly labelled.
 - Ready for Figma handoff: local importable SVG, PNG preview, brand tokens,
   design brief, group-member metadata.
-- Not proven by Expo Go: real Firebase Google Sign-In, Google Play Services
-  account flow, native Android AICore/Gemma verification, iOS native verifier.
+- Server-side AI path: DashScope/Qwen-VL image review is a backend feature when
+  a valid backend key is configured.
+- Not proven by Expo Go: real native Google/Firebase Sign-In, Google Play
+  Services account flow, native Android AICore/Gemma verification, iOS native
+  verifier.
 
 This avoids the common submission problem where a polished package overclaims
 what was actually tested.

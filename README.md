@@ -1,6 +1,6 @@
 # EasyStudy Demo
 
-EasyStudy is a React Native + Python demo based on the initial report. The prototype focuses on study-room seat visibility, seat handover queues, availability reporting, and AI-assisted photo verification.
+EasyStudy is a React Native + Python demo based on the initial report. The prototype focuses on study-room seat visibility, seat handover queues, availability reporting, Aulama ID sign-in, Ask AI support, admin review, and AI-assisted photo verification.
 
 This repository is treated as an integrated final project for ITP4229M,
 ITP4231, and ITP4213: project management / AI proof boundaries, mobile
@@ -28,7 +28,7 @@ not a separate group member identity.
 ## Structure
 
 - `mobile/` - Expo React Native app for the student mobile demo.
-- `backend/` - FastAPI demo API with in-memory Firebase-style data.
+- `backend/` - FastAPI demo API with local JSON demo storage, Aulama/Firebase token endpoints, admin review APIs, and optional DashScope/Qwen image checks.
 - `docs/screenshots/` - emulator and command evidence screenshots for the final report and PPT.
 - `docs/visual-paradigm/exports/` - final VP-style ERD and DFD images used in the report.
 - `design/` - Figma import board, PNG preview, brand tokens, and design brief.
@@ -99,15 +99,17 @@ the app falls back to the existing backend demo verification. iOS and web also
 use that fallback in this prototype. See `docs/on-device-verification.md` for
 the Android native module contract and rollback steps.
 
-## Firebase Google Sign-In
+## Aulama ID And Firebase Google Boundary
 
-Sign-in is routed through Firebase Auth. The mobile app supports Firebase
-Email/Password sign-in and Google sign-in. Both flows return a Firebase ID token
-and send it to `POST /api/auth/firebase`.
+User-facing sign-in is routed through Aulama ID. The mobile app supports Aulama
+ID email/password sign-in and a Google sign-in option. The Aulama/Firebase ID
+token is sent to `POST /api/auth/aulama-token` and linked to an EasyStudy user.
+The legacy `/api/auth/firebase` and `/api/auth/google` endpoints remain available
+for direct Firebase proof work.
 
 Native Google sign-in requires an Expo development build or a production build;
 Expo Go cannot load the native Google Sign-In module. The sign-in screen shows
-Firebase email/password fields first, then a Google account option underneath.
+Aulama ID email/password fields first, then a Google account option underneath.
 It no longer shows the old Expo Go development fallback action.
 
 The real sign-in chain has four separate checkpoints:
@@ -115,7 +117,8 @@ The real sign-in chain has four separate checkpoints:
 1. Android Google Play Services is available and has a signed-in Google account.
 2. `@react-native-google-signin/google-signin` returns a Google ID token.
 3. Firebase Auth exchanges that Google credential for a Firebase ID token.
-4. The EasyStudy backend accepts that Firebase ID token at `/api/auth/firebase`.
+4. The EasyStudy backend accepts that token at `/api/auth/aulama-token` or the
+   direct Firebase proof endpoint `/api/auth/firebase`.
 
 The app now times out the native Google Play Services/account step after 90
 seconds by default and shows a diagnostic message. If the emulator is still on
@@ -162,8 +165,17 @@ backend, run:
 npm run android:local
 ```
 
-Real Firebase Google sign-in is not verified until a person completes the Google
-Play Services account flow with a real Google account on the emulator/device.
+Real Firebase/Google sign-in is not verified until a person completes the Google
+Play Services account flow with a real Google account on the emulator/device and
+the backend accepts the returned token.
+
+## Backend AI And Admin Review
+
+When a valid backend DashScope key is configured, EasyStudy can use Qwen-VL for
+student-card and handover-evidence review. If no valid key is available, keep
+`DASHSCOPE_REQUIRE_AI=0` and document the feature as a configured boundary. The
+admin dashboard lets permitted users review student-verification cases, reports,
+appeals, users, active sessions, and occupancy trends.
 
 ## Verify Before Submission
 

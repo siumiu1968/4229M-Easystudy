@@ -12,7 +12,7 @@ This folder records the final Figma handoff for the current EasyStudy UI.
 ## Contents
 
 - Editable current-app mobile screens:
-  - Firebase login with email/password, create-account action, Google option, and guest mode
+  - Aulama ID login with email/password, create-account action, Google option, and guest mode
   - Study-room search home with the current `mobile/assets/study-room.png` hero image
   - Room detail / register seat
   - Room detail / find open seat and report occupancy
@@ -20,6 +20,7 @@ This folder records the final Figma handoff for the current EasyStudy UI.
   - Focus tools with Pomodoro timer and local study sound playback states
   - Profile with verification, current seat, handover record, report, and appeal channel
   - Settings with language, appearance, account, and native proof boundary sections
+  - Ask AI/Admin/report screens should be added as extra editable frames if the teacher asks for more than the current exported screen set.
 - Design system foundations:
   - 9 reusable components: logo lockup, primary button, outline button, input, info strip, room card, bottom nav item, settings option, and timer card
   - 22 local variables for colour and size tokens
@@ -28,7 +29,7 @@ This folder records the final Figma handoff for the current EasyStudy UI.
   - The 8 main mobile screens are page-level frames with Figma prototype navigation reactions.
   - They are intentionally page-level frames because Figma `NAVIGATE` actions require destinations to be top-level frames on the same page.
 - Reference boards:
-  - Screenshot/contact-sheet, icon, promotion, Firebase native boundary, and Android AI boundary evidence are reference material only.
+  - Screenshot/contact-sheet, icon, promotion, Aulama/Firebase native boundary, backend Qwen evidence, and Android AI boundary evidence are reference material only.
   - Reference evidence should not be treated as the editable main app flow.
 - Official EasyStudy logo and app icon assets are based on `mobile/assets/easystudy-logo.svg`.
 - The current formal logo is the polished **Book Route Spark** route: an open-book mark with a route/spark accent. The production exports and rollback backup are kept under `outputs/logos/easystudy-final-logo-polish/`.
@@ -37,7 +38,7 @@ This folder records the final Figma handoff for the current EasyStudy UI.
 
 - `easystudy-final-ui-handoff-preview.png` is a whole-page screenshot of the current Figma file.
 - Export the whole page or the main handoff area for previews. Exporting only a parent board can miss the page-level prototype frames.
-- `screens/` contains the 8 exported editable-screen PNGs used by the ITP4213 package contact sheet. These were re-exported after the logo polish so they no longer use the old geometric E mark.
+- `screens/` contains the exported editable-screen PNGs used by the ITP4213 package contact sheet. These were re-exported after the logo polish so they no longer use the old geometric E mark.
 
 ## Exporting a `.fig` File
 

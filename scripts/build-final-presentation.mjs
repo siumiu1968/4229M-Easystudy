@@ -67,7 +67,7 @@ const slides = [
     image: A.logo,
     bullets: [
       "Integrated group project for ITP4229M, ITP4231 and ITP4213",
-      "Final update: app workflow, documentation, evidence, and honest native boundaries",
+      "Final update: Aulama ID, Ask AI, admin review, AI image checks, evidence, and honest native boundaries",
       "Live demo included after feature overview",
     ],
     notes: "OU Qixi：大家好，我哋係第一組。今日介紹 Final 版 EasyStudy。重點係由初期到 Final 加咗咩、證明到咩，同埋邊啲 native 功能仍然係 boundary。",
@@ -87,12 +87,12 @@ const slides = [
     title: "The final version is demo-ready, with clear boundaries.",
     kind: "statusCards",
     cards: [
-      ["Completed", "Core app flow", "Search, release queue, handover, profile, settings, Focus tools."],
+      ["Completed", "Core app flow", "Aulama ID, search, release queue, handover, profile, settings, Focus tools."],
+      ["Completed", "AI and admin review", "Qwen/DashScope image checks, handover evidence review, appeals, and admin dashboard."],
       ["Completed", "Final documents", "Final Report, User Guide, Installation Guide, PPT, Chinese script, evidence checklist."],
-      ["Boundary", "Firebase Google Sign-In", "Native account flow reached; full ID-token exchange not yet proven."],
-      ["Boundary", "Android local AI", "Native verifier callable; emulator returns AICore unsupported fallback."],
+      ["Boundary", "Native Google / local AI", "Google account flow is reachable; Android AICore verifier falls back safely on emulator."],
     ],
-    notes: "OU Qixi：Final 要講清楚 completed 同 boundary。正式登入入口已改返 Firebase email/password 同 Google Sign-In。Firebase 同 Android local AI 就只寫已證明到嘅部分，唔會將未完成 token exchange 講成 completed。",
+    notes: "OU Qixi：Final 要講清楚 completed 同 boundary。正式登入入口係 Aulama ID email/password，同 Google Sign-In option。Backend AI、Admin review、Ask AI 已經加咗；Firebase Google 同 Android local AI 就只寫已證明到嘅部分，唔會將未完成 token exchange 或 AICore proof 講成 completed。",
   },
   {
     kicker: "COURSE INTEGRATION",
@@ -100,7 +100,7 @@ const slides = [
     kind: "statusCards",
     cards: [
       ["ITP4213", "UI/UX Design", "Figma path tools, sign-in experience, App Icon Design, prototype thinking, and larger-screen awareness inform the final UI."],
-      ["ITP4231", "Mobile Cloud Computing", "FastAPI/Express CRUD APIs, JSON, MySQL/MongoDB, Docker, and Android client-to-backend labs inform the backend and install guide."],
+      ["ITP4231", "Mobile Cloud Computing", "FastAPI/Express CRUD APIs, JSON, MySQL/MongoDB, Docker, Android client-to-backend labs, and deployment notes inform the backend and install guide."],
       ["ITP4229M", "Project with AI", "Design Thinking, SDLC, requirements, Gantt, Git, DFD, Firebase, AI, testing, and final packaging shape the final evidence."],
     ],
     notes: "OU Qixi：因為呢個 project 同時對應三科，所以我哋有專門整理課程內容點樣落到 EasyStudy。4213 對應 UI/UX、Figma、登入體驗同 app icon；4231 對應 cloud API、FastAPI、database、Docker 同 Android client；4229M 對應 project planning、DFD、Git、Firebase、AI 同 testing。",
@@ -111,15 +111,17 @@ const slides = [
     kind: "featureGrid",
     cards: [
       ["Search", "Filters, occupancy, favourites, nearest sorting"],
-      ["Verify", "Student-card verification and waiver state"],
+      ["Verify", "Student-card AI/manual review and waiver state"],
       ["Register", "Current seat session and verification fallback"],
       ["Release", "Seat owner creates a release offer"],
       ["Queue", "Queue student accepts or cancels active claim"],
       ["Handover", "Both-side confirmation and profile record"],
+      ["Ask AI", "Centre action opens Aulama CHAT"],
+      ["Admin", "Reviews users, reports, appeals, and trends"],
       ["Settings", "English / Traditional Chinese and appearance"],
       ["Focus", "25/5 Pomodoro and local study-sound playback"],
     ],
-    notes: "OU Qixi：Final 版新增或完善咗好多功能，尤其係 Focus tools、language settings、student verification、定位最近排序，同完整 release queue 到 handover record。",
+    notes: "OU Qixi：Final 版新增或完善咗好多功能，尤其係 Aulama ID、Ask AI、Admin dashboard、Qwen/DashScope image checking、Focus tools、language settings、student verification、定位最近排序，同完整 release queue 到 handover record。",
   },
   {
     kicker: "APP EVIDENCE",
@@ -139,8 +141,8 @@ const slides = [
     kicker: "DEMO ROUTE",
     title: "The live demo proves the product flow, not native account setup.",
     kind: "demoRoute",
-    steps: ["Open app", "Sign in with Firebase account or Google", "Search and sort room", "Show release queue", "Accept / confirm handover", "Open profile record", "Show settings / Focus if time remains"],
-    notes: "LAU Wai Shing：而家準備 live demo。正式入口係 Firebase account/password 或 Google Sign-In；如果 Google account setup 卡住，就清楚標明 native Firebase proof 未完成，唔會當成已登入成功。流程會由搜尋同定位排序，到 release queue，再到 profile completed handover。",
+    steps: ["Open app", "Sign in with Aulama ID or Google", "Search and sort room", "Show release queue", "Accept / confirm handover", "Open profile record", "Show Ask AI / Focus if time remains"],
+    notes: "LAU Wai Shing：而家準備 live demo。正式入口係 Aulama ID email/password 或 Google Sign-In；如果 Google account setup 卡住，就清楚標明 native Firebase proof 未完成，唔會當成已登入成功。流程會由搜尋同定位排序，到 release queue，再到 profile completed handover，最後視乎時間展示 Ask AI 或 Focus。",
   },
   {
     kicker: "LIVE DEMO",
@@ -156,12 +158,12 @@ const slides = [
     kind: "architecture",
     nodes: [
       ["Mobile App", "React Native / Expo / TypeScript"],
-      ["Backend API", "FastAPI on local Mac"],
+      ["Backend API", "FastAPI on VPS/local Mac"],
       ["Storage", "Local JSON now; Firestore boundary"],
-      ["Firebase Auth", "Native Google flow boundary"],
-      ["Local Verifier", "Android feature-flag boundary"],
+      ["Aulama ID / Firebase", "Cloud identity token path"],
+      ["AI + Admin", "Qwen/DashScope review + admin dashboard"],
     ],
-    notes: "CHAN Chun Hei：Architecture 分為 mobile app、backend API、storage、Firebase Auth 同 Android local verifier。主 demo 唔依賴 native module，所以比較穩定。",
+    notes: "CHAN Chun Hei：Architecture 分為 mobile app、backend API、storage、Aulama ID/Firebase token path，同 AI/Admin review。主 demo 唔依賴 Android native module，所以比較穩定；local verifier 仍然保留喺 boundary proof。",
   },
   {
     kicker: "DATA MODEL",
@@ -196,8 +198,8 @@ const slides = [
     title: "UI changes focus on readability, normal settings placement, and study support.",
     kind: "uiDesign",
     images: [[A.settings, "Settings"], [A.focus, "Focus"]],
-    bullets: ["Bottom navigation reduced to four main tabs", "Settings stays in the header", "Nearest sorting uses foreground location permission", "Focus tab adds Pomodoro and local sounds"],
-    notes: "CHAN Chun Hei：UI 方面，語言切換唔再放 login page，而係放 Settings。底部導航由六個入口減到四個主要入口，令手機畫面冇咁逼。Search 頁亦加入最近排序。Focus tab 新增 Pomodoro，同 Library ambience / Rain focus 本機短循環音訊，離開 Focus 頁會停止播放。",
+    bullets: ["Bottom navigation keeps core tabs plus centre Ask AI", "Settings stays in the header", "Nearest sorting uses foreground location permission", "Focus tab adds Pomodoro and local sounds"],
+    notes: "CHAN Chun Hei：UI 方面，語言切換唔再放 login page，而係放 Settings。底部導航保留主要入口，中間加 Ask AI action，令手機畫面清楚同有重點。Search 頁亦加入最近排序。Focus tab 新增 Pomodoro，同 Library ambience / Rain focus 本機短循環音訊，離開 Focus 頁會停止播放。",
   },
   {
     kicker: "SOFTWARE AND TOOLS",
@@ -209,10 +211,12 @@ const slides = [
       ["Current", "Android Studio / Emulator / Expo Go"],
       ["Current", "VS Code / Codex / GitHub"],
       ["Current", "Figma / Stitch / Visual Paradigm"],
-      ["Boundary", "Firebase Auth / Google Sign-In / Firestore"],
-      ["Future", "Gemma / Qwen / Hugging Face"],
+      ["Current", "Aulama ID / Firebase token endpoints"],
+      ["Current", "DashScope / Qwen-VL backend AI"],
+      ["Boundary", "Native Google Sign-In / Firestore / Android AICore"],
+      ["Future", "Gemma / Hugging Face model evaluation"],
     ],
-    notes: "AU Chun Ngai：工具方面，現在真係用咗 Expo、React Native、FastAPI、Android Studio、VS Code、Codex、GitHub、Figma、Stitch、Visual Paradigm。Firebase 係 boundary，Gemma/Qwen/Hugging Face 係 future evaluation。",
+    notes: "AU Chun Ngai：工具方面，現在真係用咗 Expo、React Native、FastAPI、Android Studio、VS Code、Codex、GitHub、Figma、Stitch、Visual Paradigm、Aulama ID/Firebase token path，同 DashScope/Qwen-VL backend AI。Native Google、Firestore 同 Android AICore 係 boundary；Gemma 同 Hugging Face 係 future model evaluation。",
   },
   {
     kicker: "TESTING",
@@ -227,16 +231,16 @@ const slides = [
     title: "Google Sign-In is reachable, but not claimed as completed login.",
     kind: "boundaryImages",
     images: [[A.nativeGoogle, "Native login button"], [A.googleSetup, "Google Play Services setup"]],
-    bullets: ["Firebase project contains com.easystudy.app Android client", "Login UI supports Firebase account/password plus Google account option", "No proof yet of Google ID token -> Firebase ID token -> backend /api/auth/firebase success"],
-    notes: "AU Chun Ngai：Firebase 要講誠實。Native app 可以開到 Google Play Services account setup，但未完成真 Google account token exchange，所以 Final Report 唔寫 Firebase login completed。",
+    bullets: ["Aulama ID email/password is the current app sign-in path", "Google account option reaches native Google Play Services account setup", "No proof yet of Google ID token -> Firebase ID token -> backend success"],
+    notes: "AU Chun Ngai：Firebase 要講誠實。Aulama ID email/password 係 current app sign-in path；Native app 可以開到 Google Play Services account setup，但未完成真 Google account token exchange，所以 Final Report 唔寫 Google/Firebase completed。",
   },
   {
     kicker: "ANDROID LOCAL AI BOUNDARY",
     title: "Local verifier is rollback-safe, but emulator does not support AICore.",
     kind: "aiBoundary",
     image: A.aiFallback,
-    bullets: ["Feature flag: EXPO_PUBLIC_LOCAL_VERIFIER=1", "Native EasyStudyLocalVerifier is callable", "Emulator result: aicore_unavailable", "Fallback keeps student verification and handover demo usable", "Gemma/Qwen/Hugging Face stay future work"],
-    notes: "AU Chun Ngai：Android local AI verifier 已經證明 native module 可以被叫到，但 emulator 回傳 AICore unsupported。呢個係 fallback proof，不係 Gemma completed proof。",
+    bullets: ["Feature flag: EXPO_PUBLIC_LOCAL_VERIFIER=1", "Native EasyStudyLocalVerifier is callable", "Emulator result: aicore_unavailable", "Fallback keeps student verification and handover demo usable", "Backend Qwen/DashScope is separate from Android Gemma proof"],
+    notes: "AU Chun Ngai：Android local AI verifier 已經證明 native module 可以被叫到，但 emulator 回傳 AICore unsupported。呢個係 fallback proof，不係 Gemma completed proof。Backend Qwen/DashScope 係另一條 server-side AI image review path。",
   },
   {
     kicker: "EVALUATION AND PLAN",
@@ -256,8 +260,8 @@ const slides = [
     title: "EasyStudy is ready for a reliable Final demo with honest native boundaries.",
     kind: "closing",
     image: A.logo,
-    bullets: ["Core product workflow is completed", "Final documentation and guides are prepared", "Firebase and local AI boundaries are clearly documented", "Next step: real native login and supported-device AI proof"],
-    notes: "AU Chun Ngai：總結，EasyStudy Final 版已經可以展示完整 core product workflow。Firebase 同 AI 唔會過度聲稱，下一步先做真 native login 同 supported-device proof。多謝大家，歡迎提問。",
+    bullets: ["Core product workflow is completed", "Final documentation and guides are prepared", "Native Google/Firebase and Android AI boundaries are clear", "Next step: real native login and supported-device AI proof"],
+    notes: "AU Chun Ngai：總結，EasyStudy Final 版已經可以展示完整 core product workflow。Aulama ID、backend Qwen AI、native Google/Firebase 同 Android local AI 都會分開講，唔會過度聲稱。下一步先做真 native login 同 supported-device proof。多謝大家，歡迎提問。",
   },
 ];
 
@@ -431,7 +435,7 @@ async function buildSlide(presentation, item, index) {
       addText(slide, tool[0], x + 20, y + 18, 86, 18, { fontSize: 10, bold: true, color: boundary ? "#9A5B00" : TEAL });
       addText(slide, tool[1], x + 20, y + 44, 270, 30, { fontSize: 15.5, bold: true, color: BLUE });
     });
-    addText(slide, "Future model evaluation: Gemma / Qwen / Hugging Face. Do not present them as implemented.", 146, 565, 900, 28, { fontSize: 18, bold: true, color: MUTED, align: "center" });
+    addText(slide, "Future model evaluation: Gemma and Hugging Face. Backend Qwen is a separate server-side AI path.", 146, 565, 900, 28, { fontSize: 18, bold: true, color: MUTED, align: "center" });
   } else if (item.kind === "testing") {
     await addImage(slide, item.images[0][0], 72, 188, 500, 245, item.images[0][1]);
     await addImage(slide, item.images[1][0], 72, 458, 500, 136, item.images[1][1]);
@@ -479,7 +483,9 @@ async function main() {
     "",
     "Sources: current repo screenshots under docs/screenshots, Visual Paradigm exports under docs/visual-paradigm/exports, and app-owned EasyStudy logo under mobile/assets.",
     "Course material reviewed: VTC Moodle pages and downloaded worksheets for ITP4213, ITP4231, and ITP4229M.",
-    "Boundary claim: Firebase Google Sign-In is native flow reachable only; no completed backend token exchange proof.",
+    "Current auth claim: Aulama ID email/password is the current user-facing sign-in route.",
+    "Boundary claim: native Google/Firebase Sign-In is account-flow reachable only; no completed backend token exchange proof.",
+    "Current backend AI claim: DashScope/Qwen-VL image review is documented as the server-side AI path when a valid backend key is configured.",
     "Boundary claim: Android local verifier is callable but emulator AICore runtime is unsupported.",
   ].join("\n");
   await fs.writeFile(path.join(WORKSPACE, "source-notes.txt"), `${sourceNotes}\n`);
@@ -528,7 +534,7 @@ sheet.save(out)
     `Slide count: ${slides.length}`,
     "Render preview: completed for all slides.",
     "PPTX export: completed through @oai/artifact-tool PresentationFile.exportPptx.",
-    "Known caveat: native Firebase login and Android AICore are boundary evidence, not completed claims.",
+    "Known caveat: native Google/Firebase login and Android AICore are boundary evidence, not completed claims.",
   ].join("\n");
   await fs.writeFile(path.join(QA, "visual-qa.txt"), `${qa}\n`);
   console.log(FINAL_PPTX);

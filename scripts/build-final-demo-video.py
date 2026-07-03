@@ -105,15 +105,15 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     slides = [
         ("Project Overview", "EasyStudy helps students search public-library study rooms, understand occupancy, release seats, queue fairly, and complete handover records."),
-        ("Firebase Login Screen", "The final app uses Firebase email/password fields with a separate Google account option. Native Google sign-in remains a boundary if Google Play account setup blocks the demo.", "10-native-google-login-release-emulator.png"),
+        ("Aulama ID Login Screen", "The final app uses Aulama ID email/password fields with a separate Google account option. Native Google/Firebase sign-in remains a boundary if Google Play account setup blocks the demo.", "10-native-google-login-release-emulator.png"),
         ("Study Room Search", "Users can browse study rooms, search by area or name, favourite a room, and sort the list including nearest-first ordering.", "01-home-current.png"),
-        ("Student Verification", "Student verification records a prototype trust state before seat actions and profile records.", "02-student-verification.png"),
+        ("Student Verification", "Student verification can use backend DashScope/Qwen-VL or manual review before seat actions and profile records.", "02-student-verification.png"),
         ("Release Queue", "A seat owner releases the current seat; another student can accept the open release queue.", "05-release-queue.png"),
         ("Handover Complete", "Both sides confirm the handover, and the completed result updates the profile history.", "06-handover-completed.png"),
         ("Profile Record", "The profile page shows current seat, completed handover records, verification state, and appeal/report support.", "07-profile-result.png"),
         ("Settings", "Language and appearance are grouped in Settings instead of crowding the bottom navigation.", "08-settings-language.png"),
         ("Focus Tools", "Focus tools provide a 25/5 Pomodoro timer and local foreground study sound options for Library ambience and Rain focus.", "09-focus-tools.png"),
-        ("Testing Boundary", "Backend flow tests, mobile typecheck, design token check, health endpoint proof, Docker proof, and native-boundary screenshots support the final submission."),
+        ("Testing Boundary", "Backend flow tests, mobile typecheck, design token check, health endpoint proof, Docker proof, Aulama/Firebase boundary screenshots, and Android AI fallback evidence support the final submission."),
     ]
     frames = [make_slide(idx, title, body, screenshot) for idx, (title, body, *rest) in enumerate(slides, start=1) for screenshot in [rest[0] if rest else None]]
     concat = OUT / "demo-video-input.txt"

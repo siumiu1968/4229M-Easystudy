@@ -30,6 +30,11 @@ def reset_store(data_file: Path) -> None:
     main.DATA_FILE = data_file
     main.store.backend = "local_json"
     main.store._doc = None
+    main.ALLOW_LOCAL_STUDENT_CARD_VERIFICATION = True
+    main.official_hk_school_records = lambda: [
+        ("Hong Kong Institute of Information Technology", "verify script official school list"),
+        ("HKIIT", "verify script official school list"),
+    ]
     main.tokens.clear()
     main.users.clear()
     main.password_hashes.clear()

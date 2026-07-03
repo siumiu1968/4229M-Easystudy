@@ -1,10 +1,13 @@
 # EasyStudy Final Development Status
 
-Updated: 2026-06-18
+Updated: 2026-07-04
 
 ## Implemented For Final Demo
 
 - Added a `Focus` tab to the mobile app.
+- Synced the app to the latest GitHub main with Aulama ID sign-in, Ask AI /
+  Aulama CHAT, admin dashboard, backend Qwen/DashScope image review, handover
+  report/appeal review, and VPS/web deployment notes.
 - Added a local 25/5 Pomodoro timer with focus/break modes, start/pause/reset,
   current state, and completed focus-round count.
 - Added local foreground study-sound playback with `Silent`,
@@ -16,35 +19,35 @@ Updated: 2026-06-18
 - Added nearest-first study-room sorting. It requests foreground location only
   when the user taps the nearest sort control, keeps the current location in
   frontend memory, and does not write user location to the backend.
-- Simplified the bottom navigation to four primary entries: Home, Release,
-  Focus, and Me. Study-room detail is reached from Home cards; Settings stays
-  in the header gear icon.
+- Simplified the bottom navigation around the main mobile flow and added a
+  centre Ask AI action. Study-room detail is reached from Home cards; Settings
+  stays in the header gear icon.
 - Refreshed the Android native launcher icon by regenerating the ignored native
   Android resources and reinstalling the native build on the emulator.
-- Refreshed `docs/screenshots/01-home-current.png` so the report/PPT home
-  evidence shows the current English UI, nearest sort control, and four-tab
-  bottom navigation.
+- Refreshed evidence should show the current English UI, nearest sort control,
+  Aulama ID login, Ask AI affordance, and final navigation.
 
 ## Course Learning Integration
 
 - ITP4213 (User Experience and User Interface Design): Moodle lab content on
   Figma path tools, App Store / Google Play recreation, Weather prototype,
   Sign-in Experience, App Icon Design, and larger-screen UI was mapped to the
-  final login screen, logo/icon direction, simplified four-tab navigation,
-  Settings language switch, light-mode polish, and final English screenshot
-  evidence.
+  final Aulama ID login screen, logo/icon direction, streamlined navigation
+  with centre Ask AI action, Settings language switch, light-mode polish, and
+  final English screenshot evidence.
 - ITP4231 (Mobile Cloud Computing): worksheet content on Django REST, FastAPI,
   Express, CRUD APIs, JSON responses, MySQL, MongoDB Atlas, third-party API
   integration, Docker, and HTML/Android client-to-backend calls was mapped to
-  the FastAPI backend, `/api/health`, local JSON demo database, emulator
-  routing through `10.0.2.2`, API test evidence, and future Firestore/cloud
-  deployment boundary.
+  the FastAPI backend, admin/review endpoints, `/api/health`, local JSON demo
+  database, emulator routing through `10.0.2.2`, VPS/web deployment notes, API
+  test evidence, and future Firestore/cloud deployment boundary.
 - ITP4229M (Mobile Application Development Project with AI): course sections on
   Design Thinking, SDLC, requirements, Gantt planning, Git, DFD, Android UI,
   AI, Firebase, Testing, and final submission packaging were mapped to the
   ERD/DFD set, initial-vs-final plan comparison, GitHub/code-only ZIP workflow,
-  Firebase Auth boundary, Android local verifier/AICore fallback, final test
-  evidence, User Guide, Installation Guide, PPT, and script.
+  Aulama/Firebase auth boundary, backend Qwen/DashScope AI verification,
+  Android local verifier/AICore fallback, final test evidence, User Guide,
+  Installation Guide, PPT, and script.
 
 ## Verified
 
@@ -52,8 +55,11 @@ Updated: 2026-06-18
   - 4 backend flow tests.
   - mobile TypeScript check.
   - design-token JSON check.
-- `./scripts/package-code-only.sh` was rerun from commit `5e006eb` and created
-  `submission-packages/EasyStudy_Group1_CodeOnly_20260618_162036_5e006eb.zip`.
+- On 2026-07-04, `./scripts/verify-demo.sh` was rerun after syncing
+  `origin/main` and fixing the standalone verification script. Fresh pass
+  output is saved at `docs/final-evidence/verify-demo-pass-20260704.txt`.
+- Code-only and course ZIPs must be regenerated again after the July 2026
+  document/code updates; any June 2026 ZIP is stale.
 - Expo/web smoke test passed with API requests forwarded from the Android
   emulator URL `10.0.2.2` to the local backend `127.0.0.1` for screenshot
   capture.
@@ -68,8 +74,8 @@ Updated: 2026-06-18
   - Firebase public env values were loaded from `mobile/.env.local`.
   - Backend Firebase web API key was loaded from `backend/.env`.
   - `com.easystudy.app` opened as a native APK, not Expo Go.
-  - The login screen now shows Firebase account/password fields and the real
-    `使用 Google 登入` option, not the old Expo Go fallback.
+  - The login screen now shows Aulama ID email/password fields and the real
+    Google sign-in option, not the old Expo Go fallback.
   - Tapping Google login opened the Google Play Services account setup flow.
 - Native proof screenshots:
   - `docs/screenshots/10-native-google-login-release-emulator.png`
@@ -82,7 +88,8 @@ Updated: 2026-06-18
 - Problem Analysis: include ERD, DFD Context / Level 0 / Level 1, Use Case
   Summary, and Data Dictionary.
 - Detailed Design: include data design, software/hardware architecture, and UI
-  design including the four-tab navigation change.
+  design including the Aulama ID login, Ask AI affordance, admin/review flow,
+  and simplified navigation change.
 - Test Plan / Results: include verify-demo, health endpoint, manual smoke test,
   native Firebase boundary, Android local verifier boundary, and a note explaining
   why UI design changed.
@@ -94,7 +101,7 @@ Updated: 2026-06-18
 
 ## Native Proof Boundary
 
-Real Firebase Google Sign-In is not marked completed yet.
+Real native Firebase/Google Sign-In is not marked completed yet.
 
 Current state:
 
@@ -116,9 +123,10 @@ Current blocker:
   token, Firebase exchanged it for a Firebase ID token, and the backend accepted
   that token at `POST /api/auth/firebase`.
 
-Android local AI verification remains rollback-safe but is not marked completed
-unless it is proven in an Android development build with
-`EXPO_PUBLIC_LOCAL_VERIFIER=1`.
+Backend Qwen/DashScope image verification is a server-side AI path when a valid
+backend key is configured. Android local AI verification remains rollback-safe
+but is not marked completed unless it is proven in an Android development build
+with `EXPO_PUBLIC_LOCAL_VERIFIER=1`.
 
 Current boundary:
 
@@ -129,5 +137,5 @@ Current boundary:
 - A successful supported-device proof still needs a development build and
   runtime evidence showing `verified` or `needs_retake`.
 
-Qwen and Hugging Face model evaluation should stay in the future-work section
-until a separate model test is actually run.
+Gemma and Hugging Face local/model evaluation should stay in the future-work
+section until a separate supported-device or model test is actually run.

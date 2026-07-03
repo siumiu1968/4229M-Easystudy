@@ -20,10 +20,12 @@ This folder contains the editable submission materials for Group 1.
 ## Final notes
 
 - The Final Report separates the proven core product workflow from native-build boundaries.
-- The Final Report and PPT include the latest UI changes: nearest-first study-room sorting, simplified four-tab bottom navigation, and the refreshed EasyStudy launcher/icon evidence.
-- Firebase Google Sign-In is documented as native account-flow reachable, not completed token exchange.
+- The Final Report and PPT include the latest UI changes: Aulama ID login, Ask AI, Admin dashboard, nearest-first study-room sorting, Focus sound, and refreshed EasyStudy launcher/icon evidence.
+- Aulama ID email/password is documented as the current user-facing sign-in path.
+- Native Google/Firebase Sign-In is documented as account-flow reachable, not completed token exchange.
+- Backend DashScope/Qwen-VL image review is documented as the server-side AI path when a valid backend key is configured.
 - Android local AI verification is documented as native module callable with AICore unsupported fallback on the emulator, not completed Gemma.
-- Qwen and Hugging Face remain future model evaluation items.
+- Gemma and Hugging Face remain future model evaluation items.
 - Code-only submission ZIPs are generated separately under `../submission-packages/` and intentionally exclude Word, PPT, PDF, screenshots, local env files, Firebase config, dependencies, and build caches.
 
 Regenerate the final files with:

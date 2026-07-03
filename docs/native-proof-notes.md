@@ -9,7 +9,7 @@ Date: 2026-06-15
 - The local Android Firebase config contains a matching `com.easystudy.app`
   client and an older `com.auchunngai.hermesmobile` client entry. The matching
   client allows the build to reach the native Google flow, but this file alone
-  does not prove a completed Firebase login.
+  does not prove a completed native Google/Firebase token exchange.
 - Firebase Authentication providers checked in Firebase Console:
   - Email/password: enabled.
   - Google: enabled.
@@ -26,7 +26,7 @@ Date: 2026-06-15
     - `docs/screenshots/firebase-native-google-signin-proof-window.txt`
     - `docs/screenshots/firebase-native-google-signin-proof-ui.txt`
 
-Boundary: this proves the native Google Sign-In path opens. Full Firebase sign-in was not completed because entering a real Google account on the emulator requires user action.
+Boundary: this proves the native Google Sign-In path opens. Full Aulama/Firebase sign-in was not completed because entering a real Google account on the emulator requires user action and backend token exchange proof.
 
 ## Android local AI verifier proof
 

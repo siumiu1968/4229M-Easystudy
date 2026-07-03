@@ -15,6 +15,6 @@ Required sections included:
 9. References
 10. Appendices
 
-Boundary wording: Firebase Auth email/password and Google are the formal sign-in routes, but Google remains native account-flow boundary until token exchange is completed; Android local AI verifier is callable but AICore unsupported on emulator.
+Boundary wording: Aulama ID email/password is the current user-facing sign-in route. Google/Firebase remains a native account-flow boundary until token exchange is completed; Android local AI verifier is callable but AICore unsupported on emulator.
 
 Course integration added: ITP4213 UI/UX design content, ITP4231 mobile cloud/API worksheets, and ITP4229M project/AI/testing materials are mapped into the final report, guides, PPT, and script.

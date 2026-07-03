@@ -61,17 +61,20 @@ GROUP_CONTACTS = [
 ]
 
 FEATURES = [
-    ("Firebase Auth sign-in", "Native boundary", "The app sign-in screen shows Firebase email/password fields and a Google account option; the Expo Go fallback is not shown."),
+    ("Aulama ID sign-in", "Completed", "The app sign-in screen uses Aulama ID email/password and a Google option; backend routes the Aulama/Firebase token to EasyStudy user records."),
     ("Study-room search, favourites, and sorting", "Completed", "Search, district/region filters, occupancy status, favourite study-room state, people-count sorting, and nearest-first location sorting."),
-    ("Student verification", "Completed", "Student-card upload verifies a prototype trust state and can waive repeated seat-photo checks."),
+    ("Student verification", "Completed", "Student-card upload can be reviewed by DashScope/Qwen-VL backend AI, matched against official HK school names, or routed to manual review when confidence is low."),
     ("Seat registration", "Completed", "Student selects a current seat and records active session evidence."),
     ("Release queue and handover", "Completed", "Owner releases a seat; queue student accepts; completed handover updates profile records."),
+    ("AI handover evidence review", "Completed", "Reported handover disputes can include image evidence; backend AI review classifies likely handover, empty-seat, wrong-seat, irrelevant, or unclear evidence."),
     ("Availability report", "Completed", "Users can submit low/medium/high occupancy reports that update room cards."),
     ("Notifications and profile", "Completed", "Release, queue, promotion, expiry, and completed handover messages are modeled and shown."),
+    ("Ask AI / Aulama CHAT", "Completed", "The centre navigation action opens Aulama CHAT for study support while leaving EasyStudy's core workflow intact."),
+    ("Admin dashboard", "Completed", "Admin users can review student-verification cases, reports, appeals, active sessions, and occupancy trends."),
     ("Settings and language", "Completed", "Language switch moved into Settings and supports English / Traditional Chinese."),
     ("Focus tools", "Completed", "25/5 Pomodoro timer and local foreground study-sound playback are local-only and do not affect backend state."),
-    ("Simplified mobile navigation", "Completed", "Bottom navigation was reduced to four primary tabs: Home, Release, Focus, and Me. Study-room details are reached from Home cards; Settings remains in the header."),
-    ("Firebase Google Sign-In", "Boundary proof", "Native Android app reaches Google Play Services account setup; full token exchange is not yet proven."),
+    ("Simplified mobile navigation", "Completed", "Bottom navigation uses Home, Release, centre Ask AI, Focus, and Me. Study-room details are reached from Home cards; Settings remains in the header."),
+    ("Firebase Google Sign-In", "Boundary proof", "Native Android app reaches Google Play Services account setup; full Google credential to Firebase ID token to backend exchange is not yet proven."),
     ("Android local AI verifier", "Boundary proof", "Native module is callable; emulator returns AICore unsupported and app falls back safely."),
 ]
 
@@ -79,7 +82,7 @@ COURSE_INTEGRATION = [
     (
         "ITP4213 - User Experience and User Interface Design",
         "Figma path tools, App Store / Google Play UI recreation, Weather prototype, sign-in experience, app icon guideline, and larger-screen UI.",
-        "Login UI, modern logo/icon, four-tab navigation, Settings language switch, Figma/Stitch UI exploration, and English screenshots.",
+        "Aulama ID login UI, modern logo/icon, streamlined mobile navigation with centre Ask AI action, Settings language switch, Figma/Stitch UI exploration, and English screenshots.",
     ),
     (
         "ITP4231 - Mobile Cloud Computing",
@@ -342,7 +345,7 @@ def build_final_report() -> None:
     toc(doc)
     doc.add_heading("1. Abstract", level=1)
     p(doc, "EasyStudy is a mobile prototype for students who use public-library study rooms. It helps users search study rooms, estimate occupancy, register a current seat, release a seat before leaving, join a queue, complete a handover, and record the result in a profile.")
-    p(doc, "This final report updates the earlier prototype after the app gained Focus tools, nearest-first location sorting, a simplified four-tab bottom navigation, a clearer settings-based language switch, current English demo screenshots, native Firebase boundary evidence, and Android local verifier boundary evidence. The report keeps the implementation claims conservative: the app UI now routes sign-in to Firebase Google Sign-In, while full Firebase token exchange and supported-device AICore/Gemma verification remain future work unless proven on a real native build/device.")
+    p(doc, "This final report updates the earlier prototype after the app gained Aulama ID sign-in, Ask AI / Aulama CHAT access, an admin dashboard, DashScope/Qwen image verification, Focus tools, nearest-first location sorting, a simplified mobile navigation layout, a clearer settings-based language switch, current English demo screenshots, native Firebase boundary evidence, and Android local verifier boundary evidence. The report keeps implementation claims conservative: Aulama ID email/password is the current user-facing sign-in path; Google/Firebase and supported-device AICore/Gemma verification remain boundary items unless proven by a real native build/device.")
     doc.add_heading("2. Introduction", level=1)
     p(doc, "During exam seasons, students often waste time travelling to a study room without knowing whether a usable seat is available. When an existing user plans to leave, there is no fair app-based handover channel, so other students depend on luck or informal communication.")
     p(doc, "EasyStudy addresses this by combining study-room discovery, active seat registration, release/queue/handover workflow, profile records, and notifications. The final prototype also includes a local Focus page with a Pomodoro timer and foreground study-sound playback to support the actual study session after a student finds a seat.")
@@ -358,7 +361,7 @@ def build_final_report() -> None:
         doc,
         ["Requirement", "Final Target", "Current Evidence"],
         [
-            ("Demo reliability", "Core product checks should remain stable while formal sign-in uses Firebase email/password or Google.", "Automated tests use controlled test accounts and seeded backend state; this is not presented as a separate user login route."),
+            ("Demo reliability", "Core product checks should remain stable while formal sign-in uses Aulama ID email/password or Google.", "Automated tests use controlled test accounts and seeded backend state; this is not presented as a separate user login route."),
             ("Rollback safety", "Native Firebase/AI work must not break the app if unsupported.", "Firebase and local verifier are separated by environment/build boundaries."),
             ("Security", "No local env, Firebase config, service account, or personal email in code ZIP.", "Code-only package script validates forbidden files, Firebase config, non-school email addresses, and generic secret patterns."),
             ("Privacy", "Location is used only for nearest-first sorting and is not saved to backend state.", "Foreground location permission is requested only when the user taps the nearest sort option."),
@@ -393,10 +396,11 @@ def build_final_report() -> None:
         doc,
         ["Actor", "Use Cases"],
         [
-            ("Student user", "Firebase email/password or Google login, search study rooms, filter by district, sort by people count or nearest location, favourite a study room, register current seat, release seat, join queue, confirm handover, submit availability report, use Focus tools."),
+            ("Student user", "Aulama ID email/password or Google login, guest occupancy browsing, search study rooms, filter by district, sort by people count or nearest location, favourite a study room, register current seat, release seat, join queue, confirm handover, submit report/appeal evidence, open Ask AI, and use Focus tools."),
             ("Seat owner", "Register active seat, release seat, confirm leaving, receive completion notice."),
             ("Queue student", "Find open release, join/accept queue, confirm arrival, receive handover result."),
-            ("Firebase Auth / Google", "Validate native Google credential when a native build and real Google account proof are available."),
+            ("Aulama ID / Firebase Auth / Google", "Validate cloud identity tokens and link them to EasyStudy users; native Google is only marked complete after real token exchange proof."),
+            ("Admin user", "Review student-verification requests, report evidence, appeals, user trust scores, active sessions, and occupancy trends."),
         ],
         [1.35, 5.1],
     )
@@ -413,7 +417,9 @@ def build_final_report() -> None:
             ("RELEASE", "release_id, session_id, owner_user_id, status, released_at, expires_at", "Creates a public release offer from an active session."),
             ("QUEUE_ENTRY", "queue_id, release_id, user_id, position, status, joined_at", "Controls fair queue order and active claims."),
             ("HANDOVER", "handover_id, release_id, queue_id, owner_user_id, receiver_user_id, confirmed_at, result", "Records successful or failed transfer."),
-            ("VERIFICATION_RESULT", "verification_id, session_id, handover_id, engine, status, confidence, reason", "Stores student-card/seat/local-verifier result."),
+            ("VERIFICATION_RESULT", "verification_id, session_id, handover_id, engine, status, confidence, reason", "Stores student-card, seat-photo, backend Qwen, or local-verifier result."),
+            ("USER_REPORT", "report_id, reporter_user_id, target_user_id, handover_id, reason, evidence_status", "Stores handover dispute/report evidence for AI or admin review."),
+            ("APPEAL", "appeal_id, report_id, user_id, reason, status", "Stores appeal records after report or verification decisions."),
             ("NOTIFICATION", "notification_id, user_id, type, message, read_status, created_at", "Stores alerts and state changes."),
             ("AVAILABILITY_REPORT", "report_id, user_id, room_id, occupancy_level, reported_at, note", "Stores crowd-sourced room occupancy reports."),
         ],
@@ -439,20 +445,22 @@ def build_final_report() -> None:
             ("Mobile", "React Native, Expo, TypeScript", "Main user workflow, location sorting, settings, Focus tools, screenshots, and demo flow."),
             ("Backend", "FastAPI on local Mac", "Room catalogue, queue rules, controlled test data, handover completion, health check, Firebase token boundary."),
             ("Storage", "Local JSON now, Firestore later", "Repeatable classroom state with clear cloud migration path."),
-            ("Auth", "Firebase Auth / Google Sign-In", "Native proof reached Google Play Services account setup; full backend token exchange remains unproven."),
+            ("Auth", "Aulama ID plus Firebase token endpoints", "Aulama ID email/password is the current app path; native Google proof reached Google Play Services account setup but full backend token exchange remains unproven."),
+            ("Backend AI", "DashScope / Qwen-VL", "Student-card and report-evidence images can be reviewed by backend AI when a valid DashScope key is configured."),
             ("Local AI", "Android native module / AICore boundary", "Callable native verifier returns unsupported on emulator and falls back safely."),
+            ("Admin", "FastAPI admin endpoints and mobile admin screen", "Admin users can review student verification, reports, appeals, users, and occupancy trends."),
             ("Test hardware", "Android Studio emulator", "Main evidence environment for Expo Go and native boundary screenshots."),
         ],
         [1.2, 2.05, 3.2],
     )
     doc.add_heading("5.3 UI Design", level=2)
-    p(doc, "The final UI uses a cleaner light-mode palette, Settings-based language switching, recognizable tab navigation, and an EasyStudy brand mark. The bottom navigation was simplified from six items to four primary tabs because the earlier version looked crowded on mobile. Study-room detail is now reached from Home cards, and Settings remains as a header icon.")
+    p(doc, "The final UI uses a cleaner light-mode palette, Settings-based language switching, recognizable navigation, a centre Ask AI action, and an EasyStudy brand mark. The bottom navigation was simplified because the earlier version looked crowded on mobile. Study-room detail is reached from Home cards, and Settings remains as a header icon.")
     screenshot_row(doc, [(SCREENSHOTS / "01-home-current.png", "Figure 10. Home/Search"), (SCREENSHOTS / "02-student-verification.png", "Figure 11. Student verification"), (SCREENSHOTS / "08-settings-language.png", "Figure 12. Settings")])
     screenshot_row(doc, [(SCREENSHOTS / "05-release-queue.png", "Figure 13. Release queue"), (SCREENSHOTS / "07-profile-result.png", "Figure 14. Profile result"), (SCREENSHOTS / "09-focus-tools.png", "Figure 15. Focus tools")])
     doc.add_heading("5.4 Course Learning Applied to Design Decisions", level=2)
     bullets(doc, [
-        "ITP4213 influenced the visible UI decisions: login page hierarchy, app icon/logo polish, light-mode readability, simplified mobile navigation, Settings placement, and the final English screenshot set used for reporting.",
-        "ITP4231 influenced the backend and installation design: API-first separation, FastAPI endpoints, health check evidence, JSON demo storage, emulator network routing, and the future path from local state to Firebase/Firestore or another cloud database.",
+        "ITP4213 influenced the visible UI decisions: Aulama ID login page hierarchy, app icon/logo polish, light-mode readability, simplified mobile navigation, centre Ask AI affordance, Settings placement, and the final English screenshot set used for reporting.",
+        "ITP4231 influenced the backend and installation design: API-first separation, FastAPI endpoints, admin/review APIs, health check evidence, JSON demo storage, emulator network routing, VPS deployment, and the future path from local state to Firebase/Firestore or another cloud database.",
         "ITP4229M influenced the project evidence: requirement scope, ERD/DFD problem analysis, project schedule comparison, GitHub/version-control packaging, Firebase and AI proof boundaries, and the final testing/evidence checklist.",
     ])
     doc.add_heading("6. Test Plan and Test Results", level=1)
@@ -464,9 +472,9 @@ def build_final_report() -> None:
             ("Mobile TypeScript", "npx tsc --noEmit", "No TypeScript errors."),
             ("Design token", "JSON parse check in verify script", "design tokens JSON ok."),
             ("Backend health", "GET /api/health", "status ok, service EasyStudy API."),
-            ("Manual app demo", "Emulator smoke test", "Firebase sign-in screen, search, location sorting permission flow, queue, handover, profile, settings, Focus tools."),
+            ("Manual app demo", "Emulator smoke test", "Aulama ID sign-in screen, guest occupancy browsing, search, location sorting permission flow, queue, handover, profile, settings, Ask AI affordance, Admin screen where available, and Focus tools."),
             ("Course integration review", "Moodle lab/workshop worksheets and course sections", "ITP4213 UI/UX, ITP4231 cloud/API, and ITP4229M project/AI/testing content are mapped into this report and the presentation."),
-            ("Navigation design", "Emulator visual check", "Bottom bar shows four primary tabs: Home, Release, Focus, and Me."),
+            ("Navigation design", "Emulator visual check", "Bottom bar keeps the core mobile tabs and a centre Ask AI action."),
             ("Native Google", "Android native build screenshot", "Google Play Services account setup reachable; no full token exchange claim."),
             ("Android local verifier", "Feature-flagged native build log", "AICore unsupported on emulator; fallback did not block workflow."),
         ],
@@ -480,19 +488,21 @@ def build_final_report() -> None:
     doc.add_heading("7. Critical Evaluation", level=1)
     doc.add_heading("7.1 Problems and Difficulties Encountered", level=2)
     bullets(doc, [
-        "Expo Go cannot prove native Google Sign-In; the final login screen is Firebase-based, and native proof is separated from general UI workflow testing.",
+        "Expo Go cannot prove native Google Sign-In; the final login screen uses Aulama ID with a Google option, and native proof is separated from general UI workflow testing.",
         "AICore/Gemma-style verification depends on a supported Android runtime; the emulator returned a documented unsupported result.",
+        "DashScope/Qwen image verification depends on a valid pay-as-you-go API key; Coding Plan keys are documented separately and are not treated as production backend keys.",
         "DFD/ERD images had to be redrawn/exported through Visual Paradigm-style diagrams so the report matches coursework expectations.",
-        "The project originally focused on availability only; the final scope expanded to queue/handover, verification, settings, Focus tools, and nearest-first sorting.",
+        "The project originally focused on availability only; the final scope expanded to Aulama ID, Ask AI, admin review, AI image verification, queue/handover, reports/appeals, settings, Focus tools, and nearest-first sorting.",
         "The project had to satisfy three module expectations at the same time: ITP4213 visual/UI evidence, ITP4231 cloud/API/backend evidence, and ITP4229M final product/report/testing/AI evidence.",
-        "The first bottom navigation design had too many items and looked crowded, so it was reduced to four primary tabs for mobile readability.",
+        "The first bottom navigation design had too many items and looked crowded, so it was reduced to the core tabs with one centre Ask AI action for mobile readability.",
         "The public-library data source is catalogue/demo based; no official live seat sensor or booking API is integrated.",
     ])
     doc.add_heading("7.2 Limitations", level=2)
     bullets(doc, [
         "EasyStudy cannot physically enforce that a public-library seat is transferred to the queue student.",
         "Student verification is a prototype trust signal, not an official school identity check.",
-        "Real Firebase login is not marked complete until a real Google account completes token exchange through the backend.",
+        "Ask AI opens Aulama CHAT as supporting help, but it is not required for the core handover transaction.",
+        "Real Firebase Google login is not marked complete until a real Google account completes token exchange through the backend.",
         "Local AI verification is not marked complete until a supported Android device returns verified or needs_retake from the native engine.",
     ])
     doc.add_heading("8. Initial Project Plan vs Final Project Plan", level=1)
@@ -501,11 +511,12 @@ def build_final_report() -> None:
         ["Area", "Initial Plan", "Final Outcome / Change"],
         [
             ("Availability concept", "Show study-room availability.", "Expanded to search, favourite, user reports, seat registration, release queue, and handover record."),
-            ("Authentication", "Use Google/Firebase login.", "Firebase email/password UI and Google option are implemented; full native Google token exchange remains a boundary until proven."),
-            ("AI verification", "Explore local mobile AI.", "Android verifier contract exists; emulator proves unsupported fallback, not completed Gemma."),
-            ("UI/UX", "Basic app prototype.", "Improved light-mode design, modern logo, simplified four-tab navigation, Settings language switch, English final screenshots."),
+            ("Authentication", "Use Google/Firebase login.", "Aulama ID email/password is implemented, with Google option using the same cloud identity path; full native Google token exchange remains a boundary until proven."),
+            ("AI verification", "Explore local mobile AI.", "Backend Qwen/DashScope image verification and report review are implemented where configured; Android verifier contract exists, with emulator proving unsupported fallback, not completed Gemma."),
+            ("UI/UX", "Basic app prototype.", "Improved light-mode design, modern logo, simplified navigation with centre Ask AI action, Settings language switch, English final screenshots."),
             ("Location assistance", "Not included.", "Added foreground-only nearest-first study-room sorting with a permission fallback."),
             ("Study support", "Seat workflow only.", "Added Focus tab with 25/5 Pomodoro and local foreground study-sound playback."),
+            ("Admin/review", "Not included.", "Added admin dashboard for student verification, handover reports, appeals, active sessions, users, and occupancy trends."),
             ("Submission evidence", "Previous report and presentation.", "Final report, user guide, installation guide, PPT, script, QA screenshots, and code-only package."),
             ("Cross-module learning", "The initial plan focused mainly on the project idea.", "Final deliverables explicitly connect ITP4213 UI/UX, ITP4231 cloud/API implementation, and ITP4229M AI/project management/testing requirements."),
         ],
@@ -539,8 +550,10 @@ def guide_doc(title: str, md_lines: list[str], output: Path) -> None:
     style_document(doc, title)
     para = doc.add_paragraph()
     set_run(para.add_run(title), size=22, bold=True, color=BLUE)
-    for line in md_lines:
+    for index, line in enumerate(md_lines):
         if not line.strip():
+            continue
+        if index == 0 and line == f"# {title}":
             continue
         if line.startswith("# "):
             doc.add_heading(line[2:], level=1)
@@ -563,8 +576,8 @@ def build_guides() -> None:
         "This guide explains how a student uses the final EasyStudy prototype.",
         "## 1. Start and Login",
         "Step 1. Open the EasyStudy app in an Android development or production build.",
-        "Step 2. Enter Firebase account email and password, or choose Sign in with Google.",
-        "Step 3. If Google account setup is unavailable during testing, record the issue as a native boundary and continue with non-authenticated UI evidence only when clearly labelled by the team.",
+        "Step 2. Enter Aulama ID email and password, register a new Aulama ID, or choose Sign in with Google.",
+        "Step 3. If Google account setup is unavailable during testing, record the issue as a native boundary and use Aulama ID email/password or guest browsing for the rest of the demo.",
         "## 2. Search and Favourite a Study Room",
         "Step 1. Open the Home/Search tab.",
         "Step 2. Enter a study-room name, district, or region.",
@@ -575,19 +588,26 @@ def build_guides() -> None:
         "## 3. Verify Student Status",
         "Step 1. Open Profile or the verification entry.",
         "Step 2. Upload a student-card image.",
-        "Step 3. Check that the profile shows verified, rejected, pending, or unsupported fallback result.",
+        "Step 3. Check that the profile shows verified, rejected, pending/manual review, or unsupported fallback result. Backend AI may use DashScope/Qwen-VL when configured.",
         "## 4. Register, Release, Queue, and Handover",
         "Step 1. Select a room and register the current seat.",
         "Step 2. When leaving, create a release offer.",
         "Step 3. The queue student opens the release and accepts the active claim.",
         "Step 4. Owner and queue student confirm the handover.",
         "Step 5. Open Profile to check the completed handover record.",
-        "## 5. Availability Report",
+        "## 5. Handover Report and Appeal",
+        "Step 1. If a handover problem occurs, submit a report with a reason and optional image evidence.",
+        "Step 2. Check whether the case is marked open, reviewing, resolved, rejected, or closed.",
+        "Step 3. Submit an appeal if the user disagrees with the report outcome.",
+        "## 6. Availability Report",
         "Step 1. Open the selected room.",
         "Step 2. Submit low, medium, or high occupancy.",
         "Step 3. Return to the room list and check the updated occupancy signal.",
-        "## 6. Settings and Focus Tools",
-        "Step 1. Use the bottom navigation for Home, Release, Focus, and Me.",
+        "## 7. Ask AI and Admin",
+        "Step 1. Tap the centre Ask AI action to open Aulama CHAT for study support.",
+        "Step 2. Admin users can open the Admin dashboard to review student-verification cases, reports, appeals, users, active sessions, and occupancy trends.",
+        "## 8. Settings and Focus Tools",
+        "Step 1. Use the bottom navigation for Home, Release, Focus, and Me, with the centre Ask AI action for Aulama CHAT.",
         "Step 2. Open Settings from the header gear icon to switch English / Traditional Chinese and appearance.",
         "Step 3. Open Focus to use the 25/5 Pomodoro timer.",
         "Step 4. Choose Silent, Library ambience, or Rain focus. Library ambience and Rain focus play short local loop audio in the foreground; leaving the Focus page stops playback.",
@@ -612,20 +632,24 @@ def build_guides() -> None:
         "Step 4. Keep backend/.env and Firebase secrets outside the image; the Dockerfile does not copy local env files.",
         "## 4. Mobile Setup",
         "Step 1. Run npm install in mobile/ if dependencies are missing.",
-        "Step 2. For a quick emulator UI smoke check, run npm run android.",
-        "Step 3. The Android emulator reaches the Mac backend through http://10.0.2.2:8016/api.",
+        "Step 2. For a quick emulator UI smoke check against the VPS API, run npm run android.",
+        "Step 3. For local backend testing, run npm run android:local. The Android emulator reaches the Mac backend through http://10.0.2.2:8016/api.",
         "Step 4. For a native Android launcher icon or Firebase build check, run npm run android:native or rebuild from mobile/android after prebuild.",
         "## 5. Native Firebase Setup Boundary",
         "Step 1. Register Android package com.easystudy.app in Firebase.",
         "Step 2. Add the current debug/release SHA-1 and SHA-256 fingerprints.",
         "Step 3. Download a matching google-services.json locally.",
         "Step 4. Run npm run android:native for a development/native build.",
-        "Step 5. Only mark Firebase login completed after Firebase Auth returns a token and backend POST /api/auth/firebase succeeds.",
-        "## 6. Android Local Verifier Boundary",
+        "Step 5. Only mark native Google/Firebase login completed after Firebase Auth returns a token and backend POST /api/auth/aulama-token or /api/auth/firebase succeeds.",
+        "## 6. DashScope / Qwen Backend AI Setup",
+        "Step 1. Set DASHSCOPE_API_KEY or DASHSCOPE_API_KEY_FILE only on the backend server or local .env.",
+        "Step 2. Use DASHSCOPE_VISION_MODEL=qwen3-vl-plus unless the team has tested another supported model.",
+        "Step 3. Do not commit AI keys. If the key is unavailable, keep DASHSCOPE_REQUIRE_AI=0 and document the boundary.",
+        "## 7. Android Local Verifier Boundary",
         "Step 1. Set EXPO_PUBLIC_LOCAL_VERIFIER=1 for the native Android build.",
         "Step 2. Test on a supported Android runtime.",
         "Step 3. If AICore is unavailable, record unsupported fallback and do not claim completed Gemma verification.",
-        "## 7. Verification and Packaging",
+        "## 8. Verification and Packaging",
         "Step 1. Run ./scripts/verify-demo.sh.",
         "Step 2. Run python3 scripts/capture-final-evidence.py to refresh evidence images.",
         "Step 3. Run ./scripts/package-code-only.sh only after the working tree is clean.",
@@ -638,10 +662,10 @@ def build_guides() -> None:
 
 SCRIPT_PARTS = [
     ("OU Qixi / 歐啟熙", "Slide 1-5", "大家好，我哋係第一組。今日介紹 Final 版 EasyStudy。EasyStudy 係一個俾學生搵公共圖書館自修室、登記自己而家坐緊嘅位、釋放座位、排隊同完成交接嘅 mobile prototype。因為呢個 project 同時對應 ITP4229M、ITP4231 同 ITP4213，所以今次我哋唔只講 app 功能，亦會講點樣將 UI/UX、mobile cloud/backend、同 AI project management 嘅課程內容用返喺系統入面。"),
-    ("OU Qixi / 歐啟熙", "Slide 6-8", "Final 版嘅核心功能包括 study room search、favourite、最近排序、student verification、seat registration、release queue、handover record、notifications、settings language switch，同新加入嘅 Focus tools。Focus tools 入面有 25/5 Pomodoro timer，同 Silent、Library ambience、Rain focus 三個 study-sound option；Library ambience 同 Rain focus 會播放本機短循環音訊。呢部分係本機狀態，唔影響 backend，所以 demo 風險低。"),
-    ("LAU Wai Shing / 劉煒承", "Slide 9-10 + Demo", "而家我哋會做 live demo。正式登入入口係 Firebase email/password，同下面嘅 Google account option；如果現場 native Google account setup 卡住，我哋會清楚標明 Firebase native proof 未完成，而唔會當成已經登入成功。Demo 會展示 study-room search、定位排序、release queue、accept handover、profile record、Settings 語言切換同 Focus tools。"),
-    ("CHAN Chun Hei / 陳俊熹", "Slide 11-14", "系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 local JSON，未來可以換成 Firestore。ITP4231 嘅 FastAPI、CRUD API、JSON response、Android client 連 backend 同 cloud database 概念，對應到我哋嘅 backend API、health check、emulator 連 10.0.2.2 同 future Firestore boundary。ERD 同 DFD 就對應 ITP4229M 嘅 problem analysis 要求。"),
-    ("AU Chun Ngai / 歐駿毅", "Slide 15-17", "工具同 boundary 要講清楚。ITP4213 嘅 Figma、sign-in experience、App Icon Design 同 larger-screen design，反映喺我哋嘅 login UI、logo/icon、四個 bottom tabs、Settings 語言切換同英文 screenshot。Firebase Google Sign-In 目前 native Android app 可以開到 Google Play Services account setup，但未完成真 Google account token exchange，所以唔寫 completed。Android local verifier 方面，native module 係 callable，但 emulator 回傳 AICore unsupported，所以只能寫 rollback-safe fallback。"),
+    ("OU Qixi / 歐啟熙", "Slide 6-8", "Final 版嘅核心功能包括 Aulama ID login、study room search、favourite、最近排序、student verification、seat registration、release queue、handover record、report appeal、notifications、Ask AI、Admin dashboard、settings language switch，同新加入嘅 Focus tools。Focus tools 入面有 25/5 Pomodoro timer，同 Silent、Library ambience、Rain focus 三個 study-sound option；Library ambience 同 Rain focus 會播放本機短循環音訊。呢部分係本機狀態，唔影響 backend，所以 demo 風險低。"),
+    ("LAU Wai Shing / 劉煒承", "Slide 9-10 + Demo", "而家我哋會做 live demo。正式登入入口係 Aulama ID email/password，同下面嘅 Google account option；如果現場 native Google account setup 卡住，我哋會清楚標明 Firebase native proof 未完成，而唔會當成已經登入成功。Demo 會展示 study-room search、定位排序、release queue、accept handover、profile record、Settings 語言切換、Ask AI affordance 同 Focus tools。"),
+    ("CHAN Chun Hei / 陳俊熹", "Slide 11-14", "系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 local JSON，未來可以換成 Firestore。ITP4231 嘅 FastAPI、CRUD API、JSON response、Android client 連 backend、Docker、VPS deployment 同 cloud database 概念，對應到我哋嘅 backend API、admin/review API、health check、emulator 連 10.0.2.2、aulama.org/easystudy web deployment 同 future Firestore boundary。ERD 同 DFD 就對應 ITP4229M 嘅 problem analysis 要求。"),
+    ("AU Chun Ngai / 歐駿毅", "Slide 15-17", "工具同 boundary 要講清楚。ITP4213 嘅 Figma、sign-in experience、App Icon Design 同 larger-screen design，反映喺我哋嘅 Aulama ID login UI、logo/icon、bottom navigation、centre Ask AI、Settings 語言切換同英文 screenshot。Backend AI 用 DashScope/Qwen-VL 做學生證同交接證據初步判斷；Firebase Google Sign-In 目前 native Android app 可以開到 Google Play Services account setup，但未完成真 Google account token exchange，所以唔寫 completed。Android local verifier 方面，native module 係 callable，但 emulator 回傳 AICore unsupported，所以只能寫 rollback-safe fallback。"),
     ("AU Chun Ngai / 歐駿毅", "Slide 18-19", "測試方面，我哋用 verify-demo.sh 跑 backend flow tests、mobile TypeScript check、design token check；另外補咗 /api/health evidence。Critical evaluation 主要係 native dependency、official data source、physical seat enforcement、identity proof limitation，同三科要求同時整合嘅範圍控制。總結嚟講，EasyStudy Final 版已經可以展示完整 core product workflow，但 native Firebase 同 supported-device AI proof 會誠實寫成下一步。多謝大家，歡迎提問。"),
 ]
 
@@ -738,7 +762,7 @@ def build_markdown_summary() -> None:
         "9. References",
         "10. Appendices",
         "",
-        "Boundary wording: Firebase Auth email/password and Google are the formal sign-in routes, but Google remains native account-flow boundary until token exchange is completed; Android local AI verifier is callable but AICore unsupported on emulator.",
+        "Boundary wording: Aulama ID email/password is the current user-facing sign-in route. Google/Firebase remains a native account-flow boundary until token exchange is completed; Android local AI verifier is callable but AICore unsupported on emulator.",
         "",
         "Course integration added: ITP4213 UI/UX design content, ITP4231 mobile cloud/API worksheets, and ITP4229M project/AI/testing materials are mapped into the final report, guides, PPT, and script.",
     ]
