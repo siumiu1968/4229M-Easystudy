@@ -147,42 +147,42 @@ const REGION_LABELS: Record<string, string> = {
   'New Territories': '新界',
 };
 const ROOM_COORDINATES: Record<string, Coordinates> = {
-  'shek-tong-tsui-public-library-study-room': { latitude: 22.2866, longitude: 114.1351 },
-  'lockhart-road-public-library-study-room': { latitude: 22.2785, longitude: 114.1764 },
-  'chai-wan-public-library-study-room': { latitude: 22.2649, longitude: 114.2367 },
-  'quarry-bay-public-library-study-room': { latitude: 22.2848, longitude: 114.2139 },
-  'aberdeen-public-library-study-room': { latitude: 22.2496, longitude: 114.1562 },
-  'pok-fu-lam-public-library-study-room': { latitude: 22.2524, longitude: 114.1365 },
-  'lai-chi-kok-public-library-study-room': { latitude: 22.3371, longitude: 114.1394 },
-  'po-on-road-public-library-study-room': { latitude: 22.3369, longitude: 114.1575 },
-  'sham-shui-po-public-library-study-room': { latitude: 22.3315, longitude: 114.1481 },
-  'fa-yuen-street-public-library-study-room': { latitude: 22.3224, longitude: 114.1713 },
-  'yau-ma-tei-public-library-study-room': { latitude: 22.3115, longitude: 114.1706 },
-  'kowloon-public-library-study-room': { latitude: 22.3194, longitude: 114.1767 },
-  'to-kwa-wan-public-library-study-room': { latitude: 22.3165, longitude: 114.1894 },
-  'ngau-chi-wan-public-library-study-room': { latitude: 22.3347, longitude: 114.2084 },
-  'san-po-kong-public-library-study-room': { latitude: 22.3352, longitude: 114.1966 },
-  'lam-tin-public-library-study-room': { latitude: 22.3076, longitude: 114.2357 },
-  'ngau-tau-kok-public-library-study-room': { latitude: 22.3169, longitude: 114.2196 },
-  'shui-wo-street-public-library-study-room': { latitude: 22.3126, longitude: 114.2252 },
-  'north-kwai-chung-public-library-study-room': { latitude: 22.3701, longitude: 114.1375 },
-  'south-kwai-chung-public-library-study-room': { latitude: 22.3581, longitude: 114.1281 },
-  'tsing-yi-public-library-study-room': { latitude: 22.3545, longitude: 114.1052 },
-  'tsuen-wan-public-library-study-room': { latitude: 22.3707, longitude: 114.1161 },
-  'tuen-mun-public-library-study-room': { latitude: 22.3914, longitude: 113.9736 },
-  'ping-shan-tin-shui-wai-public-library-study-room': { latitude: 22.4436, longitude: 114.0031 },
-  'yuen-long-public-library-study-room': { latitude: 22.4452, longitude: 114.0226 },
-  'fanling-public-library-study-room': { latitude: 22.4932, longitude: 114.1392 },
-  'sheung-shui-public-library-study-room': { latitude: 22.5011, longitude: 114.1284 },
-  'tai-po-public-library-study-room': { latitude: 22.4491, longitude: 114.1662 },
-  'ma-on-shan-public-library-study-room': { latitude: 22.4239, longitude: 114.2317 },
-  'sha-tin-public-library-study-room': { latitude: 22.3818, longitude: 114.1891 },
-  'yuen-chau-kok-public-library-study-room': { latitude: 22.3821, longitude: 114.2042 },
-  'sai-kung-public-library-study-room': { latitude: 22.3829, longitude: 114.2722 },
-  'tiu-keng-leng-public-library-study-room': { latitude: 22.3052, longitude: 114.2536 },
-  'tseung-kwan-o-public-library-study-room': { latitude: 22.3185, longitude: 114.2642 },
-  'cheung-chau-public-library-study-room': { latitude: 22.2084, longitude: 114.0297 },
-  'tung-chung-public-library-study-room': { latitude: 22.2894, longitude: 113.9438 },
+  'shek-tong-tsui-public-library-study-room': { latitude: 22.28571982, longitude: 114.13605113 },
+  'lockhart-road-public-library-study-room': { latitude: 22.27807599, longitude: 114.17541888 },
+  'chai-wan-public-library-study-room': { latitude: 22.2633257, longitude: 114.23997678 },
+  'quarry-bay-public-library-study-room': { latitude: 22.28368928, longitude: 114.21178755 },
+  'aberdeen-public-library-study-room': { latitude: 22.24956466, longitude: 114.15435797 },
+  'pok-fu-lam-public-library-study-room': { latitude: 22.25061771, longitude: 114.13614861 },
+  'lai-chi-kok-public-library-study-room': { latitude: 22.34015687, longitude: 114.13848158 },
+  'po-on-road-public-library-study-room': { latitude: 22.33849772, longitude: 114.15749085 },
+  'sham-shui-po-public-library-study-room': { latitude: 22.3305997, longitude: 114.14908 },
+  'fa-yuen-street-public-library-study-room': { latitude: 22.32078166, longitude: 114.1707013 },
+  'yau-ma-tei-public-library-study-room': { latitude: 22.3093607, longitude: 114.16991 },
+  'kowloon-public-library-study-room': { latitude: 22.3185151, longitude: 114.17605906 },
+  'to-kwa-wan-public-library-study-room': { latitude: 22.31714206, longitude: 114.18798751 },
+  'ngau-chi-wan-public-library-study-room': { latitude: 22.33449607, longitude: 114.20888809 },
+  'san-po-kong-public-library-study-room': { latitude: 22.3349695, longitude: 114.19596521 },
+  'lam-tin-public-library-study-room': { latitude: 22.31010533, longitude: 114.23739676 },
+  'ngau-tau-kok-public-library-study-room': { latitude: 22.32105696, longitude: 114.21615488 },
+  'shui-wo-street-public-library-study-room': { latitude: 22.31566352, longitude: 114.22427705 },
+  'north-kwai-chung-public-library-study-room': { latitude: 22.37059889, longitude: 114.13861889 },
+  'south-kwai-chung-public-library-study-room': { latitude: 22.36312881, longitude: 114.13154307 },
+  'tsing-yi-public-library-study-room': { latitude: 22.35409834, longitude: 114.10645957 },
+  'tsuen-wan-public-library-study-room': { latitude: 22.37427627, longitude: 114.11558632 },
+  'tuen-mun-public-library-study-room': { latitude: 22.39102413, longitude: 113.97678093 },
+  'ping-shan-tin-shui-wai-public-library-study-room': { latitude: 22.44737923, longitude: 114.00473715 },
+  'yuen-long-public-library-study-room': { latitude: 22.44133008, longitude: 114.02390141 },
+  'fanling-public-library-study-room': { latitude: 22.5001177, longitude: 114.144424 },
+  'sheung-shui-public-library-study-room': { latitude: 22.50216165, longitude: 114.13074959 },
+  'tai-po-public-library-study-room': { latitude: 22.44612511, longitude: 114.16657675 },
+  'ma-on-shan-public-library-study-room': { latitude: 22.4260238, longitude: 114.23032703 },
+  'sha-tin-public-library-study-room': { latitude: 22.38066294, longitude: 114.18924519 },
+  'yuen-chau-kok-public-library-study-room': { latitude: 22.37935157, longitude: 114.20482011 },
+  'sai-kung-public-library-study-room': { latitude: 22.38223364, longitude: 114.27232681 },
+  'tiu-keng-leng-public-library-study-room': { latitude: 22.30641358, longitude: 114.25444697 },
+  'tseung-kwan-o-public-library-study-room': { latitude: 22.31816897, longitude: 114.25941318 },
+  'cheung-chau-public-library-study-room': { latitude: 22.20681943, longitude: 114.02834637 },
+  'tung-chung-public-library-study-room': { latitude: 22.2906245, longitude: 113.9442607 },
 };
 
 const APP_COPY = {
@@ -813,11 +813,22 @@ function openAulamaChat() {
   });
 }
 
+function coordinatesForRoom(room: Room): Coordinates | null {
+  if (typeof room.map_latitude === 'number' && typeof room.map_longitude === 'number') {
+    return { latitude: room.map_latitude, longitude: room.map_longitude };
+  }
+  return ROOM_COORDINATES[room.room_id] ?? null;
+}
+
+function mapAddressForRoom(room: Room) {
+  return room.map_address_zh || room.map_address || room.address;
+}
+
 function openRoomMap(room: Room) {
-  const coordinates = ROOM_COORDINATES[room.room_id];
-  const query = encodeURIComponent(`${room.name_zh} ${room.address}`);
+  const coordinates = coordinatesForRoom(room);
+  const query = encodeURIComponent(`${room.name_zh} ${mapAddressForRoom(room)}`);
   const url = coordinates
-    ? `https://www.openstreetmap.org/?mlat=${coordinates.latitude}&mlon=${coordinates.longitude}#map=17/${coordinates.latitude}/${coordinates.longitude}`
+    ? `https://www.openstreetmap.org/?mlat=${coordinates.latitude}&mlon=${coordinates.longitude}#map=18/${coordinates.latitude}/${coordinates.longitude}`
     : `https://www.openstreetmap.org/search?query=${query}`;
   void Linking.openURL(url).catch((error) => {
     console.warn('Failed to open room map URL', error);
@@ -1030,6 +1041,8 @@ function matchesRoom(room: Room, keyword: string) {
     room.district_zh,
     room.region,
     room.address,
+    room.map_address,
+    room.map_address_zh,
   ]
     .filter(Boolean)
     .join(' ')
@@ -1087,7 +1100,7 @@ function distanceKm(from: Coordinates, to: Coordinates) {
 }
 
 function distanceForRoom(room: Room, userLocation: Coordinates | null) {
-  const roomLocation = ROOM_COORDINATES[room.room_id];
+  const roomLocation = coordinatesForRoom(room);
   if (!roomLocation || !userLocation) return null;
   return distanceKm(userLocation, roomLocation);
 }
@@ -4085,10 +4098,10 @@ function RoomIntro({ room }: { room: Room }) {
     <View style={styles.card}>
       <Text style={[styles.screenTitle, styles.libraryNameText]}>{language === 'en' ? room.name : room.name_zh}</Text>
       <Text style={[styles.screenSubtitle, styles.libraryNameText]}>{language === 'en' ? room.name_zh : room.name}</Text>
-      <View style={styles.metaLine}>
+      <Pressable accessibilityLabel={`${copy.openMap}: ${room.address}`} style={styles.metaLine} onPress={() => openRoomMap(room)}>
         <MapPin color={colors.muted} size={16} />
         <Text style={styles.metaText}>{room.address}</Text>
-      </View>
+      </Pressable>
       <View style={styles.chipRow}>
         <OccupancyChip label={copy.appOccupancy} level={room.summary.app_occupancy_level} />
         <OccupancyChip label={copy.reportedOccupancy} level={room.summary.reported_occupancy_level} />

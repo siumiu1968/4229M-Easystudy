@@ -208,6 +208,227 @@ ROOM_CATALOG: list[RoomCatalogItem] = [
 ]
 ROOM_BY_ID = {item.room_id: item for item in ROOM_CATALOG}
 
+# Source: DATA.GOV.HK/CSDI "Libraries" dataset, LCSD provider.
+# The visible card address can stay short; map fields use official library points.
+ROOM_MAP_DETAILS: dict[str, dict[str, str | float]] = {
+    "shek-tong-tsui-public-library-study-room": {
+        "address": "3-4/F., Shek Tong Tsui Municipal Services Building, 470 Queen's Road West, Hong Kong",
+        "address_zh": "香港皇后大道西470號石塘咀市政大廈三至四樓",
+        "latitude": 22.28571982,
+        "longitude": 114.13605113,
+    },
+    "lockhart-road-public-library-study-room": {
+        "address": "3-5/F., Lockhart Road Municipal Services Building, 225 Hennessy Road, Wanchai, Hong Kong",
+        "address_zh": "香港灣仔軒尼詩道225號駱克道市政大廈三至五樓",
+        "latitude": 22.27807599,
+        "longitude": 114.17541888,
+    },
+    "chai-wan-public-library-study-room": {
+        "address": "4-5/F., Chai Wan Municipal Services Building. 338 Chai Wan Road, Chai Wan, Hong Kong",
+        "address_zh": "香港柴灣柴灣道338號柴灣市政大廈四樓至五樓",
+        "latitude": 22.26332570,
+        "longitude": 114.23997678,
+    },
+    "quarry-bay-public-library-study-room": {
+        "address": "4-5/F., Quarry Bay Municipal Services Building, 38 Quarry Bay Street, Quarry Bay, Hong Kong",
+        "address_zh": "香港鰂魚涌街38號鰂魚涌市政大廈四至五樓",
+        "latitude": 22.28368928,
+        "longitude": 114.21178755,
+    },
+    "aberdeen-public-library-study-room": {
+        "address": "3/F., Aberdeen Municipal Services Building, 203 Aberdeen Main Road, Aberdeen, Hong Kong",
+        "address_zh": "香港香港仔大道203號香港仔市政大廈三樓",
+        "latitude": 22.24956466,
+        "longitude": 114.15435797,
+    },
+    "pok-fu-lam-public-library-study-room": {
+        "address": "Units No. 611-619, Wah Chun House, Wah Fu Estate, Pok Fu Lam, Hong Kong",
+        "address_zh": "香港薄扶林華富邨華珍樓611-619室",
+        "latitude": 22.25061771,
+        "longitude": 114.13614861,
+    },
+    "lai-chi-kok-public-library-study-room": {
+        "address": "G/F - 1/F. 19 Lai Wan Road, Lai Chi Kok, Kowloon",
+        "address_zh": "九龍荔枝角荔灣道19號地下至一樓",
+        "latitude": 22.34015687,
+        "longitude": 114.13848158,
+    },
+    "po-on-road-public-library-study-room": {
+        "address": "1/F., Po On Road Municipal Services Building, 325-329 Po On Road, Sham Shui Po, Kowloon",
+        "address_zh": "九龍深水埗保安道325-329號保安道市政大廈二樓",
+        "latitude": 22.33849772,
+        "longitude": 114.15749085,
+    },
+    "sham-shui-po-public-library-study-room": {
+        "address": "G/F & 1/F, Sham Shui Po Leisure and Cultural Building, 38 Sham Mong Road, Sham Shui Po, Kowloon",
+        "address_zh": "九龍深水埗深旺道38號深水埗康樂文化大樓地下及一樓",
+        "latitude": 22.33059970,
+        "longitude": 114.14908000,
+    },
+    "fa-yuen-street-public-library-study-room": {
+        "address": "4-5/F., Fa Yuen Street Municipal Services Building, 123A Fa Yuen Street, Mong Kok, Kowloon",
+        "address_zh": "九龍旺角花園街123A號花園街市政大廈四至五樓",
+        "latitude": 22.32078166,
+        "longitude": 114.17070130,
+    },
+    "yau-ma-tei-public-library-study-room": {
+        "address": "Block A, G/F & 1-3/F, 251 Shanghai Street, Yau Ma Tei, Kowloon",
+        "address_zh": "九龍油麻地上海街251號地下A座及1至3樓",
+        "latitude": 22.30936070,
+        "longitude": 114.16991000,
+    },
+    "kowloon-public-library-study-room": {
+        "address": "5 Pui Ching Road, Homantin, Kowloon",
+        "address_zh": "九龍何文田培正道5號",
+        "latitude": 22.31851510,
+        "longitude": 114.17605906,
+    },
+    "to-kwa-wan-public-library-study-room": {
+        "address": "5-6/F., To Kwa Wan Market & Government Offices, 165 Ma Tau Wai Road, Kowloon",
+        "address_zh": "九龍馬頭圍道165號土瓜灣政府合署五至六樓",
+        "latitude": 22.31714206,
+        "longitude": 114.18798751,
+    },
+    "ngau-chi-wan-public-library-study-room": {
+        "address": "5-6/F., Ngau Chi Wan Municipal Services Building, 11 Clear Water Bay Road, Kowloon",
+        "address_zh": "九龍清水灣道11號牛池灣市政大廈五至六樓",
+        "latitude": 22.33449607,
+        "longitude": 114.20888809,
+    },
+    "san-po-kong-public-library-study-room": {
+        "address": "3/F., San Po Kong Plaza, 33 Shung Ling Street, San Po Kong, Kowloon",
+        "address_zh": "九龍新蒲崗崇齡街33號新蒲崗廣場三樓",
+        "latitude": 22.33496950,
+        "longitude": 114.19596521,
+    },
+    "lam-tin-public-library-study-room": {
+        "address": "5-6/F, Lam Tin Complex, 1 Hing Tin Street, Lam Tin",
+        "address_zh": "藍田慶田街一號藍田綜合大樓五至六樓",
+        "latitude": 22.31010533,
+        "longitude": 114.23739676,
+    },
+    "ngau-tau-kok-public-library-study-room": {
+        "address": "2-3/F., Ngau Tau Kok Municipal Services Building, 183 Ngau Tau Kok Road, Kowloon",
+        "address_zh": "九龍牛頭角道183號牛頭角市政大廈二至三樓",
+        "latitude": 22.32105696,
+        "longitude": 114.21615488,
+    },
+    "shui-wo-street-public-library-study-room": {
+        "address": "5-6/F., Shui Wo Street Municipal Services Buliding, 9 Shui Wo Street, Kwun Tong, Kowloon",
+        "address_zh": "九龍觀塘瑞和街9號瑞和街市政大樓五至六樓",
+        "latitude": 22.31566352,
+        "longitude": 114.22427705,
+    },
+    "north-kwai-chung-public-library-study-room": {
+        "address": "2/F & 3/F, North Kwai Chung Market & Library, Shek Yam Road, Kwai Chung, N.T.",
+        "address_zh": "新界葵涌石蔭路北葵涌街市及圖書館三樓及四樓",
+        "latitude": 22.37059889,
+        "longitude": 114.13861889,
+    },
+    "south-kwai-chung-public-library-study-room": {
+        "address": "4/F, Kwai Hing Government Offices, 166-174 Hing Fong Road, Kwai Chung, N.T.",
+        "address_zh": "新界葵涌興芳路166-174號葵興政府合署四樓",
+        "latitude": 22.36312881,
+        "longitude": 114.13154307,
+    },
+    "tsing-yi-public-library-study-room": {
+        "address": "1/F, Tsing Yi Municipal Services Building, 38 Tsing Luk Street, Tsing Yi, N.T.",
+        "address_zh": "新界青衣青綠街38號青衣市政大廈一樓",
+        "latitude": 22.35409834,
+        "longitude": 114.10645957,
+    },
+    "tsuen-wan-public-library-study-room": {
+        "address": "38 Sai Lau Kok Road, Tsuen Wan, N.T.",
+        "address_zh": "新界荃灣西樓角路38號",
+        "latitude": 22.37427627,
+        "longitude": 114.11558632,
+    },
+    "tuen-mun-public-library-study-room": {
+        "address": "1 Tuen Hi Road, Tuen Mun, N.T.",
+        "address_zh": "新界屯門屯喜路1號",
+        "latitude": 22.39102413,
+        "longitude": 113.97678093,
+    },
+    "ping-shan-tin-shui-wai-public-library-study-room": {
+        "address": "High Block, Ping Shan Tin Shui Wai Cultural and Leisure Building, 1 Tsui Sing Road, Tin Shui Wai",
+        "address_zh": "天水圍聚星路一號屏山天水圍文化康樂大樓高座",
+        "latitude": 22.44737923,
+        "longitude": 114.00473715,
+    },
+    "yuen-long-public-library-study-room": {
+        "address": "G-1/F, Yuen Long Leisure & Cultural Building, 52 Ma Tin Road, Yuen Long, N.T.",
+        "address_zh": "新界元朗馬田路52號元朗文化康樂大樓地下及一樓",
+        "latitude": 22.44133008,
+        "longitude": 114.02390141,
+    },
+    "fanling-public-library-study-room": {
+        "address": "2/F, 9 Wo Mun Street, Fanling, N.T.",
+        "address_zh": "新界粉嶺和滿街9號二樓",
+        "latitude": 22.50011770,
+        "longitude": 114.14442400,
+    },
+    "sheung-shui-public-library-study-room": {
+        "address": "3/F, Shek Wu Hui Municipal Services Building, 13 Chi Cheong Road, Sheung Shui, N.T.",
+        "address_zh": "新界上水智昌路13號石湖墟市政大廈三樓",
+        "latitude": 22.50216165,
+        "longitude": 114.13074959,
+    },
+    "tai-po-public-library-study-room": {
+        "address": "5/F., Tai Po Complex, 8 Heung Sze Wui Street, Tai Po, N.T.",
+        "address_zh": "新界大埔鄉事會街8號大埔綜合大樓五樓",
+        "latitude": 22.44612511,
+        "longitude": 114.16657675,
+    },
+    "ma-on-shan-public-library-study-room": {
+        "address": "14 On Chun Street, Ma On Shan, Shatin, N.T.",
+        "address_zh": "新界沙田馬鞍山鞍駿街14號",
+        "latitude": 22.42602380,
+        "longitude": 114.23032703,
+    },
+    "sha-tin-public-library-study-room": {
+        "address": "1 Yuen Wo Road, Shatin, N.T.",
+        "address_zh": "新界沙田源禾路1號",
+        "latitude": 22.38066294,
+        "longitude": 114.18924519,
+    },
+    "yuen-chau-kok-public-library-study-room": {
+        "address": "High Block of Yuen Chau Kok Complex, 35 Ngan Shing Street, Sha Tin",
+        "address_zh": "沙田銀城街35號圓洲角綜合大樓高座",
+        "latitude": 22.37935157,
+        "longitude": 114.20482011,
+    },
+    "sai-kung-public-library-study-room": {
+        "address": "5/F, Sai Kung Government Offices, 34 Chan Man Street, Sai Kung, N.T.",
+        "address_zh": "新界西貢親民街34號西貢政府合署五樓",
+        "latitude": 22.38223364,
+        "longitude": 114.27232681,
+    },
+    "tiu-keng-leng-public-library-study-room": {
+        "address": "4 Chui Ling Road, Tseung Kwan O, N.T.",
+        "address_zh": "新界將軍澳翠嶺路四號",
+        "latitude": 22.30641358,
+        "longitude": 114.25444697,
+    },
+    "tseung-kwan-o-public-library-study-room": {
+        "address": "9 Wan Lung Road, Tseung Kwan O, N.T.",
+        "address_zh": "新界將軍澳運隆路9號",
+        "latitude": 22.31816897,
+        "longitude": 114.25941318,
+    },
+    "cheung-chau-public-library-study-room": {
+        "address": "2/F, Cheung Chau Municipal Services Building, 2 Tai Hing Tai Road, Cheung Chau, N.T.",
+        "address_zh": "新界長洲大興堤路2號長洲市政大樓二樓",
+        "latitude": 22.20681943,
+        "longitude": 114.02834637,
+    },
+    "tung-chung-public-library-study-room": {
+        "address": "G/F & 1/F, Tung Chung Municipal Services Building, 39 Man Tung Road, Tung Chung, New Territories",
+        "address_zh": "新界大嶼山東涌文東路39號東涌市政大樓地下及1樓",
+        "latitude": 22.29062450,
+        "longitude": 113.94426070,
+    },
+}
+
 
 class Verification(BaseModel):
     verification_id: str
@@ -1127,10 +1348,15 @@ def room_summary(room_item: RoomCatalogItem, user_id: str | None = None) -> dict
     app_count = len(active_sessions_for_room(room_item.room_id))
     latest = latest_report_for_room(room_item.room_id)
     user = users.get(user_id) if user_id else None
+    map_details = ROOM_MAP_DETAILS.get(room_item.room_id, {})
     return room_item.model_dump() | {
         "is_favorite": bool(user and room_item.room_id in user.favorite_room_ids),
         "study_room": "Students' Study Room",
         "location": room_item.address,
+        "map_address": map_details.get("address", room_item.address),
+        "map_address_zh": map_details.get("address_zh", room_item.address),
+        "map_latitude": map_details.get("latitude"),
+        "map_longitude": map_details.get("longitude"),
         "zone": "All zones",
         "seats": [],
         "latest_report": latest.model_dump() if latest else None,

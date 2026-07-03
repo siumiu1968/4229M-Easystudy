@@ -113,6 +113,10 @@ export type Room = {
   district_zh: string;
   region: string;
   address: string;
+  map_address?: string | null;
+  map_address_zh?: string | null;
+  map_latitude?: number | null;
+  map_longitude?: number | null;
   phone: string;
   opening_hours: string;
   capacity: number;
