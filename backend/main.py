@@ -18,7 +18,7 @@ from typing import Any, Literal
 from uuid import uuid4
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 
@@ -83,7 +83,10 @@ ALLOW_LOCAL_STUDENT_CARD_VERIFICATION = os.getenv("EASYSTUDY_ALLOW_LOCAL_STUDENT
 }
 ADMIN_EMAILS = {
     value.strip().lower()
-    for value in os.getenv("EASYSTUDY_ADMIN_EMAILS", "siumiu1968@gmail.com,info@aulama.org").split(",")
+    for value in os.getenv(
+        "EASYSTUDY_ADMIN_EMAILS",
+        "siumiu1968@gmail.com,info@aulama.org,chrispeter1022@gmail.com",
+    ).split(",")
     if value.strip()
 }
 ADMIN_USER_IDS = {
@@ -91,6 +94,8 @@ ADMIN_USER_IDS = {
     for value in os.getenv("EASYSTUDY_ADMIN_USER_IDS", "").split(",")
     if value.strip()
 }
+AULAMA_AUTH_ME_URL = os.getenv("AULAMA_AUTH_ME_URL", "https://127.0.0.1:4443/hermes-auth/me")
+AULAMA_AUTH_VERIFY_TLS = os.getenv("AULAMA_AUTH_VERIFY_TLS", "").strip().lower() in {"1", "true", "yes", "on"}
 DEMO_SEED_FIRESTORE_OVERRIDE_ENV = "EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET"
 TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
 ALLOWED_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -667,6 +672,15 @@ class AdminActionRequest(BaseModel):
 
 
 class AdminCaseDecisionRequest(AdminActionRequest):
+    status: AdminCaseStatus
+    restore_score: bool = False
+
+
+class AdminTokenActionRequest(BaseModel):
+    note: str = Field(default="", max_length=1000)
+
+
+class AdminTokenCaseDecisionRequest(AdminTokenActionRequest):
     status: AdminCaseStatus
     restore_score: bool = False
 
@@ -1358,6 +1372,70 @@ def require_admin_user(admin_user_id: str) -> User:
     return user
 
 
+def find_user_by_email(email: str) -> User | None:
+    normalized = email.strip().lower()
+    return next((item for item in users.values() if item.email.lower() == normalized), None)
+
+
+def user_from_firebase_account(account: dict[str, Any]) -> User:
+    email = account["email"].strip().lower()
+    photo_url = first_text(account.get("photo_url"))
+    user = find_user_by_email(email)
+
+    if not user:
+        user_id = f"user_{uuid4().hex[:10]}"
+        firebase_uid = str(account.get("uid") or user_id)
+        user = User(
+            user_id=user_id,
+            display_name=account["display_name"],
+            student_id=f"firebase-{firebase_uid[-8:]}",
+            email=email,
+            photo_url=photo_url,
+        )
+        users[user_id] = user
+    elif user.display_name == user.email.split("@")[0] and account["display_name"]:
+        user.display_name = account["display_name"]
+    if photo_url and user.photo_url != photo_url:
+        user.photo_url = photo_url
+    return user
+
+
+def aulama_session_is_admin(cookie_header: str | None, expected_email: str) -> bool:
+    if not cookie_header:
+        return False
+    try:
+        response = httpx.get(
+            AULAMA_AUTH_ME_URL,
+            headers={"Cookie": cookie_header},
+            timeout=5,
+            verify=AULAMA_AUTH_VERIFY_TLS,
+        )
+    except httpx.HTTPError:
+        return False
+    if response.status_code != 200:
+        return False
+    try:
+        session = response.json()
+    except ValueError:
+        return False
+    session_email = str(session.get("email") or "").strip().lower()
+    return bool(session.get("is_admin") and session_email and session_email == expected_email.strip().lower())
+
+
+def admin_user_from_bearer(authorization: str | None, cookie_header: str | None = None) -> User:
+    if not authorization:
+        raise HTTPException(status_code=401, detail="Authorization bearer token is required")
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        raise HTTPException(status_code=401, detail="Authorization header must be Bearer <Firebase ID token>")
+    account = firebase_auth_lookup(token.strip())
+    user = user_from_firebase_account(account)
+    if not user_is_admin(user) and not aulama_session_is_admin(cookie_header, user.email):
+        raise HTTPException(status_code=403, detail="Admin permission is required")
+    save_state()
+    return user
+
+
 def active_sessions_for_room(room_id: str) -> list[SeatSession]:
     return [
         session
@@ -1925,26 +2003,7 @@ def login(request: LoginRequest) -> AuthResponse:
 
 
 def auth_response_from_firebase_account(account: dict[str, Any]) -> AuthResponse:
-    email = account["email"]
-    photo_url = first_text(account.get("photo_url"))
-    user = next((item for item in users.values() if item.email.lower() == email), None)
-
-    if not user:
-        user_id = f"user_{uuid4().hex[:10]}"
-        firebase_uid = str(account.get("uid") or user_id)
-        user = User(
-            user_id=user_id,
-            display_name=account["display_name"],
-            student_id=f"firebase-{firebase_uid[-8:]}",
-            email=email,
-            photo_url=photo_url,
-        )
-        users[user_id] = user
-    elif user.display_name == user.email.split("@")[0] and account["display_name"]:
-        user.display_name = account["display_name"]
-    if photo_url and user.photo_url != photo_url:
-        user.photo_url = photo_url
-
+    user = user_from_firebase_account(account)
     token = secrets.token_urlsafe(32)
     tokens[token] = user.user_id
     save_state()
@@ -2427,6 +2486,193 @@ def activity() -> dict[str, Any]:
         "handovers": [item.model_dump() for item in list(handover_records.values())[-10:]],
         "user_reports": [item.model_dump() for item in user_reports[-10:]],
     }
+
+
+def approve_student_verification_for_admin(admin: User, review_id: str, note: str = "") -> dict[str, Any]:
+    review = next((item for item in student_verification_reviews if item.review_id == review_id), None)
+    if not review:
+        raise HTTPException(status_code=404, detail="Student verification review not found")
+    target = require_user(review.user_id, allow_blocked=True)
+    stamp = iso(now())
+    review.status = "approved"
+    review.reviewed_at = stamp
+    review.reviewed_by = admin.user_id
+    review.admin_note = note
+    target.is_student_verified = True
+    target.student_verification_status = "verified"
+    target.student_id = review.student_id
+    add_notification(
+        target.user_id,
+        "student_verification_approved",
+        "學生身份已通過人工審核",
+        "你的學生身份已由管理員確認，之後可享有學生驗證權限。",
+        dedupe_key=f"student-approve:{review.review_id}",
+    )
+    save_state()
+    return admin_dashboard_payload(admin.user_id)
+
+
+def reject_student_verification_for_admin(admin: User, review_id: str, note: str = "") -> dict[str, Any]:
+    review = next((item for item in student_verification_reviews if item.review_id == review_id), None)
+    if not review:
+        raise HTTPException(status_code=404, detail="Student verification review not found")
+    target = require_user(review.user_id, allow_blocked=True)
+    stamp = iso(now())
+    review.status = "rejected"
+    review.reviewed_at = stamp
+    review.reviewed_by = admin.user_id
+    review.admin_note = note
+    target.is_student_verified = False
+    target.student_verification_status = "rejected"
+    add_notification(
+        target.user_id,
+        "student_verification_rejected",
+        "學生身份審核未通過",
+        "請重新上傳更清晰並包含學校名稱、相片及學生編號的學生證。",
+        dedupe_key=f"student-reject:{review.review_id}",
+    )
+    save_state()
+    return admin_dashboard_payload(admin.user_id)
+
+
+def remove_student_verification_for_admin(admin: User, target_user_id: str, note: str = "") -> dict[str, Any]:
+    target = require_user(target_user_id, allow_blocked=True)
+    stamp = iso(now())
+    target.is_student_verified = False
+    target.student_verification_status = "none"
+    for review in student_verification_reviews:
+        if review.user_id == target.user_id and review.status in {"pending", "approved"}:
+            review.status = "rejected"
+            review.reviewed_at = stamp
+            review.reviewed_by = admin.user_id
+            review.admin_note = note or "Student verification removed by admin."
+    add_notification(
+        target.user_id,
+        "student_verification_removed",
+        "學生身份已被移除",
+        "管理員已移除你的學生身份驗證。如有疑問，請提交申訴。",
+        dedupe_key=f"student-remove:{target.user_id}:{stamp}",
+    )
+    save_state()
+    return admin_dashboard_payload(admin.user_id)
+
+
+def update_report_status_for_admin(admin: User, report_id: str, request: AdminTokenCaseDecisionRequest) -> dict[str, Any]:
+    report = next((item for item in user_reports if item.report_id == report_id), None)
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    previous_status = report.status
+    report.status = request.status
+    report.reviewed_at = iso(now())
+    report.reviewed_by = admin.user_id
+    report.admin_note = request.note
+
+    reported = users.get(report.reported_user_id)
+    if reported and request.restore_score and previous_status not in {"resolved", "rejected", "closed"}:
+        reported.trust_score = min(100, reported.trust_score + abs(report.score_delta))
+        reported.reports_count = max(0, reported.reports_count - 1)
+        if reported.trust_score > 0 and reported.status == "blocked":
+            reported.status = "active"
+        add_notification(
+            reported.user_id,
+            "report_score_restored",
+            "投訴已由管理員處理",
+            "管理員已檢視投訴並回復相關信用分。",
+            handover_id=report.handover_id,
+            dedupe_key=f"report-restore:{report.report_id}",
+        )
+    elif reported:
+        add_notification(
+            reported.user_id,
+            "report_status_updated",
+            "投訴狀態已更新",
+            "管理員已更新與你相關的投訴紀錄。",
+            handover_id=report.handover_id,
+            dedupe_key=f"report-status:{report.report_id}:{report.status}:{report.reviewed_at}",
+        )
+    save_state()
+    return admin_dashboard_payload(admin.user_id)
+
+
+def update_appeal_status_for_admin(admin: User, appeal_id: str, request: AdminTokenCaseDecisionRequest) -> dict[str, Any]:
+    appeal = next((item for item in appeals if item.appeal_id == appeal_id), None)
+    if not appeal:
+        raise HTTPException(status_code=404, detail="Appeal not found")
+    appeal.status = request.status
+    appeal.reviewed_at = iso(now())
+    appeal.reviewed_by = admin.user_id
+    appeal.admin_note = request.note
+    add_notification(
+        appeal.user_id,
+        "appeal_status_updated",
+        "申訴狀態已更新",
+        "管理員已更新你的申訴紀錄，請在個人頁查看最新狀態。",
+        dedupe_key=f"appeal-status:{appeal.appeal_id}:{appeal.status}:{appeal.reviewed_at}",
+    )
+    save_state()
+    return admin_dashboard_payload(admin.user_id)
+
+
+@app.get("/api/admin/dashboard-token")
+def get_admin_dashboard_token(
+    days: int = Query(default=7, ge=1, le=30),
+    authorization: str | None = Header(default=None),
+    cookie: str | None = Header(default=None),
+) -> dict[str, Any]:
+    admin = admin_user_from_bearer(authorization, cookie)
+    payload = admin_dashboard_payload(admin.user_id, days)
+    payload["admin"] = user_admin_summary(admin)
+    return payload
+
+
+@app.post("/api/admin/token/student-verifications/{review_id}/approve")
+def approve_student_verification_token(
+    review_id: str,
+    request: AdminTokenActionRequest,
+    authorization: str | None = Header(default=None),
+    cookie: str | None = Header(default=None),
+) -> dict[str, Any]:
+    return approve_student_verification_for_admin(admin_user_from_bearer(authorization, cookie), review_id, request.note)
+
+
+@app.post("/api/admin/token/student-verifications/{review_id}/reject")
+def reject_student_verification_token(
+    review_id: str,
+    request: AdminTokenActionRequest,
+    authorization: str | None = Header(default=None),
+    cookie: str | None = Header(default=None),
+) -> dict[str, Any]:
+    return reject_student_verification_for_admin(admin_user_from_bearer(authorization, cookie), review_id, request.note)
+
+
+@app.post("/api/admin/token/users/{target_user_id}/student-verification/remove")
+def remove_student_verification_token(
+    target_user_id: str,
+    request: AdminTokenActionRequest,
+    authorization: str | None = Header(default=None),
+    cookie: str | None = Header(default=None),
+) -> dict[str, Any]:
+    return remove_student_verification_for_admin(admin_user_from_bearer(authorization, cookie), target_user_id, request.note)
+
+
+@app.post("/api/admin/token/reports/{report_id}/status")
+def update_report_status_token(
+    report_id: str,
+    request: AdminTokenCaseDecisionRequest,
+    authorization: str | None = Header(default=None),
+    cookie: str | None = Header(default=None),
+) -> dict[str, Any]:
+    return update_report_status_for_admin(admin_user_from_bearer(authorization, cookie), report_id, request)
+
+
+@app.post("/api/admin/token/appeals/{appeal_id}/status")
+def update_appeal_status_token(
+    appeal_id: str,
+    request: AdminTokenCaseDecisionRequest,
+    authorization: str | None = Header(default=None),
+    cookie: str | None = Header(default=None),
+) -> dict[str, Any]:
+    return update_appeal_status_for_admin(admin_user_from_bearer(authorization, cookie), appeal_id, request)
 
 
 @app.get("/api/admin/dashboard")

@@ -94,6 +94,60 @@ def test_firebase_email_password_token_creates_backend_user(client: TestClient, 
     assert first["storage_backend"] == "local_json"
 
 
+def test_admin_dashboard_token_allows_configured_admin_email(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_lookup(id_token: str, required_provider: str | None = None) -> dict[str, Any]:
+        assert id_token == "peter-admin-token"
+        return {
+            "uid": "firebase-peter-admin",
+            "email": "chrispeter1022@gmail.com",
+            "display_name": "Peter",
+            "photo_url": "https://example.com/peter.png",
+            "provider_ids": ["google.com"],
+        }
+
+    monkeypatch.setattr(main, "firebase_auth_lookup", fake_lookup)
+
+    response = _json(
+        client.get(
+            "/api/admin/dashboard-token",
+            headers={"Authorization": "Bearer peter-admin-token"},
+        )
+    )
+
+    assert response["admin"]["email"] == "chrispeter1022@gmail.com"
+    assert response["summary"]["total_users"] == 1
+
+
+def test_admin_dashboard_token_accepts_aulama_admin_session(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_lookup(id_token: str, required_provider: str | None = None) -> dict[str, Any]:
+        assert id_token == "global-admin-token"
+        return {
+            "uid": "firebase-global-admin",
+            "email": "global.admin@example.com",
+            "display_name": "Global Admin",
+            "photo_url": None,
+            "provider_ids": ["google.com"],
+        }
+
+    def fake_aulama_session_is_admin(cookie_header: str | None, expected_email: str) -> bool:
+        assert cookie_header == "hermes_session=test"
+        return expected_email == "global.admin@example.com"
+
+    monkeypatch.setattr(main, "ADMIN_EMAILS", set())
+    monkeypatch.setattr(main, "firebase_auth_lookup", fake_lookup)
+    monkeypatch.setattr(main, "aulama_session_is_admin", fake_aulama_session_is_admin)
+
+    response = _json(
+        client.get(
+            "/api/admin/dashboard-token",
+            headers={"Authorization": "Bearer global-admin-token", "Cookie": "hermes_session=test"},
+        )
+    )
+
+    assert response["admin"]["email"] == "global.admin@example.com"
+    assert response["admin"]["display_name"] == "Global Admin"
+
+
 def test_firebase_lookup_preserves_provider_photo_url(monkeypatch: pytest.MonkeyPatch) -> None:
     class FakeResponse:
         def __enter__(self) -> "FakeResponse":

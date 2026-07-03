@@ -2779,7 +2779,6 @@ function Header({
   const initials = initialsForUser(user, copy.guestMode);
   const notificationDetail = unreadCount > 0 ? notificationBadgeText(unreadCount) : copy.noNotifications;
   const showMenuIcon = activeTab === 'profile';
-  const showAdmin = canAccessAdmin(user);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -2832,9 +2831,6 @@ function Header({
                   onPress={() => closeAndRun(onOpenNotifications)}
                 />
                 <HeaderMenuRow icon={UserRound} label={copy.openProfile} detail={user?.display_name ?? user?.email ?? ''} onPress={() => closeAndRun(onOpenProfile)} />
-                {showAdmin ? (
-                  <HeaderMenuRow icon={ShieldAlert} label={copy.adminPanel} detail={copy.adminPanelSubtitle} onPress={() => closeAndRun(onOpenAdmin)} />
-                ) : null}
               </>
             )}
             <HeaderMenuRow

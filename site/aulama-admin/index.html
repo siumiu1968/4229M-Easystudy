@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Aulama Admin</title>
+  <link rel="icon" href="/assets/aulama-logo-192.png" type="image/png">
+  <link rel="stylesheet" href="/admin/admin.css?v=20260703-easystudy-admin">
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <div id="boot" class="boot">
+    <img src="/assets/aulama-logo-192.png" alt="" width="52" height="52">
+    <div>
+      <strong>Aulama Admin</strong>
+      <span>正在檢查管理員登入狀態...</span>
+    </div>
+  </div>
+
+  <main id="app" class="shell" hidden>
+    <aside class="sidebar" aria-label="後台產品">
+      <a class="brand" href="/">
+        <img src="/assets/aulama-logo-192.png" alt="" width="38" height="38">
+        <span>
+          <b>Aulama</b>
+          <small>Control Plane</small>
+        </span>
+      </a>
+      <nav class="nav-list">
+        <a class="nav-item is-active" href="#overview" data-panel="overview">總覽</a>
+        <a class="nav-item" href="#aulama-chat" data-panel="aulama-chat">Aulama Chat</a>
+        <a class="nav-item" href="#easystudy" data-panel="easystudy">EasyStudy</a>
+      </nav>
+      <div class="sidebar-card">
+        <small>登入帳戶</small>
+        <strong id="me-email">-</strong>
+        <span id="me-role">admin</span>
+      </div>
+      <button id="logout-button" class="danger-button" type="button">登出</button>
+    </aside>
+
+    <section class="content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">AULAMA ADMIN</p>
+          <h1 id="page-title">統一管理後台</h1>
+          <p class="lede">集中管理 Aulama Chat 權限與 EasyStudy 學生審核、投訴、申訴及使用數據。</p>
+        </div>
+        <div class="topbar-actions">
+          <a class="ghost-link" href="/chat/admin/">Chat 舊後台</a>
+          <a class="ghost-link" href="/easystudy/">EasyStudy App</a>
+          <button id="refresh-button" class="primary-button" type="button">重新整理</button>
+        </div>
+      </header>
+
+      <div id="status-banner" class="status-banner" role="status" hidden></div>
+
+      <section id="panel-overview" class="panel is-active">
+        <div class="hero-grid">
+          <article class="hero-card">
+            <span class="product-mark">AI</span>
+            <p>Aulama Chat</p>
+            <h2>模型、用戶角色與 quota</h2>
+            <a href="/chat/admin/">進入 Chat 管理</a>
+          </article>
+          <article class="hero-card accent">
+            <span class="product-mark">ES</span>
+            <p>EasyStudy</p>
+            <h2>學生身份、座位交接與投訴</h2>
+            <a href="#easystudy" data-panel-link="easystudy">查看 EasyStudy</a>
+          </article>
+        </div>
+        <div id="overview-kpis" class="kpi-grid"></div>
+      </section>
+
+      <section id="panel-aulama-chat" class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">AULAMA CHAT</p>
+            <h2>用戶與權限</h2>
+          </div>
+          <p>在此可把用戶設為免費、高級或管理員。Peter 帳戶作為最高管理員顯示為鎖定。</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>帳戶</th>
+                <th>角色</th>
+                <th>封鎖</th>
+                <th>每日上限</th>
+                <th>今日用量</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="aulama-users-body">
+              <tr><td colspan="6">載入中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="panel-easystudy" class="panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">EASYSTUDY</p>
+            <h2>審核、投訴與使用數據</h2>
+          </div>
+          <p>EasyStudy 後台使用同一套 Aulama admin session；普通 App 介面不顯示後台入口。</p>
+        </div>
+        <div id="easystudy-kpis" class="kpi-grid"></div>
+        <div class="split-grid">
+          <article class="panel-card">
+            <h3>學生身份審核</h3>
+            <div id="student-reviews" class="case-list"></div>
+          </article>
+          <article class="panel-card">
+            <h3>投訴與申訴</h3>
+            <div id="easy-cases" class="case-list"></div>
+          </article>
+        </div>
+        <article class="panel-card">
+          <h3>繁忙趨勢</h3>
+          <div id="easy-trends" class="trend-list"></div>
+        </article>
+        <article class="panel-card">
+          <h3>EasyStudy 用戶</h3>
+          <div class="table-wrap compact">
+            <table>
+              <thead>
+                <tr>
+                  <th>帳戶</th>
+                  <th>學生身份</th>
+                  <th>信用分</th>
+                  <th>狀態</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="easy-users-body">
+                <tr><td colspan="5">載入中...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="/admin/admin.js?v=20260703-easystudy-admin"></script>
+</body>
+</html>
