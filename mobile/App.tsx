@@ -103,6 +103,7 @@ declare const process: {
 const logo = require('./assets/easystudy-logo.png');
 const authWelcomeImage = require('./assets/auth-welcome-illustration.png');
 const googleLogo = require('./assets/google-g-logo.png');
+const askAiIcon = require('./assets/ask-ai-icon.png');
 const roomImage = require('./assets/study-room.png');
 const focusForestSound = require('./assets/audio/focus-forest.mp3');
 const focusRainSound = require('./assets/audio/focus-rain.mp3');
@@ -5258,7 +5259,7 @@ function OccupancyChip({ label, level }: { label: string; level: OccupancyLevel 
 }
 
 function BottomNav({ active, onSelect, onAskAi }: { active: MainTab; onSelect: (tab: MainTab) => void; onAskAi: () => void }) {
-  const { brandGradient, colors, navGradient, styles } = useDesign();
+  const { colors, navGradient, styles } = useDesign();
   const { copy } = useI18n();
   const leftItems: Array<{ key: MainTab; label: string; icon: typeof Home }> = [
     { key: 'home', label: copy.bottomHome, icon: Home },
@@ -5290,10 +5291,7 @@ function BottomNav({ active, onSelect, onAskAi }: { active: MainTab; onSelect: (
       {leftItems.map(renderItem)}
       <View style={styles.navAskAiSlot}>
         <Pressable accessibilityRole="button" accessibilityLabel={copy.aulamaChatAction} style={styles.navAskAiButton} onPress={onAskAi}>
-          <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.navAskAiGradient}>
-            <Sparkles color={colors.onPrimary} size={20} strokeWidth={2.7} />
-            <Text style={styles.navAskAiText}>{copy.bottomAskAi}</Text>
-          </LinearGradient>
+          <Image source={askAiIcon} style={styles.navAskAiIcon} accessibilityLabel={copy.bottomAskAi} />
         </Pressable>
       </View>
       {rightItems.map(renderItem)}
@@ -8128,18 +8126,9 @@ function createStyles(theme: StitchTheme) {
     width: 68,
     ...cardShadow,
   },
-  navAskAiGradient: {
-    alignItems: 'center',
-    flex: 1,
-    gap: 2,
-    justifyContent: 'center',
-    paddingTop: 2,
-  },
-  navAskAiText: {
-    color: colors.onPrimary,
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 0.2,
+  navAskAiIcon: {
+    height: '100%',
+    width: '100%',
   },
   navText: {
     color: colors.muted,
