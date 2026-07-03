@@ -102,7 +102,7 @@ ADMIN_EMAILS = {
     value.strip().lower()
     for value in os.getenv(
         "EASYSTUDY_ADMIN_EMAILS",
-        "siumiu1968@gmail.com,info@aulama.org,chrispeter1022@gmail.com",
+        "250345400@stu.vtc.edu.hk,250047027@stu.vtc.edu.hk,250103331@stu.vtc.edu.hk,250235930@stu.vtc.edu.hk",
     ).split(",")
     if value.strip()
 }

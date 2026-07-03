@@ -115,7 +115,12 @@ const LANGUAGE_STORAGE_KEY = 'easystudy.language.v1';
 const AVATAR_STORAGE_KEY = 'easystudy.avatar.v1';
 const ANDROID_APK_DOWNLOAD_URL = 'https://aulama.org/easystudy/downloads/EasyStudy-aulama-release.apk';
 const AULAMA_CHAT_URL = 'https://aulama.org/chat/';
-const ADMIN_EMAILS = new Set(['siumiu1968@gmail.com', 'info@aulama.org']);
+const ADMIN_EMAILS = new Set([
+  '250345400@stu.vtc.edu.hk',
+  '250047027@stu.vtc.edu.hk',
+  '250103331@stu.vtc.edu.hk',
+  '250235930@stu.vtc.edu.hk',
+]);
 const IS_WEB = Platform.OS === 'web';
 type GradientStops = readonly [string, string, ...string[]];
 const LIGHT_SCREEN_GRADIENT = ['#F3F8FF', '#EFFAF8', '#FFFFFF'] as const;

@@ -130,7 +130,7 @@ def test_admin_dashboard_token_allows_configured_admin_email(client: TestClient,
         assert id_token == "peter-admin-token"
         return {
             "uid": "firebase-peter-admin",
-            "email": "chrispeter1022@gmail.com",
+            "email": "250345400@stu.vtc.edu.hk",
             "display_name": "Peter",
             "photo_url": "https://example.com/peter.png",
             "provider_ids": ["google.com"],
@@ -145,7 +145,7 @@ def test_admin_dashboard_token_allows_configured_admin_email(client: TestClient,
         )
     )
 
-    assert response["admin"]["email"] == "chrispeter1022@gmail.com"
+    assert response["admin"]["email"] == "250345400@stu.vtc.edu.hk"
     assert response["summary"]["total_users"] == 1
 
 
