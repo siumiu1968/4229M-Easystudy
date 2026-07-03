@@ -86,13 +86,15 @@ const logo = require('./assets/easystudy-logo.png');
 const authWelcomeImage = require('./assets/auth-welcome-illustration.png');
 const googleLogo = require('./assets/google-g-logo.png');
 const roomImage = require('./assets/study-room.png');
-const libraryAmbienceSound = require('./assets/audio/library-ambience.wav');
-const rainFocusSound = require('./assets/audio/rain-focus.wav');
+const focusForestSound = require('./assets/audio/focus-forest.mp3');
+const focusRainSound = require('./assets/audio/focus-rain.mp3');
+const focusWhiteNoiseSound = require('./assets/audio/focus-white-noise.mp3');
 const AUTH_STORAGE_KEY = 'easystudy.auth.v2';
 const THEME_STORAGE_KEY = 'easystudy.theme.v1';
 const LANGUAGE_STORAGE_KEY = 'easystudy.language.v1';
 const AVATAR_STORAGE_KEY = 'easystudy.avatar.v1';
 const ANDROID_APK_DOWNLOAD_URL = 'https://aulama.org/easystudy/downloads/EasyStudy-aulama-release.apk';
+const AULAMA_CHAT_URL = 'https://aulama.org/chat/';
 type GradientStops = readonly [string, string, ...string[]];
 const LIGHT_SCREEN_GRADIENT = ['#F3F8FF', '#EFFAF8', '#FFFFFF'] as const;
 const NIGHT_SCREEN_GRADIENT = ['#07111F', '#0B1E2E', '#071E22'] as const;
@@ -124,7 +126,7 @@ type SortMode = 'default' | 'least' | 'most' | 'nearest';
 type ThemePreference = 'system' | 'light' | 'dark';
 type AuthMode = 'signIn' | 'register';
 type FocusMode = 'focus' | 'break';
-type FocusSound = 'silent' | 'library' | 'rain';
+type FocusSound = 'silent' | 'forest' | 'rain' | 'whiteNoise';
 type Coordinates = {
   latitude: number;
   longitude: number;
@@ -417,17 +419,23 @@ const APP_COPY = {
     pauseFocus: '暫停',
     resetFocus: '重置',
     studySoundTitle: '學習聲音',
-    studySoundBody: '使用本機短循環音訊播放，不連接外部串流；離開專注頁會自動停止。',
+    studySoundBody: '內置 public-domain 專注音訊，不連接外部串流；離開專注頁會自動停止。',
     soundSilentTitle: '靜音',
     soundSilentSubtitle: '無背景聲',
-    soundLibraryTitle: '圖書館氛圍',
-    soundLibrarySubtitle: '本機循環播放',
+    soundForestTitle: '森林環境聲',
+    soundForestSubtitle: '自然 ambience',
     soundRainTitle: '雨聲專注',
-    soundRainSubtitle: '本機循環播放',
+    soundRainSubtitle: '輕雨白噪',
+    soundWhiteNoiseTitle: '白噪音',
+    soundWhiteNoiseSubtitle: '遮蓋雜音',
     soundStatusPrefix: '目前聲音',
     soundPlaying: '播放中',
     soundPaused: '已停止',
     soundError: '音訊暫時未能播放，請重試。',
+    aulamaChatTitle: 'Aulama CHAT 學習助手',
+    aulamaChatBody: '由 Aulama CHAT 提供，只限已完成學生證驗證的用戶使用。',
+    aulamaChatBadge: '學生限定',
+    aulamaChatAction: '開啟 Aulama CHAT',
     settingsTitle: '設定',
     settingsSubtitle: '調整語言、外觀和帳號操作。',
     languageTitle: '語言',
@@ -711,17 +719,23 @@ const APP_COPY = {
     pauseFocus: 'Pause',
     resetFocus: 'Reset',
     studySoundTitle: 'Study sound',
-    studySoundBody: 'Plays short local looping audio without external streaming; playback stops when leaving Focus.',
+    studySoundBody: 'Uses bundled public-domain focus audio without external streaming; playback stops when leaving Focus.',
     soundSilentTitle: 'Silent',
     soundSilentSubtitle: 'No background sound',
-    soundLibraryTitle: 'Library ambience',
-    soundLibrarySubtitle: 'Local loop playback',
+    soundForestTitle: 'Forest ambience',
+    soundForestSubtitle: 'Natural ambience',
     soundRainTitle: 'Rain focus',
-    soundRainSubtitle: 'Local loop playback',
+    soundRainSubtitle: 'Soft rain noise',
+    soundWhiteNoiseTitle: 'White noise',
+    soundWhiteNoiseSubtitle: 'Mask distractions',
     soundStatusPrefix: 'Current sound',
     soundPlaying: 'Playing',
     soundPaused: 'Stopped',
     soundError: 'Audio is temporarily unavailable. Please try again.',
+    aulamaChatTitle: 'Aulama CHAT study assistant',
+    aulamaChatBody: 'Provided by Aulama CHAT. Available only to users with verified student status.',
+    aulamaChatBadge: 'Verified students',
+    aulamaChatAction: 'Open Aulama CHAT',
     settingsTitle: 'Settings',
     settingsSubtitle: 'Adjust language, appearance, and account actions.',
     languageTitle: 'Language',
@@ -790,6 +804,12 @@ function googleWebRequirement(language: AppLanguage) {
 function openAndroidAppDownload() {
   void Linking.openURL(ANDROID_APK_DOWNLOAD_URL).catch((error) => {
     console.warn('Failed to open Android APK download URL', error);
+  });
+}
+
+function openAulamaChat() {
+  void Linking.openURL(AULAMA_CHAT_URL).catch((error) => {
+    console.warn('Failed to open Aulama CHAT URL', error);
   });
 }
 
@@ -882,14 +902,16 @@ function formatTimer(seconds: number) {
 }
 
 function focusSoundTitle(sound: FocusSound, copy: AppCopy) {
-  if (sound === 'library') return copy.soundLibraryTitle;
+  if (sound === 'forest') return copy.soundForestTitle;
   if (sound === 'rain') return copy.soundRainTitle;
+  if (sound === 'whiteNoise') return copy.soundWhiteNoiseTitle;
   return copy.soundSilentTitle;
 }
 
 function focusSoundSource(sound: FocusSound): number | null {
-  if (sound === 'library') return libraryAmbienceSound;
-  if (sound === 'rain') return rainFocusSound;
+  if (sound === 'forest') return focusForestSound;
+  if (sound === 'rain') return focusRainSound;
+  if (sound === 'whiteNoise') return focusWhiteNoiseSound;
   return null;
 }
 
@@ -1228,7 +1250,7 @@ export default function App() {
       setFocusSoundError(null);
       try {
         focusAudioPlayer.loop = focusSound !== 'silent';
-        focusAudioPlayer.volume = focusSound === 'rain' ? 0.38 : 0.30;
+        focusAudioPlayer.volume = focusSound === 'whiteNoise' ? 0.16 : focusSound === 'rain' ? 0.30 : 0.24;
 
         if (focusSound === 'silent') {
           focusAudioPlayer.pause();
@@ -1931,6 +1953,7 @@ export default function App() {
       />
     ) : activeTab === 'focus' ? (
       <FocusToolsScreen
+        currentUser={currentUser}
         mode={focusMode}
         remainingSeconds={focusRemainingSeconds}
         running={focusRunning}
@@ -3461,6 +3484,7 @@ function ProfileScreen({
 }
 
 function FocusToolsScreen({
+  currentUser,
   mode,
   remainingSeconds,
   running,
@@ -3473,6 +3497,7 @@ function FocusToolsScreen({
   onReset,
   onSound,
 }: {
+  currentUser: AppUser | null;
   mode: FocusMode;
   remainingSeconds: number;
   running: boolean;
@@ -3498,9 +3523,11 @@ function FocusToolsScreen({
   const soundStatus = sound === 'silent' ? copy.soundPaused : soundPlaying ? copy.soundPlaying : copy.soundPaused;
   const soundOptions: Array<{ key: FocusSound; title: string; subtitle: string; icon: typeof Home }> = [
     { key: 'silent', title: copy.soundSilentTitle, subtitle: copy.soundSilentSubtitle, icon: VolumeX },
-    { key: 'library', title: copy.soundLibraryTitle, subtitle: copy.soundLibrarySubtitle, icon: Coffee },
+    { key: 'forest', title: copy.soundForestTitle, subtitle: copy.soundForestSubtitle, icon: Leaf },
     { key: 'rain', title: copy.soundRainTitle, subtitle: copy.soundRainSubtitle, icon: CloudRain },
+    { key: 'whiteNoise', title: copy.soundWhiteNoiseTitle, subtitle: copy.soundWhiteNoiseSubtitle, icon: Coffee },
   ];
+  const canUseAulamaChat = Boolean(currentUser?.is_student_verified);
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
@@ -3564,6 +3591,27 @@ function FocusToolsScreen({
         <InfoStrip text={`${copy.soundStatusPrefix}: ${focusSoundTitle(sound, copy)} · ${soundStatus}`} />
         {soundError ? <InfoStrip tone="warning" text={soundError} /> : null}
       </View>
+
+      {canUseAulamaChat ? (
+        <LinearGradient colors={['rgba(47, 128, 237, 0.18)', 'rgba(8, 145, 166, 0.12)', 'rgba(255, 122, 69, 0.12)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.aulamaChatCard}>
+          <View style={styles.aulamaChatTop}>
+            <View style={styles.aulamaChatIcon}>
+              <Sparkles color={colors.secondary} size={24} strokeWidth={2.7} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={styles.cardTitle}>{copy.aulamaChatTitle}</Text>
+              <Text style={styles.cardText}>{copy.aulamaChatBody}</Text>
+            </View>
+          </View>
+          <View style={styles.chipRow}>
+            <View style={styles.aulamaChatBadge}>
+              <ShieldCheck color={colors.secondary} size={14} strokeWidth={2.6} />
+              <Text style={styles.aulamaChatBadgeText}>{copy.aulamaChatBadge}</Text>
+            </View>
+          </View>
+          <PrimaryAction icon={Sparkles} label={copy.aulamaChatAction} onPress={openAulamaChat} />
+        </LinearGradient>
+      ) : null}
     </ScrollView>
   );
 }
@@ -5600,6 +5648,46 @@ function createStyles(theme: StitchTheme) {
     gap: 12,
     padding: 14,
     ...cardShadow,
+  },
+  aulamaChatCard: {
+    borderColor: theme.dark ? 'rgba(125, 211, 252, 0.25)' : 'rgba(8, 122, 141, 0.22)',
+    borderRadius: 18,
+    borderWidth: 1,
+    gap: 14,
+    overflow: 'hidden',
+    padding: 16,
+    ...cardShadow,
+  },
+  aulamaChatTop: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+  },
+  aulamaChatIcon: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(8, 145, 166, 0.18)' : 'rgba(8, 145, 166, 0.12)',
+    borderColor: theme.dark ? 'rgba(125, 211, 252, 0.28)' : 'rgba(8, 122, 141, 0.18)',
+    borderRadius: 18,
+    borderWidth: 1,
+    height: 46,
+    justifyContent: 'center',
+    width: 46,
+  },
+  aulamaChatBadge: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.12)',
+    borderColor: theme.dark ? 'rgba(110, 231, 183, 0.28)' : 'rgba(16, 185, 129, 0.22)',
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  aulamaChatBadgeText: {
+    color: colors.secondary,
+    fontSize: 12,
+    fontWeight: '900',
   },
   cardTitle: {
     color: colors.text,
