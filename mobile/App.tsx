@@ -350,6 +350,9 @@ const APP_COPY = {
     humanCheckRequired: '請先完成 Cloudflare 人機驗證。',
     humanCheckCloudflareLoading: '正在載入 Cloudflare 驗證...',
     humanCheckCloudflareHint: '請勾選 Cloudflare 視窗；完成後會自動繼續。',
+    nativeHumanCheckTitle: '本機人機驗證',
+    nativeHumanCheckBody: 'Android 測試版先使用本機驗證，完成後會顯示登入或註冊表格。',
+    nativeHumanCheckRequired: '請先完成本機人機驗證。',
     emailCodeTitle: '電郵驗證碼',
     emailCodeBody: '先驗證電郵，再建立 Aulama ID。',
     emailCodePlaceholder: '6 位數驗證碼',
@@ -769,6 +772,9 @@ const APP_COPY = {
     humanCheckRequired: 'Complete the Cloudflare human check first.',
     humanCheckCloudflareLoading: 'Loading Cloudflare verification...',
     humanCheckCloudflareHint: 'Tick the Cloudflare box. The form appears automatically after verification.',
+    nativeHumanCheckTitle: 'Local human check',
+    nativeHumanCheckBody: 'The Android test build uses a local check before showing the sign-in or register form.',
+    nativeHumanCheckRequired: 'Complete the local human check first.',
     emailCodeTitle: 'Email code',
     emailCodeBody: 'Verify your email before creating an Aulama ID.',
     emailCodePlaceholder: '6-digit code',
@@ -2848,6 +2854,9 @@ function AuthScreen({
   const authSwitchHint = creatingAccount ? copy.authSignInSwitchHint : copy.authRegisterSwitchHint;
   const authPrimaryLabel = creatingAccount && !emailCodeReady ? copy.emailCodeSendAction : creatingAccount ? copy.createFirebaseAccount : copy.accountPasswordLogin;
   const googleRequirement = Platform.OS === 'web' ? googleWebRequirement(language) : copy.authGoogleRequirement;
+  const humanGateTitle = IS_WEB ? copy.humanCheckTitle : copy.nativeHumanCheckTitle;
+  const humanGateBody = IS_WEB ? copy.humanCheckBody : copy.nativeHumanCheckBody;
+  const humanGateRequired = IS_WEB ? copy.humanCheckRequired : copy.nativeHumanCheckRequired;
   const typingPhrases = copy.authHeroTypingPhrases;
   const activeTypingPhrase = typingPhrases.length
     ? typingPhrases[typingPhraseIndex % typingPhrases.length]
@@ -2993,7 +3002,7 @@ function AuthScreen({
               setHumanToken(verified.human_verification_token);
               setAuthStep('form');
             } catch (err) {
-              setLocalError(err instanceof Error ? err.message : copy.humanCheckRequired);
+              setLocalError(err instanceof Error ? err.message : humanGateRequired);
               if (turnstileWidgetIdRef.current) {
                 window.turnstile?.reset?.(turnstileWidgetIdRef.current);
               }
@@ -3003,15 +3012,15 @@ function AuthScreen({
           },
           'expired-callback': () => {
             setHumanToken('');
-            setLocalError(copy.humanCheckRequired);
+            setLocalError(humanGateRequired);
           },
           'error-callback': () => {
             setHumanToken('');
-            setLocalError(copy.humanCheckRequired);
+            setLocalError(humanGateRequired);
           },
         });
       } catch (err) {
-        setLocalError(err instanceof Error ? err.message : copy.humanCheckRequired);
+        setLocalError(err instanceof Error ? err.message : humanGateRequired);
       } finally {
         if (!cancelled) setTurnstileLoading(false);
       }
@@ -3030,7 +3039,7 @@ function AuthScreen({
       }
       turnstileWidgetIdRef.current = null;
     };
-  }, [copy.humanCheckRequired, humanStepOpen, themePreference]);
+  }, [humanGateRequired, humanStepOpen, themePreference]);
 
   async function loadHumanChallenge() {
     setSubmitting(true);
@@ -3039,7 +3048,7 @@ function AuthScreen({
       setHumanChallenge({ challenge_id: challenge.challenge_id, question: challenge.question });
       setHumanAnswer('');
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : copy.humanCheckRequired);
+      setLocalError(err instanceof Error ? err.message : humanGateRequired);
     } finally {
       setSubmitting(false);
     }
@@ -3068,12 +3077,12 @@ function AuthScreen({
   async function verifyHumanGate() {
     if (authBusy) return;
     if (IS_WEB) {
-      setLocalError(copy.humanCheckRequired);
+      setLocalError(humanGateRequired);
       setLocalNotice(null);
       return;
     }
     if (!humanChallenge || !humanAnswer.trim()) {
-      setLocalError(copy.humanCheckRequired);
+      setLocalError(humanGateRequired);
       setLocalNotice(null);
       return;
     }
@@ -3088,7 +3097,7 @@ function AuthScreen({
       setHumanToken(verified.human_verification_token);
       setAuthStep('form');
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : copy.humanCheckRequired);
+      setLocalError(err instanceof Error ? err.message : humanGateRequired);
       void loadHumanChallenge();
     } finally {
       setSubmitting(false);
@@ -3103,7 +3112,7 @@ function AuthScreen({
     }
     if (!humanToken) {
       setAuthStep('human');
-      setLocalError(copy.humanCheckRequired);
+      setLocalError(humanGateRequired);
       setLocalNotice(null);
       return false;
     }
@@ -3165,7 +3174,7 @@ function AuthScreen({
     }
     if (!humanToken) {
       setAuthStep('human');
-      setLocalError(copy.humanCheckRequired);
+      setLocalError(humanGateRequired);
       return;
     }
     if (creatingAccount && !emailCodeReady) {
@@ -3197,7 +3206,7 @@ function AuthScreen({
     setLocalError(null);
     if (!humanToken) {
       setAuthStep('human');
-      setLocalError(copy.humanCheckRequired);
+      setLocalError(humanGateRequired);
       return;
     }
     setSubmitting(true);
@@ -3335,8 +3344,8 @@ function AuthScreen({
                   <ShieldCheck color={colors.primary} size={20} />
                 </View>
                 <View style={styles.flex}>
-                  <Text style={styles.cardTitle}>{copy.humanCheckTitle}</Text>
-                  <Text style={styles.cardText}>{copy.humanCheckBody}</Text>
+                  <Text style={styles.cardTitle}>{humanGateTitle}</Text>
+                  <Text style={styles.cardText}>{humanGateBody}</Text>
                 </View>
               </View>
               {IS_WEB ? (
@@ -3362,7 +3371,7 @@ function AuthScreen({
                     </Pressable>
                   </View>
                   <Input
-                    label={copy.humanCheckTitle}
+                    label={humanGateTitle}
                     value={humanAnswer}
                     onChangeText={setHumanAnswer}
                     placeholder={copy.humanCheckPlaceholder}
