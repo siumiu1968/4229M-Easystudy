@@ -4362,7 +4362,7 @@ function HomeSearchHero({
 
   return (
     <View style={styles.homeSearchHero}>
-      <Image source={heroImage} style={styles.homeSearchHeroImage} />
+      <Image source={heroImage} style={[styles.homeSearchHeroImage, theme.dark && styles.homeSearchHeroImageDark]} />
       <LinearGradient colors={heroOverlay} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={styles.homeSearchHeroOverlay}>
         <View style={styles.homeSearchTextBlock}>
           <View style={styles.homeSearchSloganRow}>
@@ -7570,6 +7570,10 @@ function createStyles(theme: StitchTheme) {
     position: 'absolute',
     resizeMode: 'cover',
     width: '100%',
+  },
+  homeSearchHeroImageDark: {
+    left: -18,
+    width: '106%',
   },
   homeSearchHeroOverlay: {
     gap: 15,
