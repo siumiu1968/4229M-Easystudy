@@ -201,6 +201,8 @@ const AULAMA_READ_FONT = Platform.select({
   default: 'serif',
 }) ?? 'serif';
 const DEV_DEMO_SEED_VALUES = new Set(['1', 'true', 'yes', 'on']);
+// Temporary coursework demo switch. Set to false when opening-hour enforcement should resume.
+const DISABLE_OPENING_HOURS_FOR_TESTING = true;
 
 LogBox.ignoreLogs([
   'You are initializing Firebase Auth for React Native without providing',
@@ -1400,10 +1402,12 @@ function openingStatusDetail(status: StudyRoomOpeningStatus | undefined, languag
 }
 
 function roomIsOpen(room?: Room | null) {
+  if (DISABLE_OPENING_HOURS_FOR_TESTING) return true;
   return room?.opening_status?.is_open !== false;
 }
 
 function releaseRoomIsOpen(release: ReleaseOffer) {
+  if (DISABLE_OPENING_HOURS_FOR_TESTING) return true;
   return release.room_open_status?.is_open !== false;
 }
 

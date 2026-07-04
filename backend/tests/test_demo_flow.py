@@ -417,6 +417,7 @@ def test_backend_ai_image_payload_verifies_seat(client: TestClient, monkeypatch:
 
 
 def test_closed_study_room_blocks_seat_registration(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(main, "DISABLE_OPENING_HOURS_FOR_TESTING", False)
     monkeypatch.setattr(main, "now", lambda: datetime(2026, 7, 3, 18, 0, tzinfo=timezone.utc))
     user = _verify_student(
         client,

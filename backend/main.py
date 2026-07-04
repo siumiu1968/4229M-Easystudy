@@ -128,6 +128,9 @@ AULAMA_FREE_DAILY_LIMIT = int(os.getenv("AULAMA_FREE_DAILY_LIMIT", "20"))
 AULAMA_STUDENT_DAILY_LIMIT = int(os.getenv("AULAMA_STUDENT_DAILY_LIMIT", "30"))
 DEMO_SEED_FIRESTORE_OVERRIDE_ENV = "EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET"
 TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
+DISABLE_OPENING_HOURS_FOR_TESTING = (
+    os.getenv("EASYSTUDY_DISABLE_OPENING_HOURS_FOR_TESTING", "1").strip().lower() in TRUTHY_ENV_VALUES
+)
 AUTH_HUMAN_CHALLENGE_TTL_SECONDS = int(os.getenv("EASYSTUDY_AUTH_HUMAN_CHALLENGE_TTL_SECONDS", "300"))
 AUTH_HUMAN_TOKEN_TTL_SECONDS = int(os.getenv("EASYSTUDY_AUTH_HUMAN_TOKEN_TTL_SECONDS", "900"))
 AULAMA_REGISTER_INTENT_URL = os.getenv(
@@ -2465,12 +2468,16 @@ def study_room_opening_hours_label(opening_status: dict[str, Any]) -> str:
 
 def require_room_open(room_id: str, action_label: str) -> dict[str, Any]:
     status = study_room_open_status(room_id)
+    if DISABLE_OPENING_HOURS_FOR_TESTING:
+        return status
     if not status["is_open"]:
         raise HTTPException(status_code=409, detail=f"{action_label}暫停：{status['message']}")
     return status
 
 
 def release_time_allows_handover(room_id: str, expected_release_at: datetime) -> bool:
+    if DISABLE_OPENING_HOURS_FOR_TESTING:
+        return True
     expected_hk = expected_release_at.astimezone(HK_TZ)
     latest_handover_hk = (expected_release_at + timedelta(minutes=2)).astimezone(HK_TZ)
     if expected_hk.date() != latest_handover_hk.date():
@@ -3311,7 +3318,9 @@ def advance_demo_robot_increment(current: datetime, rng: random.Random) -> list[
     if len(demo_users) < 20:
         return seed_demo_robot_history(current, rng)
 
-    open_room_items = [room for room in ROOM_CATALOG if study_room_open_status(room.room_id, current)["is_open"]]
+    open_room_items = ROOM_CATALOG if DISABLE_OPENING_HOURS_FOR_TESTING else [
+        room for room in ROOM_CATALOG if study_room_open_status(room.room_id, current)["is_open"]
+    ]
     open_room_ids = {room.room_id for room in open_room_items}
     if not open_room_items:
         return ["全部自修室已關閉，Demo robot 暫停新增即時座位操作"]
@@ -3653,9 +3662,14 @@ def release_payload(release: ReleaseOffer, user_id: str | None = None) -> dict[s
         "queue_count": len(entries),
         "my_queue_status": my_entry.status if my_entry else None,
         "my_queue_position": next((entry["position"] for entry in entries if entry["is_current_user"]), None),
-        "can_accept": bool(opening_status["is_open"] and my_entry and my_entry.status == "active_claim"),
+        "can_accept": bool(
+            (opening_status["is_open"] or DISABLE_OPENING_HOURS_FOR_TESTING)
+            and my_entry
+            and my_entry.status == "active_claim"
+        ),
         "can_confirm_handover": bool(
-            opening_status["is_open"] and (release.accepted_user_id == user_id or release.occupant_user_id == user_id)
+            (opening_status["is_open"] or DISABLE_OPENING_HOURS_FOR_TESTING)
+            and (release.accepted_user_id == user_id or release.occupant_user_id == user_id)
         ),
     }
 
