@@ -5068,7 +5068,7 @@ function ProfileScreen({
 
       {studentVerificationExpanded ? (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>{copy.studentVerificationTitle}</Text>
+          <CardTitleWithIcon icon={ShieldCheck} title={copy.studentVerificationTitle} />
           <Text style={styles.cardText}>{copy.studentVerificationBody}</Text>
           <View style={styles.studentBenefitList}>
             {copy.studentVerificationBenefits.map((item) => (
@@ -5133,7 +5133,7 @@ function ProfileScreen({
       ) : null}
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{copy.currentSeatTitle}</Text>
+        <CardTitleWithIcon icon={Library} title={copy.currentSeatTitle} />
         {active ? (
           <>
             <Text style={styles.cardText}>{copy.seat}: {active.seat_number}</Text>
@@ -5175,7 +5175,7 @@ function ProfileScreen({
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{copy.handoverRecords}</Text>
+        <CardTitleWithIcon icon={ClipboardList} title={copy.handoverRecords} />
         {profile.handover_records.length === 0 ? <Text style={styles.cardText}>{copy.noHandoverRecords}</Text> : null}
         {profile.handover_records.map((record) => {
           const target = record.from_user_id === currentUser.user_id ? record.to_user_id : record.from_user_id;
@@ -5199,7 +5199,7 @@ function ProfileScreen({
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{copy.appealTitle}</Text>
+        <CardTitleWithIcon icon={MessageSquareWarning} title={copy.appealTitle} />
         <Text style={styles.cardText}>{copy.appealBody}</Text>
         <Input label={copy.appealContent} value={appealReason} onChangeText={onAppealReason} multiline />
         <PrimaryAction
@@ -5505,13 +5505,35 @@ function ProfileStatCard({
   );
 }
 
+function CardTitleWithIcon({
+  icon: Icon,
+  title,
+  compact,
+}: {
+  icon: typeof Home;
+  title: string;
+  compact?: boolean;
+}) {
+  const { colors, styles } = useDesign();
+  return (
+    <View style={styles.cardTitleRow}>
+      <View style={styles.cardTitleIcon}>
+        <Icon color={colors.primary} size={17} strokeWidth={2.7} />
+      </View>
+      <Text style={[compact ? styles.downloadCompactTitle : styles.cardTitle, styles.cardTitleWithIconText]} numberOfLines={1}>
+        {title}
+      </Text>
+    </View>
+  );
+}
+
 function DownloadAppCard({ onDownload }: { onDownload: () => void }) {
   const { colors, styles } = useDesign();
   const { copy } = useI18n();
   return (
     <View style={styles.downloadCompactCard}>
       <View style={styles.downloadCompactCopy}>
-        <Text style={styles.downloadCompactTitle}>{copy.downloadAppTitle}</Text>
+        <CardTitleWithIcon icon={Download} title={copy.downloadAppTitle} compact />
         {copy.downloadAppBody ? (
           <Text style={styles.downloadCompactText} numberOfLines={1}>{copy.downloadAppBody}</Text>
         ) : null}
@@ -9094,6 +9116,23 @@ function createStyles(theme: StitchTheme) {
     color: colors.text,
     fontSize: 18,
     fontWeight: '800',
+  },
+  cardTitleRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    minWidth: 0,
+  },
+  cardTitleIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderRadius: 999,
+    height: 30,
+    justifyContent: 'center',
+    width: 30,
+  },
+  cardTitleWithIconText: {
+    flexShrink: 1,
   },
 	  cardText: {
 	    color: colors.muted,
