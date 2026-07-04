@@ -115,6 +115,7 @@ declare global {
 }
 
 const logo = require('./assets/easystudy-logo.png');
+const wordmarkLogo = require('./assets/easystudy-wordmark.png');
 const authWelcomeImage = require('./assets/auth-welcome-illustration.png');
 const googleLogo = require('./assets/google-g-logo.png');
 const askAiIcon = require('./assets/ask-ai-icon.png');
@@ -3735,7 +3736,6 @@ function Header({
   const initials = initialsForUser(user, copy.guestMode);
   const notificationDetail = unreadCount > 0 ? notificationBadgeText(unreadCount) : copy.noNotifications;
   const showMenuIcon = activeTab === 'profile';
-  const headerSubtitle = activeTab === 'home' ? '' : guestMode ? copy.guestMode : user?.display_name ?? '';
 
   useEffect(() => {
     setMenuOpen(false);
@@ -3749,11 +3749,7 @@ function Header({
   return (
     <View style={styles.header}>
       <View style={styles.brandRow}>
-        <Image source={logo} style={styles.logo} />
-        <View>
-          <Text style={styles.appTitle}>EasyStudy</Text>
-          {headerSubtitle ? <Text style={styles.headerSub}>{headerSubtitle}</Text> : null}
-        </View>
+        <Image source={wordmarkLogo} style={styles.wordmarkLogo} />
       </View>
       <View style={styles.headerActions}>
         <Pressable style={styles.headerAvatarButton} accessibilityLabel={copy.openAccountMenu} onPress={() => setMenuOpen((value) => !value)}>
@@ -7244,7 +7240,6 @@ function createStyles(theme: StitchTheme) {
 	    alignItems: 'center',
 	    flex: 1,
 	    flexDirection: 'row',
-	    gap: 10,
 	    paddingRight: 12,
 	  },
 	  headerActions: {
@@ -7457,6 +7452,11 @@ function createStyles(theme: StitchTheme) {
     height: 38,
     resizeMode: 'contain',
     width: 38,
+  },
+  wordmarkLogo: {
+    height: 50,
+    resizeMode: 'contain',
+    width: 204,
   },
   appTitle: {
     color: colors.primary,
