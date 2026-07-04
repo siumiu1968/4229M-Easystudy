@@ -430,7 +430,6 @@ const APP_COPY = {
     flowDisclosureOpen: '展開',
     flowDisclosureClose: '收起',
     quickStartTitle: '快速操作',
-    quickStartSubtitle: '查看全部',
     quickFindTitle: '尋找自修室',
     quickFindBody: '附近的自修室',
     quickFindAction: '尋找',
@@ -874,7 +873,6 @@ const APP_COPY = {
     flowDisclosureOpen: 'Expand',
     flowDisclosureClose: 'Collapse',
     quickStartTitle: 'Quick actions',
-    quickStartSubtitle: 'View all',
     quickFindTitle: 'Find study room',
     quickFindBody: 'Nearby study rooms',
     quickFindAction: 'Find',
@@ -4195,16 +4193,14 @@ function HomeQuickStart({
   hasActiveSeat,
   onStartFind,
   onStartRegister,
-  onBrowseQuietRooms,
   onManageCurrentSeat,
 }: {
   hasActiveSeat: boolean;
   onStartFind: () => void | Promise<void>;
   onStartRegister: () => void | Promise<void>;
-  onBrowseQuietRooms: () => void;
   onManageCurrentSeat: () => void;
 }) {
-  const { colors, styles, theme } = useDesign();
+  const { styles, theme } = useDesign();
   const { copy } = useI18n();
   const items: Array<{
     icon: typeof Home;
@@ -4251,10 +4247,6 @@ function HomeQuickStart({
     <View style={styles.quickStartBlock}>
       <View style={styles.quickStartHeaderRow}>
         <Text style={styles.sectionTitle}>{copy.quickStartTitle}</Text>
-        <Pressable style={styles.quickStartSeeAll} onPress={onBrowseQuietRooms}>
-          <Text style={styles.quickStartSubtitle} numberOfLines={1}>{copy.quickStartSubtitle}</Text>
-          <ArrowRight color={colors.muted} size={16} strokeWidth={2.5} />
-        </Pressable>
       </View>
       <View style={styles.quickActionCards}>
         {items.map((item) => {
@@ -4523,7 +4515,6 @@ function HomeScreen({
           hasActiveSeat={Boolean(profile?.active_session)}
           onStartFind={onStartFind}
           onStartRegister={onStartRegister}
-          onBrowseQuietRooms={onBrowseQuietRooms}
           onManageCurrentSeat={onManageCurrentSeat}
         />
       ) : null}
@@ -7949,20 +7940,6 @@ function createStyles(theme: StitchTheme) {
     flexDirection: 'row',
     gap: 10,
     justifyContent: 'space-between',
-  },
-  quickStartSeeAll: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 5,
-    minHeight: 32,
-    paddingLeft: 10,
-  },
-  quickStartSubtitle: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: '900',
-    lineHeight: 15,
-    textAlign: 'right',
   },
   quickActionCards: {
     flexDirection: 'row',
