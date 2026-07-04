@@ -23,34 +23,44 @@ CREATE TABLE room (
   room_id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   location TEXT,
+  district TEXT,
+  address TEXT,
   capacity INTEGER,
-  opening_hours TEXT
+  opening_hours TEXT,
+  latitude REAL,
+  longitude REAL,
+  cover_image TEXT
 );
 
-CREATE TABLE seat (
-  seat_id TEXT PRIMARY KEY,
+CREATE TABLE favorite_room (
+  fav_id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES users(user_id),
   room_id TEXT REFERENCES room(room_id),
-  seat_label TEXT,
-  zone TEXT,
-  status TEXT
+  created_at TEXT
 );
 
 CREATE TABLE seat_session (
   session_id TEXT PRIMARY KEY,
   user_id TEXT REFERENCES users(user_id),
-  seat_id TEXT REFERENCES seat(seat_id),
+  room_id TEXT REFERENCES room(room_id),
+  seat_number TEXT,
   start_time TEXT,
   end_time TEXT,
-  status TEXT
+  status TEXT,
+  release_id TEXT
 );
 
 CREATE TABLE release (
   release_id TEXT PRIMARY KEY,
   session_id TEXT REFERENCES seat_session(session_id),
   owner_user_id TEXT REFERENCES users(user_id),
+  room_id TEXT REFERENCES room(room_id),
+  seat_number TEXT,
+  expected_release_at TEXT,
   status TEXT,
   released_at TEXT,
-  expires_at TEXT
+  expires_at TEXT,
+  queue_count INTEGER
 );
 
 CREATE TABLE queue_entry (
@@ -83,6 +93,48 @@ CREATE TABLE verification_result (
   created_at TEXT
 );
 
+CREATE TABLE student_verification_review (
+  review_id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES users(user_id),
+  student_name TEXT,
+  school_name TEXT,
+  status TEXT,
+  confidence REAL,
+  submitted_at TEXT,
+  reviewed_at TEXT
+);
+
+CREATE TABLE user_report (
+  report_id TEXT PRIMARY KEY,
+  handover_id TEXT REFERENCES handover(handover_id),
+  reporter_user_id TEXT REFERENCES users(user_id),
+  reported_user_id TEXT REFERENCES users(user_id),
+  reason TEXT,
+  ai_verdict TEXT,
+  ai_confidence REAL,
+  trust_delta INTEGER,
+  status TEXT,
+  created_at TEXT
+);
+
+CREATE TABLE appeal (
+  appeal_id TEXT PRIMARY KEY,
+  report_id TEXT REFERENCES user_report(report_id),
+  user_id TEXT REFERENCES users(user_id),
+  reason TEXT,
+  status TEXT,
+  created_at TEXT
+);
+
+CREATE TABLE admin_action (
+  action_id TEXT PRIMARY KEY,
+  admin_user_id TEXT REFERENCES users(user_id),
+  target_type TEXT,
+  target_id TEXT,
+  decision TEXT,
+  created_at TEXT
+);
+
 CREATE TABLE notification (
   notification_id TEXT PRIMARY KEY,
   user_id TEXT REFERENCES users(user_id),
@@ -99,4 +151,12 @@ CREATE TABLE availability_report (
   occupancy_level TEXT,
   reported_at TEXT,
   note TEXT
+);
+
+CREATE TABLE demo_robot_state (
+  setting_id TEXT PRIMARY KEY,
+  enabled INTEGER,
+  seed TEXT,
+  last_tick TEXT,
+  summary TEXT
 );

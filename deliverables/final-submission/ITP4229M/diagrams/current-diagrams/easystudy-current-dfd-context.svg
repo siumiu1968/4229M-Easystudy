@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1450" height="820" viewBox="0 0 1450 820">
+<defs>
+<marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+<path d="M0,0 L10,4 L0,8 Z" fill="#0B4F9C" />
+</marker>
+<filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+<feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#12325A" flood-opacity="0.12" />
+</filter>
+</defs>
+<rect width="100%" height="100%" fill="#F8FBFF" />
+<text x="40" y="48" fill="#0B4F9C" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="800" text-anchor="start">DFD Context Diagram</text>
+<text x="40" y="80" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start">Current EasyStudy boundary with Aulama ID, AI review, Admin and Ask AI.</text>
+<rect x="1020" y="32" width="18" height="18" rx="5" fill="#FFF6DD" stroke="#9CB6D5" />
+<text x="1045" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">External</text>
+<rect x="1124" y="32" width="18" height="18" rx="5" fill="#EAFBF7" stroke="#9CB6D5" />
+<text x="1149" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">Process</text>
+<rect x="1228" y="32" width="18" height="18" rx="5" fill="#E8F3FF" stroke="#9CB6D5" />
+<text x="1253" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">Store</text>
+<rect x="1332" y="32" width="18" height="18" rx="5" fill="#F4ECFF" stroke="#9CB6D5" />
+<text x="1357" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">AI/Admin</text>
+<rect x="560" y="300" width="330" height="145" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="560" y="300" width="7" height="145" rx="3.5" fill="#1268D6" />
+<text x="580" y="331" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">EasyStudy System</text>
+<text x="580" y="359" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">React Native app, web app, FastAPI API</text>
+<text x="580" y="375" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">and VPS JSON data store.</text>
+<rect x="80" y="135" width="280" height="110" rx="16" fill="#FFF6DD" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="80" y="135" width="7" height="110" rx="3.5" fill="#09B8D8" />
+<text x="100" y="166" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Student / Guest</text>
+<text x="100" y="194" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">login, browse occupancy, search,</text>
+<text x="100" y="210" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">queue and handover.</text>
+<rect x="80" y="525" width="280" height="110" rx="16" fill="#FFF6DD" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="80" y="525" width="7" height="110" rx="3.5" fill="#09B8D8" />
+<text x="100" y="556" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Seat Owner</text>
+<text x="100" y="584" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">register seat, set release time and</text>
+<text x="100" y="600" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">confirm leaving.</text>
+<rect x="1090" y="135" width="280" height="110" rx="16" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1090" y="135" width="7" height="110" rx="3.5" fill="#6F5BFF" />
+<text x="1110" y="166" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Admin</text>
+<text x="1110" y="194" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">review students, reports, appeals,</text>
+<text x="1110" y="210" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">users and demo robot.</text>
+<rect x="1090" y="525" width="280" height="110" rx="16" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1090" y="525" width="7" height="110" rx="3.5" fill="#6F5BFF" />
+<text x="1110" y="556" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Aulama / Cloud Services</text>
+<text x="1110" y="584" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Turnstile, email code,</text>
+<text x="1110" y="600" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Google/Firebase, DashScope and</text>
+<text x="1110" y="616" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Aulama CHAT.</text>
+<rect x="560" y="95" width="330" height="92" rx="8" fill="#E8F3FF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="560" y="95" width="7" height="92" rx="3.5" fill="#18A058" />
+<line x1="582" y1="95" x2="582" y2="187" stroke="#9CB6D5" stroke-width="2" />
+<text x="596" y="126" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Room catalogue</text>
+<text x="596" y="154" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">HK study room metadata, covers, opening</text>
+<text x="596" y="170" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">hours.</text>
+<rect x="560" y="580" width="330" height="92" rx="8" fill="#E8F3FF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="560" y="580" width="7" height="92" rx="3.5" fill="#18A058" />
+<line x1="582" y1="580" x2="582" y2="672" stroke="#9CB6D5" stroke-width="2" />
+<text x="596" y="611" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">EasyStudy records</text>
+<text x="596" y="639" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">users, sessions, releases, reports and</text>
+<text x="596" y="655" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">notifications.</text>
+<line x1="360" y1="190" x2="560" y2="335" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="384.0" y="238.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="460.0" y="254.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">requests</text>
+<line x1="560" y1="380" x2="360" y2="580" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="384.0" y="456.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="460.0" y="472.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">results/alerts</text>
+<line x1="360" y1="580" x2="560" y2="410" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="384.0" y="471.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="460.0" y="487.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">release/confirm</text>
+<line x1="890" y1="335" x2="1090" y2="190" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="914.0" y="238.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="990.0" y="254.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">dashboard data</text>
+<line x1="1090" y1="580" x2="890" y2="410" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="914.0" y="471.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="990.0" y="487.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">auth/AI/chat</text>
+<line x1="725" y1="187" x2="725" y2="300" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="649.0" y="219.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="725.0" y="235.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">room data</text>
+<line x1="725" y1="445" x2="725" y2="580" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="649.0" y="488.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="725.0" y="504.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">persist state</text>
+</svg>

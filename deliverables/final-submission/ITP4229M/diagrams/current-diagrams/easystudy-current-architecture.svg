@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="930" viewBox="0 0 1600 930">
+<defs>
+<marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+<path d="M0,0 L10,4 L0,8 Z" fill="#0B4F9C" />
+</marker>
+<filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+<feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#12325A" flood-opacity="0.12" />
+</filter>
+</defs>
+<rect width="100%" height="100%" fill="#F8FBFF" />
+<text x="40" y="48" fill="#0B4F9C" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="800" text-anchor="start">EasyStudy Current Architecture</text>
+<text x="40" y="80" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start">C4-style container diagram for the final July 2026 app.</text>
+<rect x="1170" y="32" width="18" height="18" rx="5" fill="#FFF6DD" stroke="#9CB6D5" />
+<text x="1195" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">External</text>
+<rect x="1274" y="32" width="18" height="18" rx="5" fill="#EAFBF7" stroke="#9CB6D5" />
+<text x="1299" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">Process</text>
+<rect x="1378" y="32" width="18" height="18" rx="5" fill="#E8F3FF" stroke="#9CB6D5" />
+<text x="1403" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">Store</text>
+<rect x="1482" y="32" width="18" height="18" rx="5" fill="#F4ECFF" stroke="#9CB6D5" />
+<text x="1507" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">AI/Admin</text>
+<rect x="70" y="150" width="310" height="125" rx="16" fill="#FFF6DD" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="70" y="150" width="7" height="125" rx="3.5" fill="#09B8D8" />
+<text x="90" y="181" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Android APK / Web</text>
+<text x="90" y="209" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">React Native, Expo, web deployment at</text>
+<text x="90" y="225" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">/easystudy, camera/photo and location</text>
+<text x="90" y="241" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">UI.</text>
+<rect x="70" y="330" width="310" height="125" rx="16" fill="#FFF6DD" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="70" y="330" width="7" height="125" rx="3.5" fill="#09B8D8" />
+<text x="90" y="361" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Guest and student users</text>
+<text x="90" y="389" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Browse occupancy as guest; registered</text>
+<text x="90" y="405" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">users can queue, verify and handover.</text>
+<rect x="460" y="150" width="360" height="125" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="460" y="150" width="7" height="125" rx="3.5" fill="#0E8A7A" />
+<text x="480" y="181" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">EasyStudy UI shell</text>
+<text x="480" y="209" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Home greeting, hero search, room covers,</text>
+<text x="480" y="225" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">favourites, bottom bar, Ask AI, Focus,</text>
+<text x="480" y="241" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Profile.</text>
+<rect x="460" y="330" width="360" height="125" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="460" y="330" width="7" height="125" rx="3.5" fill="#1268D6" />
+<text x="480" y="361" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Aulama ID entry</text>
+<text x="480" y="389" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Cloudflare Turnstile, email code,</text>
+<text x="480" y="405" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">email/password, Google option and session</text>
+<text x="480" y="421" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">restore.</text>
+<rect x="900" y="150" width="340" height="125" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="900" y="150" width="7" height="125" rx="3.5" fill="#1268D6" />
+<text x="920" y="181" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">FastAPI API</text>
+<text x="920" y="209" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">aulama.org/easystudy-api/api; auth, rooms,</text>
+<text x="920" y="225" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">seats, release, reports, admin.</text>
+<rect x="900" y="330" width="340" height="125" rx="8" fill="#E8F3FF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="900" y="330" width="7" height="125" rx="3.5" fill="#18A058" />
+<line x1="922" y1="330" x2="922" y2="455" stroke="#9CB6D5" stroke-width="2" />
+<text x="936" y="361" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">VPS JSON demo store</text>
+<text x="936" y="389" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Users, sessions, releases, queue, reports,</text>
+<text x="936" y="405" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">notifications and demo state.</text>
+<rect x="900" y="510" width="340" height="125" rx="16" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="900" y="510" width="7" height="125" rx="3.5" fill="#6F5BFF" />
+<text x="920" y="541" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">AI / review layer</text>
+<text x="920" y="569" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">DashScope Qwen-VL, HK school matching,</text>
+<text x="920" y="585" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">report confidence and manual review.</text>
+<rect x="1320" y="130" width="220" height="90" rx="16" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1320" y="130" width="7" height="90" rx="3.5" fill="#D99100" />
+<text x="1340" y="161" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Cloudflare</text>
+<text x="1340" y="189" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Turnstile human</text>
+<text x="1340" y="205" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">verification.</text>
+<rect x="1320" y="255" width="220" height="90" rx="16" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1320" y="255" width="7" height="90" rx="3.5" fill="#6F5BFF" />
+<text x="1340" y="286" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Aulama CHAT</text>
+<text x="1340" y="314" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Ask AI launch and quota</text>
+<text x="1340" y="330" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">role.</text>
+<rect x="1320" y="380" width="220" height="90" rx="16" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1320" y="380" width="7" height="90" rx="3.5" fill="#D64545" />
+<text x="1340" y="411" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Google/Firebase</text>
+<text x="1340" y="439" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Native token boundary and</text>
+<text x="1340" y="455" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">photoURL.</text>
+<rect x="1320" y="505" width="220" height="90" rx="8" fill="#E8F3FF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1320" y="505" width="7" height="90" rx="3.5" fill="#18A058" />
+<line x1="1342" y1="505" x2="1342" y2="595" stroke="#9CB6D5" stroke-width="2" />
+<text x="1356" y="536" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Official data</text>
+<text x="1356" y="564" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">HK school records and</text>
+<text x="1356" y="580" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">library metadata.</text>
+<rect x="900" y="690" width="340" height="110" rx="16" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="900" y="690" width="7" height="110" rx="3.5" fill="#0E8A7A" />
+<text x="920" y="721" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Admin demo robot</text>
+<text x="920" y="749" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Seeds realistic users, seat sessions,</text>
+<text x="920" y="765" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">releases, reports and occupancy trends.</text>
+<line x1="380" y1="210" x2="460" y2="210" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="344.0" y="186.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="420.0" y="202.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">HTTPS</text>
+<line x1="380" y1="392" x2="460" y2="392" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="344.0" y="368.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="420.0" y="384.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">login</text>
+<line x1="820" y1="210" x2="900" y2="210" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="784.0" y="186.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="860.0" y="202.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">REST JSON</text>
+<line x1="820" y1="392" x2="900" y2="392" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="784.0" y="368.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="860.0" y="384.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">token</text>
+<line x1="1070" y1="275" x2="1070" y2="330" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="994.0" y="278.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1070.0" y="294.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">persist</text>
+<line x1="1070" y1="455" x2="1070" y2="510" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="994.0" y="458.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1070.0" y="474.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">AI checks</text>
+<line x1="1240" y1="190" x2="1320" y2="175" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="1204.0" y="158.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1280.0" y="174.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">verify</text>
+<line x1="820" y1="392" x2="1320" y2="300" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="994.0" y="322.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1070.0" y="338.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">Ask AI</text>
+<line x1="820" y1="392" x2="1320" y2="425" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="994.0" y="384.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1070.0" y="400.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">Google option</text>
+<line x1="1240" y1="575" x2="1320" y2="550" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="1204.0" y="538.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1280.0" y="554.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">school/library lookup</text>
+<line x1="1070" y1="635" x2="1070" y2="690" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="994.0" y="638.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1070.0" y="654.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">seed data</text>
+</svg>

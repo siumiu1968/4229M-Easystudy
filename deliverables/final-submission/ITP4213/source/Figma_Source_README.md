@@ -5,7 +5,8 @@ This package includes `easystudy-figma-import.svg`, which can be imported into F
 
 An editable Figma web file has also been created:
 
-- EasyStudy Final UI Handoff: https://www.figma.com/design/Uxi4bnMJPzViN1WEnyFpZm
+- EasyStudy Final UI Handoff 2026-07-05: https://www.figma.com/design/u87EqBdjvU8JFpsyN00vZy
+- Historical screen handoff: https://www.figma.com/design/Uxi4bnMJPzViN1WEnyFpZm
 - Local preview: `figma-handoff/easystudy-final-ui-handoff-preview.png`
 
 Current live Figma contents:

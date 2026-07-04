@@ -9,6 +9,19 @@ This folder records the final Figma handoff for the current EasyStudy UI.
 - File key: `Uxi4bnMJPzViN1WEnyFpZm`
 - Created under: `250047027's team`
 
+## Editable Connector Fallback
+
+- File: EasyStudy Final UI Handoff 2026-07-05
+- URL: https://www.figma.com/design/u87EqBdjvU8JFpsyN00vZy
+- File key: `u87EqBdjvU8JFpsyN00vZy`
+- Created under: `250345400's team`
+
+The Codex Figma connector currently cannot edit the older
+`Uxi4bnMJPzViN1WEnyFpZm` file because the connected account does not have edit
+access. The 2026-07-05 fallback file is therefore the editable connector-visible
+handoff board for final submission. The older file and its preview are retained
+as historical UI-screen evidence.
+
 ## Contents
 
 - Editable current-app mobile screens:
@@ -46,8 +59,8 @@ The Figma API creates an editable Figma web file, but it does not directly expor
 
 To create the local `.fig` file for submission:
 
-1. Open https://www.figma.com/design/Uxi4bnMJPzViN1WEnyFpZm.
-2. Confirm the file opens as `EasyStudy Final UI Handoff`.
+1. Open https://www.figma.com/design/u87EqBdjvU8JFpsyN00vZy.
+2. Confirm the file opens as `EasyStudy Final UI Handoff 2026-07-05`.
 3. In Figma, choose `File` -> `Save local copy`.
 4. Save the downloaded `.fig` file into this folder or the ITP4213 submission source folder.
 

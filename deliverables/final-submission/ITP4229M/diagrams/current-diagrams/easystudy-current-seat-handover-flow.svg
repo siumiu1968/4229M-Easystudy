@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1650" height="950" viewBox="0 0 1650 950">
+<defs>
+<marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+<path d="M0,0 L10,4 L0,8 Z" fill="#0B4F9C" />
+</marker>
+<filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+<feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#12325A" flood-opacity="0.12" />
+</filter>
+</defs>
+<rect width="100%" height="100%" fill="#F8FBFF" />
+<text x="40" y="48" fill="#0B4F9C" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="800" text-anchor="start">Seat Registration, Release, Queue and Handover</text>
+<text x="40" y="80" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start">Current user journey with seat privacy and adjustable release time.</text>
+<rect x="1220" y="32" width="18" height="18" rx="5" fill="#FFF6DD" stroke="#9CB6D5" />
+<text x="1245" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">External</text>
+<rect x="1324" y="32" width="18" height="18" rx="5" fill="#EAFBF7" stroke="#9CB6D5" />
+<text x="1349" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">Process</text>
+<rect x="1428" y="32" width="18" height="18" rx="5" fill="#E8F3FF" stroke="#9CB6D5" />
+<text x="1453" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">Store</text>
+<rect x="1532" y="32" width="18" height="18" rx="5" fill="#F4ECFF" stroke="#9CB6D5" />
+<text x="1557" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">AI/Admin</text>
+<rect x="70" y="145" width="250" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="70" y="145" width="7" height="110" rx="3.5" fill="#0E8A7A" />
+<text x="90" y="176" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Select room</text>
+<text x="90" y="204" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">search, current district,</text>
+<text x="90" y="220" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">favourite, nearest</text>
+<rect x="385" y="145" width="250" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="385" y="145" width="7" height="110" rx="3.5" fill="#0E8A7A" />
+<text x="405" y="176" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Choose role</text>
+<text x="405" y="204" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">find a seat or register current</text>
+<text x="405" y="220" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">seat</text>
+<rect x="700" y="145" width="250" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="700" y="145" width="7" height="110" rx="3.5" fill="#0E8A7A" />
+<text x="720" y="176" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Register seat</text>
+<text x="720" y="204" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">seat number stored privately</text>
+<rect x="1015" y="145" width="250" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1015" y="145" width="7" height="110" rx="3.5" fill="#0E8A7A" />
+<text x="1035" y="176" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Set release</text>
+<text x="1035" y="204" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">default 10 minutes; user can</text>
+<text x="1035" y="220" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">adjust &gt;=10</text>
+<rect x="1330" y="145" width="250" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1330" y="145" width="7" height="110" rx="3.5" fill="#0E8A7A" />
+<text x="1350" y="176" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Publish release</text>
+<text x="1350" y="204" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">open queue from active session</text>
+<rect x="70" y="435" width="250" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="70" y="435" width="7" height="110" rx="3.5" fill="#0E8A7A" />
+<text x="90" y="466" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Queue user joins</text>
+<text x="90" y="494" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">position and active claim</text>
+<rect x="385" y="435" width="250" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="385" y="435" width="7" height="110" rx="3.5" fill="#0E8A7A" />
+<text x="405" y="466" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Accept claim</text>
+<text x="405" y="494" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">first user accepts; others wait</text>
+<rect x="700" y="435" width="250" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="700" y="435" width="7" height="110" rx="3.5" fill="#0E8A7A" />
+<text x="720" y="466" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Owner confirms</text>
+<text x="720" y="494" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">leaving user confirms</text>
+<rect x="1015" y="435" width="250" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1015" y="435" width="7" height="110" rx="3.5" fill="#0E8A7A" />
+<text x="1035" y="466" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Receiver confirms</text>
+<text x="1035" y="494" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">arriving user confirms</text>
+<rect x="1330" y="435" width="250" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1330" y="435" width="7" height="110" rx="3.5" fill="#0E8A7A" />
+<text x="1350" y="466" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Completed record</text>
+<text x="1350" y="494" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">profile history and</text>
+<text x="1350" y="510" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">notifications</text>
+<rect x="700" y="710" width="250" height="110" rx="28" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="700" y="710" width="7" height="110" rx="3.5" fill="#D64545" />
+<text x="720" y="741" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Report once</text>
+<text x="720" y="769" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">reason + evidence image + AI;</text>
+<text x="720" y="785" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">deduct 10 only once</text>
+<rect x="1015" y="710" width="250" height="110" rx="28" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1015" y="710" width="7" height="110" rx="3.5" fill="#6F5BFF" />
+<text x="1035" y="741" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Appeal / admin</text>
+<text x="1035" y="769" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">manual review when AI is</text>
+<text x="1035" y="785" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">unclear or user appeals</text>
+<line x1="320" y1="200" x2="385" y2="200" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="276.5" y="176.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="352.5" y="192.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">open</text>
+<line x1="635" y1="200" x2="700" y2="200" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="591.5" y="176.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="667.5" y="192.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">register</text>
+<line x1="950" y1="200" x2="1015" y2="200" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="906.5" y="176.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="982.5" y="192.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">active</text>
+<line x1="1265" y1="200" x2="1330" y2="200" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="1221.5" y="176.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1297.5" y="192.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">offer</text>
+<line x1="1455" y1="255" x2="195" y2="435" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="749.0" y="321.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="825.0" y="337.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">visible release</text>
+<line x1="320" y1="490" x2="385" y2="490" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="276.5" y="466.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="352.5" y="482.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">queue</text>
+<line x1="635" y1="490" x2="700" y2="490" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="591.5" y="466.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="667.5" y="482.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">accepted</text>
+<line x1="950" y1="490" x2="1015" y2="490" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="906.5" y="466.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="982.5" y="482.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">owner ok</text>
+<line x1="1265" y1="490" x2="1330" y2="490" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="1221.5" y="466.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1297.5" y="482.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">receiver ok</text>
+<line x1="825" y1="545" x2="825" y2="710" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="749.0" y="603.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="825.0" y="619.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">dispute</text>
+<line x1="950" y1="765" x2="1015" y2="765" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="906.5" y="741.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="982.5" y="757.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">appeal</text>
+<text x="70" y="880" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="500" text-anchor="start">Privacy rule: exact occupied seat numbers are stored for backend/admin workflow, but public room cards show occupancy and release</text>
+<text x="70" y="900" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="500" text-anchor="start">opportunities rather than exposing every active user&#x27;s seat.</text>
+</svg>

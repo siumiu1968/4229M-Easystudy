@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="820" viewBox="0 0 1500 820">
+<defs>
+<marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+<path d="M0,0 L10,4 L0,8 Z" fill="#0B4F9C" />
+</marker>
+<filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+<feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#12325A" flood-opacity="0.12" />
+</filter>
+</defs>
+<rect width="100%" height="100%" fill="#F8FBFF" />
+<text x="40" y="48" fill="#0B4F9C" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="800" text-anchor="start">Current Login / Registration Flow</text>
+<text x="40" y="80" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start">Unified Aulama ID entry replaces the old separate Firebase-only story.</text>
+<rect x="1070" y="32" width="18" height="18" rx="5" fill="#FFF6DD" stroke="#9CB6D5" />
+<text x="1095" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">External</text>
+<rect x="1174" y="32" width="18" height="18" rx="5" fill="#EAFBF7" stroke="#9CB6D5" />
+<text x="1199" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">Process</text>
+<rect x="1278" y="32" width="18" height="18" rx="5" fill="#E8F3FF" stroke="#9CB6D5" />
+<text x="1303" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">Store</text>
+<rect x="1382" y="32" width="18" height="18" rx="5" fill="#F4ECFF" stroke="#9CB6D5" />
+<text x="1407" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">AI/Admin</text>
+<rect x="80" y="165" width="235" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="80" y="165" width="7" height="110" rx="3.5" fill="#1268D6" />
+<text x="100" y="196" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Welcome screen</text>
+<text x="100" y="224" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">logo, slogan, guest mode</text>
+<rect x="370" y="165" width="235" height="110" rx="28" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="370" y="165" width="7" height="110" rx="3.5" fill="#1268D6" />
+<text x="390" y="196" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Cloudflare Turnstile</text>
+<text x="390" y="224" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">human verification token</text>
+<rect x="660" y="165" width="235" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="660" y="165" width="7" height="110" rx="3.5" fill="#1268D6" />
+<text x="680" y="196" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Email code</text>
+<text x="680" y="224" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">send and verify before</text>
+<text x="680" y="240" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">register</text>
+<rect x="950" y="165" width="235" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="950" y="165" width="7" height="110" rx="3.5" fill="#1268D6" />
+<text x="970" y="196" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Aulama ID account</text>
+<text x="970" y="224" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">email/password or Google</text>
+<text x="970" y="240" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">option</text>
+<rect x="1240" y="165" width="235" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1240" y="165" width="7" height="110" rx="3.5" fill="#1268D6" />
+<text x="1260" y="196" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">EasyStudy profile</text>
+<text x="1260" y="224" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">photoURL, role, trust score</text>
+<rect x="370" y="440" width="235" height="110" rx="28" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="370" y="440" width="7" height="110" rx="3.5" fill="#6F5BFF" />
+<text x="390" y="471" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Google option</text>
+<text x="390" y="499" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">native flow requires real</text>
+<text x="390" y="515" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">account</text>
+<rect x="660" y="440" width="235" height="110" rx="28" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="660" y="440" width="7" height="110" rx="3.5" fill="#6F5BFF" />
+<text x="680" y="471" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Firebase token boundary</text>
+<text x="680" y="499" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">token exchange documented</text>
+<text x="680" y="515" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">honestly</text>
+<rect x="950" y="440" width="235" height="110" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="950" y="440" width="7" height="110" rx="3.5" fill="#6F5BFF" />
+<text x="970" y="471" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Session restored</text>
+<text x="970" y="499" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">cookie/token keeps login</text>
+<text x="970" y="515" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">state</text>
+<line x1="315" y1="220" x2="370" y2="220" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="266.5" y="196.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="342.5" y="212.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">register</text>
+<line x1="605" y1="220" x2="660" y2="220" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="556.5" y="196.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="632.5" y="212.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">human token</text>
+<line x1="895" y1="220" x2="950" y2="220" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="846.5" y="196.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="922.5" y="212.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">email token</text>
+<line x1="1185" y1="220" x2="1240" y2="220" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="1136.5" y="196.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1212.5" y="212.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">profile</text>
+<line x1="488" y1="275" x2="488" y2="440" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="412.0" y="333.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="488.0" y="349.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">Google</text>
+<line x1="605" y1="495" x2="660" y2="495" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="556.5" y="471.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="632.5" y="487.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">ID token</text>
+<line x1="895" y1="495" x2="950" y2="495" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="846.5" y="471.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="922.5" y="487.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">accepted</text>
+<line x1="1068" y1="440" x2="1068" y2="275" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="992.0" y="333.5" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1068.0" y="349.5" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">restore</text>
+<text x="80" y="680" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="500" text-anchor="start">Report update: the old diagrams implied Firebase was the main app account system. The current app uses Aulama ID with Cloudflare human</text>
+<text x="80" y="700" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="500" text-anchor="start">check and email code, while Google/Firebase remains a linked token path and native proof boundary.</text>
+</svg>
