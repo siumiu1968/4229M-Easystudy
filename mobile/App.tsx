@@ -580,7 +580,7 @@ const APP_COPY = {
     focusTitle: '專注工具',
     focusSubtitle: '使用番茄鐘和專注聲音，管理自修室溫習節奏。',
     pomodoroTitle: '番茄鐘',
-    pomodoroBody: '以 25 分鐘專注、5 分鐘休息為基礎；狀態只保存在本機，不會影響座位交接資料。',
+    pomodoroBody: '25 分鐘專注、5 分鐘休息；只保存在本機。',
     pomodoroStepsTitle: '建議節奏',
     pomodoroFocusChip: '專注 25 分鐘',
     pomodoroBreakChip: '休息 5 分鐘',
@@ -1002,7 +1002,7 @@ const APP_COPY = {
     focusTitle: 'Focus tools',
     focusSubtitle: 'Use a Pomodoro timer and focus sound modes to manage study-room sessions.',
     pomodoroTitle: 'Pomodoro timer',
-    pomodoroBody: '25 minutes focus and 5 minutes break; this local state does not touch seat handover data.',
+    pomodoroBody: '25 minutes focus, 5 minutes break; saved only on this device.',
     pomodoroStepsTitle: 'Suggested rhythm',
     pomodoroFocusChip: 'Focus 25 min',
     pomodoroBreakChip: 'Break 5 min',
@@ -3715,29 +3715,26 @@ function FloatingAccent({
   const scale = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (Platform.OS === 'web') return undefined;
-    const animation = Animated.sequence([
-      Animated.delay(delay),
-      Animated.timing(scale, {
-        toValue: 1,
-        duration,
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(scale, {
-        toValue: 0.35,
-        duration: Math.round(duration * 0.55),
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: true,
-      }),
-    ]);
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.timing(scale, {
+          toValue: 1,
+          duration,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(scale, {
+          toValue: 0.35,
+          duration: Math.round(duration * 0.55),
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ]),
+    );
     animation.start();
     return () => animation.stop();
   }, [delay, duration, scale]);
-
-  if (Platform.OS === 'web') {
-    return <View pointerEvents="none" style={style} />;
-  }
 
   return (
     <Animated.View
@@ -4926,24 +4923,34 @@ function FocusToolsScreen({
       <Text style={styles.screenTitle}>{copy.focusTitle}</Text>
       <Text style={styles.screenSubtitle}>{copy.focusSubtitle}</Text>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>{copy.pomodoroTitle}</Text>
-        <Text style={styles.cardText}>{copy.pomodoroBody}</Text>
+      <LinearGradient colors={['rgba(6, 78, 140, 0.22)', 'rgba(8, 122, 141, 0.14)', 'rgba(15, 122, 91, 0.10)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.focusPomodoroCard}>
+        <View style={styles.focusHeroHeader}>
+          <View style={styles.flex}>
+            <Text style={styles.focusKicker}>{copy.pomodoroTitle}</Text>
+            <Text style={styles.focusHeroTitle}>{mode === 'focus' ? copy.focusModeTitle : copy.breakModeTitle}</Text>
+            <Text style={styles.focusHeroBody} numberOfLines={2}>{copy.pomodoroBody}</Text>
+          </View>
+          <View style={[styles.timerStatePill, running && styles.timerStatePillActive]}>
+            <Clock3 size={14} color={running ? '#FFFFFF' : colors.primary} />
+            <Text style={[styles.timerStateText, running && styles.timerStateTextActive]}>{status}</Text>
+          </View>
+        </View>
+
         <PomodoroRhythmChips />
-        <View style={styles.segment}>
+
+        <View style={[styles.segment, styles.focusSegment]}>
           <SegmentButton active={mode === 'focus'} label={copy.focusModeTitle} onPress={() => onMode('focus')} />
           <SegmentButton active={mode === 'break'} label={copy.breakModeTitle} onPress={() => onMode('break')} />
         </View>
-        <LinearGradient colors={['rgba(6, 78, 140, 0.16)', 'rgba(8, 122, 141, 0.13)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.timerPanel}>
+
+        <LinearGradient colors={['rgba(6, 78, 140, 0.24)', 'rgba(8, 122, 141, 0.16)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.timerPanel}>
           <FloatingAccent style={styles.timerPatternDotOne} duration={3600} />
           <FloatingAccent style={styles.timerPatternDotTwo} delay={400} duration={4300} />
           <View style={styles.timerMetaRow}>
-            <View style={[styles.timerStatePill, running && styles.timerStatePillActive]}>
-              <Clock3 size={14} color={running ? '#FFFFFF' : colors.primary} />
-              <Text style={[styles.timerStateText, running && styles.timerStateTextActive]}>{status}</Text>
-            </View>
             <Text style={styles.timerModeLabel}>{mode === 'focus' ? copy.focusModeTitle : copy.breakModeTitle}</Text>
+            <Text style={styles.timerModeLabel}>{Math.round(progress * 100)}%</Text>
           </View>
+
           <TomatoTimerVisual
             value={formatTimer(remainingSeconds)}
             progress={progress}
@@ -4951,20 +4958,22 @@ function FocusToolsScreen({
             runningLabel={copy.pomodoroLive}
             readyLabel={copy.pomodoroReadyHint}
           />
+          <View style={styles.focusActionRow}>
+            <PrimaryAction
+              icon={Clock3}
+              label={running ? copy.pauseFocus : copy.startFocus}
+              onPress={onToggleRunning}
+            />
+            <SmallAction label={copy.resetFocus} tone="ghost" onPress={onReset} />
+          </View>
           <View style={styles.timerProgressTrack}>
             <View style={[styles.timerProgressFill, { width: progressWidth }]} />
           </View>
           <Text style={styles.mutedText}>{copy.focusSessionCount}: {completedSessions}</Text>
         </LinearGradient>
-        <PrimaryAction
-          icon={Clock3}
-          label={running ? copy.pauseFocus : copy.startFocus}
-          onPress={onToggleRunning}
-        />
-        <SmallAction label={copy.resetFocus} tone="ghost" onPress={onReset} />
-      </View>
+      </LinearGradient>
 
-      <View style={styles.card}>
+      <View style={styles.focusSoundCard}>
         <Text style={styles.cardTitle}>{copy.studySoundTitle}</Text>
         <Text style={styles.cardText}>{copy.studySoundBody}</Text>
         <View style={styles.settingsOptionGrid}>
@@ -5027,12 +5036,64 @@ function TomatoTimerVisual({
   readyLabel: string;
 }) {
   const { colors, styles } = useDesign();
+  const orbit = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(0)).current;
   const progressDegrees = `${Math.round(progress * 360)}deg`;
+  const orbitRotation = orbit.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  const pulseStyle = {
+    opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.38, 0.88] }),
+    transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.1] }) }],
+  };
+
+  useEffect(() => {
+    if (!running) {
+      orbit.stopAnimation();
+      pulse.stopAnimation();
+      pulse.setValue(0);
+      return undefined;
+    }
+    const spin = Animated.loop(
+      Animated.timing(orbit, {
+        toValue: 1,
+        duration: 7800,
+        easing: Easing.linear,
+        useNativeDriver: Platform.OS !== 'web',
+      }),
+    );
+    const breathe = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 1600,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 1600,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ]),
+    );
+    orbit.setValue(0);
+    spin.start();
+    breathe.start();
+    return () => {
+      spin.stop();
+      breathe.stop();
+    };
+  }, [orbit, pulse, running]);
+
   return (
     <View style={styles.tomatoWrap}>
+      <Animated.View style={[styles.tomatoPulseHalo, running && pulseStyle]} />
+      <Animated.View style={[styles.tomatoOrbitRing, { transform: [{ rotate: orbitRotation }] }]}>
+        <View style={styles.tomatoOrbitDot} />
+      </Animated.View>
       <View style={[styles.tomatoGlow, running && styles.tomatoGlowActive]} />
       <View style={[styles.tomatoLeafCluster, { transform: [{ rotate: progressDegrees }] }]}>
-        <Leaf color="#2BB673" fill="#8BDF7D" size={34} strokeWidth={2.4} />
+        <Leaf color="#2BB673" fill="#8BDF7D" size={28} strokeWidth={2.4} />
       </View>
       <LinearGradient colors={['#FF6B4A', '#E64536', '#C82432']} start={{ x: 0.15, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tomatoBody}>
         <View style={styles.tomatoHighlight} />
@@ -6095,6 +6156,7 @@ function BottomNav({ active, onSelect, onAskAi }: { active: MainTab; onSelect: (
       {leftItems.map(renderItem)}
       <View style={styles.navAskAiSlot}>
         <View style={styles.navAskAiGlow} pointerEvents="none" />
+        <View style={styles.navAskAiRing} pointerEvents="none" />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={copy.aulamaChatAction}
@@ -6487,7 +6549,7 @@ function StudentVerificationDialog({
 function createStyles(theme: StitchTheme) {
   const colors = theme.colors;
   const softPrimaryBg = theme.dark ? colors.surfaceHigh : '#E7F2FA';
-  const activeNavBg = theme.dark ? 'rgba(246, 200, 59, 0.24)' : 'rgba(6, 78, 140, 0.12)';
+  const activeNavBg = theme.dark ? 'rgba(111, 229, 208, 0.16)' : 'rgba(8, 122, 141, 0.12)';
   const activeAccentBg = theme.dark ? colors.successContainer : '#E8F4F8';
   const activeAccentBorder = theme.dark ? colors.secondaryContainer : 'rgba(8, 122, 141, 0.34)';
   const activeAccentText = theme.dark ? colors.secondary : colors.primary;
@@ -8465,6 +8527,60 @@ function createStyles(theme: StitchTheme) {
 	    fontSize: 14,
 	    lineHeight: 20,
 	  },
+  focusPomodoroCard: {
+    borderColor: activeAccentBorder,
+    borderRadius: 24,
+    borderWidth: 1,
+    gap: 16,
+    overflow: 'hidden',
+    padding: 16,
+    position: 'relative',
+    ...cardShadow,
+  },
+  focusHeroHeader: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: 12,
+    justifyContent: 'space-between',
+  },
+  focusKicker: {
+    color: colors.secondary,
+    fontSize: 12,
+    fontWeight: '900',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  focusHeroTitle: {
+    color: colors.text,
+    fontSize: 25,
+    fontWeight: '900',
+    letterSpacing: -0.9,
+    marginTop: 4,
+  },
+  focusHeroBody: {
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 6,
+  },
+  focusSegment: {
+    backgroundColor: theme.dark ? 'rgba(9, 22, 38, 0.72)' : 'rgba(255, 255, 255, 0.72)',
+    borderColor: activeAccentBorder,
+    borderWidth: 1,
+  },
+  focusActionRow: {
+    gap: 10,
+    width: '100%',
+  },
+  focusSoundCard: {
+    backgroundColor: theme.dark ? 'rgba(13, 26, 39, 0.82)' : colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 18,
+    borderWidth: 1,
+    gap: 12,
+    padding: 14,
+    ...cardShadow,
+  },
 	  pomodoroRhythmBlock: {
 	    gap: 8,
 	  },
@@ -8488,12 +8604,13 @@ function createStyles(theme: StitchTheme) {
 	  timerPanel: {
 	    alignItems: 'center',
 	    borderColor: activeAccentBorder,
-    borderRadius: 10,
+    backgroundColor: theme.dark ? 'rgba(7, 17, 31, 0.62)' : 'rgba(255, 255, 255, 0.48)',
+    borderRadius: 22,
     borderWidth: 1,
-    gap: 10,
+    gap: 12,
     overflow: 'hidden',
     paddingHorizontal: 16,
-    paddingVertical: 18,
+    paddingVertical: 14,
     position: 'relative',
   },
   timerPatternDotOne: {
@@ -8561,17 +8678,45 @@ function createStyles(theme: StitchTheme) {
   },
   tomatoWrap: {
     alignItems: 'center',
-    height: 188,
+    height: 156,
     justifyContent: 'center',
-    width: 188,
+    width: 156,
     zIndex: 2,
+  },
+  tomatoPulseHalo: {
+    backgroundColor: theme.dark ? 'rgba(111, 229, 208, 0.14)' : 'rgba(8, 122, 141, 0.10)',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.26)' : 'rgba(8, 122, 141, 0.18)',
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 154,
+    position: 'absolute',
+    width: 154,
+  },
+  tomatoOrbitRing: {
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.44)' : 'rgba(6, 78, 140, 0.24)',
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 142,
+    position: 'absolute',
+    width: 142,
+  },
+  tomatoOrbitDot: {
+    backgroundColor: colors.secondary,
+    borderColor: theme.dark ? colors.background : colors.surface,
+    borderRadius: 999,
+    borderWidth: 2,
+    height: 14,
+    left: 64,
+    position: 'absolute',
+    top: -7,
+    width: 14,
   },
   tomatoGlow: {
     backgroundColor: 'rgba(255, 111, 79, 0.20)',
     borderRadius: 999,
-    height: 178,
+    height: 134,
     position: 'absolute',
-    width: 178,
+    width: 134,
   },
   tomatoGlowActive: {
     backgroundColor: 'rgba(255, 111, 79, 0.32)',
@@ -8584,27 +8729,27 @@ function createStyles(theme: StitchTheme) {
   tomatoBody: {
     alignItems: 'center',
     borderColor: 'rgba(255, 255, 255, 0.42)',
-    borderRadius: 74,
+    borderRadius: 64,
     borderWidth: 2,
-    height: 148,
+    height: 128,
     justifyContent: 'center',
     overflow: 'hidden',
     paddingTop: 10,
-    width: 148,
+    width: 128,
   },
   tomatoHighlight: {
     backgroundColor: 'rgba(255, 255, 255, 0.32)',
     borderRadius: 999,
-    height: 42,
-    left: 26,
+    height: 36,
+    left: 22,
     position: 'absolute',
-    top: 24,
+    top: 22,
     transform: [{ rotate: '-18deg' }],
     width: 18,
   },
   tomatoTimerValue: {
     color: '#FFFFFF',
-    fontSize: 31,
+    fontSize: 28,
     fontWeight: '900',
     letterSpacing: -1,
     marginTop: 2,
@@ -9490,28 +9635,32 @@ function createStyles(theme: StitchTheme) {
   },
   bottomNav: {
     backgroundColor: colors.nav,
-    borderTopColor: colors.outlineSoft,
-    borderTopWidth: 1,
-    bottom: 0,
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.20)' : 'rgba(6, 78, 140, 0.14)',
+    borderRadius: 34,
+    borderWidth: 1,
+    bottom: IS_WEB ? 18 : 20,
     flexDirection: 'row',
-    left: 0,
+    left: 24,
     overflow: 'visible',
-    paddingBottom: IS_WEB ? 10 : 24,
-    paddingHorizontal: 10,
-    paddingTop: IS_WEB ? 6 : 8,
+    paddingBottom: IS_WEB ? 10 : 14,
+    paddingHorizontal: 12,
+    paddingTop: IS_WEB ? 10 : 12,
     position: 'absolute',
-    right: 0,
+    right: 24,
     ...navShadow,
   },
   navItem: {
     alignItems: 'center',
-    borderRadius: 999,
+    borderRadius: 26,
     flex: 1,
-    gap: 3,
-    paddingVertical: IS_WEB ? 6 : 8,
+    gap: 4,
+    minHeight: 58,
+    paddingVertical: IS_WEB ? 8 : 9,
   },
   navItemActive: {
     backgroundColor: activeNavBg,
+    borderColor: theme.dark ? 'rgba(111, 229, 208, 0.16)' : 'rgba(8, 122, 141, 0.14)',
+    borderWidth: 1,
   },
   navAskAiSlot: {
     alignItems: 'center',
@@ -9521,34 +9670,44 @@ function createStyles(theme: StitchTheme) {
     overflow: 'visible',
   },
   navAskAiGlow: {
-    backgroundColor: theme.dark ? 'rgba(34, 211, 238, 0.08)' : 'rgba(14, 165, 233, 0.08)',
+    backgroundColor: theme.dark ? 'rgba(34, 211, 238, 0.16)' : 'rgba(14, 165, 233, 0.12)',
     borderRadius: 999,
     elevation: theme.dark ? 0 : 6,
-    height: 76,
+    height: 88,
     position: 'absolute',
     shadowColor: theme.dark ? '#22D3EE' : '#0EA5E9',
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: theme.dark ? 0.30 : 0.20,
-    shadowRadius: 18,
-    top: -34,
-    width: 76,
+    shadowOpacity: theme.dark ? 0.42 : 0.24,
+    shadowRadius: 24,
+    top: -44,
+    width: 88,
+  },
+  navAskAiRing: {
+    backgroundColor: theme.dark ? colors.nav : colors.surface,
+    borderColor: colors.secondary,
+    borderRadius: 999,
+    borderWidth: 2,
+    height: 78,
+    position: 'absolute',
+    top: -39,
+    width: 78,
   },
   navAskAiButton: {
     backgroundColor: 'transparent',
     borderRadius: 999,
-    height: 70,
-    marginTop: -31,
+    height: 68,
+    marginTop: -35,
     overflow: 'hidden',
     shadowColor: theme.dark ? '#22D3EE' : '#0EA5E9',
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.18,
-    shadowRadius: 14,
-    width: 70,
+    shadowOpacity: 0.32,
+    shadowRadius: 18,
+    width: 68,
   },
   navAskAiButtonHover: {
-    shadowOpacity: 0.38,
-    shadowRadius: 22,
-    transform: [{ translateY: -3 }, { scale: 1.06 }],
+    shadowOpacity: 0.52,
+    shadowRadius: 26,
+    transform: [{ translateY: -4 }, { scale: 1.07 }],
   },
   navAskAiIcon: {
     height: '100%',
