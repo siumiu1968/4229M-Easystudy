@@ -65,7 +65,7 @@ module.exports = {
       predictiveBackGestureEnabled: false,
     },
     web: {
-      favicon: './assets/favicon.png',
+      favicon: './assets/easystudy-logo.png',
     },
     plugins,
   },
