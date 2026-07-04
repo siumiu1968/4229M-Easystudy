@@ -30,7 +30,7 @@ not a separate group member identity.
 - `mobile/` - Expo React Native app for the student mobile demo.
 - `backend/` - FastAPI demo API with local JSON demo storage, Aulama/Firebase token endpoints, admin review APIs, and optional DashScope/Qwen image checks.
 - `docs/screenshots/` - emulator and command evidence screenshots for the final report and PPT.
-- `docs/visual-paradigm/exports/` - final VP-style ERD and DFD images used in the report.
+- `docs/current-diagrams/` - current-state ERD, DFD, architecture, auth, handover, verification/admin, and UI journey diagrams used in the final report.
 - `design/` - Figma import board, PNG preview, brand tokens, and design brief.
 - `deliverables/` - final report, user guide, installation guide, final presentation deck, and speaking script.
 
@@ -45,8 +45,9 @@ Important conventions:
 - Run `./scripts/verify-demo.sh` before packaging or pushing.
 - Keep Firebase config, `.env` files, service accounts, `node_modules`, `.venv`,
   build folders, and Expo cache out of Git.
-- Keep proof boundaries honest: Firebase Google Sign-In, Firestore, and Android
-  local AI should only be marked completed after live evidence is captured.
+- Keep proof boundaries honest: Firebase Google Sign-In, managed database
+  migration, and Android local AI should only be marked completed after live
+  evidence is captured.
 
 ## Run The App For UI Smoke Checks
 

@@ -20,8 +20,10 @@ separated as native-build checks.
 ## Current Figma Status
 
 - Draft file: https://www.figma.com/design/gSXri0CrcBoty2DW67Oz3u
+- Editable connector fallback: https://www.figma.com/design/u87EqBdjvU8JFpsyN00vZy
 - MCP write status: blocked by the Figma Education plan tool-call limit on
-  June 4, 2026.
+  June 4, 2026 for the older draft file; the 2026-07-05 fallback file is
+  connector-visible and contains a final submission handoff board.
 - Rollback-safe source of truth: `design/easystudy-figma-import.svg`
 - Preview proof: `design/easystudy-figma-import-preview.png`
 - Token source: `design/easystudy-brand-tokens.json`

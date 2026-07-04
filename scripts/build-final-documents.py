@@ -19,6 +19,7 @@ ASSETS = OUT / "assets"
 SCREENSHOTS = ROOT / "docs" / "screenshots"
 VP = ROOT / "docs" / "visual-paradigm" / "exports"
 DIAGRAMS = ROOT / "docs" / "diagrams"
+CURRENT_DIAGRAMS = ROOT / "docs" / "current-diagrams"
 
 FINAL_REPORT = OUT / "EasyStudy_Final_Report.docx"
 FINAL_REPORT_MD = OUT / "EasyStudy_Final_Report.md"
@@ -61,18 +62,18 @@ GROUP_CONTACTS = [
 ]
 
 FEATURES = [
-    ("Aulama ID sign-in", "Completed", "The app sign-in screen uses Aulama ID email/password and a Google option; backend routes the Aulama/Firebase token to EasyStudy user records."),
-    ("Study-room search, favourites, and sorting", "Completed", "Search, district/region filters, occupancy status, favourite study-room state, people-count sorting, and nearest-first location sorting."),
-    ("Student verification", "Completed", "Student-card upload can be reviewed by DashScope/Qwen-VL backend AI, matched against official HK school names, or routed to manual review when confidence is low."),
+    ("Aulama ID sign-in", "Completed", "Unified Aulama ID email/password registration and login, with Cloudflare Turnstile human check, email verification code, Google option, session restore, and photoURL mapping when returned."),
+    ("Study-room search, favourites, and sorting", "Completed", "Home greeting, random slogan, current district, search card, region filter, room cover images, occupancy status, favourites, people-count sorting, and nearest-first location sorting."),
+    ("Student verification", "Completed", "Student-card upload shows a full-screen loading/result modal, can be reviewed by DashScope/Qwen-VL backend AI, matched against HK school records, or routed to manual review when confidence is low."),
     ("Seat registration", "Completed", "Student selects a current seat and records active session evidence."),
-    ("Release queue and handover", "Completed", "Owner releases a seat; queue student accepts; completed handover updates profile records."),
-    ("AI handover evidence review", "Completed", "Reported handover disputes can include image evidence; backend AI review classifies likely handover, empty-seat, wrong-seat, irrelevant, or unclear evidence."),
+    ("Release queue and handover", "Completed", "Owner releases a seat with an adjustable release time; minimum is 10 minutes for real handover use, while opening-hour enforcement is temporarily disabled for testing."),
+    ("AI handover evidence review", "Completed", "Reports require one submission per case, can include image evidence, AI returns a confidence verdict, and valid reports deduct 10 trust points only once."),
     ("Availability report", "Completed", "Users can submit low/medium/high occupancy reports that update room cards."),
-    ("Notifications and profile", "Completed", "Release, queue, promotion, expiry, and completed handover messages are modeled and shown."),
+    ("Notifications and profile", "Completed", "Release, queue, promotion, expiry, completed handover messages, avatar crop editor, APK download, current seat, history, and appeals are modeled and shown."),
     ("Ask AI / Aulama CHAT", "Completed", "The centre navigation action opens Aulama CHAT for study support while leaving EasyStudy's core workflow intact."),
-    ("Admin dashboard", "Completed", "Admin users can review student-verification cases, reports, appeals, active sessions, and occupancy trends."),
+    ("Admin dashboard", "Completed", "Admin users can review student-verification cases with uploaded images, remove verification for retesting, review reports/appeals, manage users, view active sessions, run the demo robot, and inspect occupancy trends."),
     ("Settings and language", "Completed", "Language switch moved into Settings and supports English / Traditional Chinese."),
-    ("Focus tools", "Completed", "25/5 Pomodoro timer and local foreground study-sound playback are local-only and do not affect backend state."),
+    ("Focus tools", "Completed", "25/5 Pomodoro timer, break/long-break modes, local foreground study-sound playback, and animation-ready UI are local-only and do not affect backend state."),
     ("Simplified mobile navigation", "Completed", "Bottom navigation uses Home, Release, centre Ask AI, Focus, and Me. Study-room details are reached from Home cards; Settings remains in the header."),
     ("Firebase Google Sign-In", "Boundary proof", "Native Android app reaches Google Play Services account setup; full Google credential to Firebase ID token to backend exchange is not yet proven."),
     ("Android local AI verifier", "Boundary proof", "Native module is callable; emulator returns AICore unsupported and app falls back safely."),
@@ -87,7 +88,7 @@ COURSE_INTEGRATION = [
     (
         "ITP4231 - Mobile Cloud Computing",
         "Django REST, FastAPI, Express, CRUD APIs, JSON, MySQL, MongoDB Atlas, third-party API integration, Docker, and client API calls.",
-        "FastAPI backend, /api/health, room/search/report/handover APIs, local JSON demo database, 10.0.2.2 emulator routing, and future Firestore path.",
+        "FastAPI backend, /api/health, room/search/report/handover APIs, VPS/local JSON demo database, 10.0.2.2 emulator routing, and future SQL/Postgres managed-database path.",
     ),
     (
         "ITP4229M - Mobile Application Development Project with AI",
@@ -107,6 +108,9 @@ REFERENCES = [
     "FastAPI Documentation. https://fastapi.tiangolo.com/",
     "Android Developers Blog. Gemma 4 and local agentic intelligence on Android. https://developer.android.com/blog/posts/gemma-4-the-new-standard-for-local-agentic-intelligence-on-android",
     "Visual Paradigm Online. Data Flow Diagram and ERD drawing tool. https://online.visual-paradigm.com/",
+    "IBM Think. What is a data flow diagram? https://www.ibm.com/think/topics/data-flow-diagram",
+    "Lucid Software. What is an entity relationship diagram? https://lucid.co/diagram/erd/tutorial",
+    "The C4 model for visualising software architecture. https://c4model.com/",
     "React Native Documentation. https://reactnative.dev/",
 ]
 
@@ -345,10 +349,10 @@ def build_final_report() -> None:
     toc(doc)
     doc.add_heading("1. Abstract", level=1)
     p(doc, "EasyStudy is a mobile prototype for students who use public-library study rooms. It helps users search study rooms, estimate occupancy, register a current seat, release a seat before leaving, join a queue, complete a handover, and record the result in a profile.")
-    p(doc, "This final report updates the earlier prototype after the app gained Aulama ID sign-in, Ask AI / Aulama CHAT access, an admin dashboard, DashScope/Qwen image verification, Focus tools, nearest-first location sorting, a simplified mobile navigation layout, a clearer settings-based language switch, current English demo screenshots, native Firebase boundary evidence, and Android local verifier boundary evidence. The report keeps implementation claims conservative: Aulama ID email/password is the current user-facing sign-in path; Google/Firebase and supported-device AICore/Gemma verification remain boundary items unless proven by a real native build/device.")
+    p(doc, "This final report updates the earlier prototype after the app gained Aulama ID sign-in, Cloudflare Turnstile, email verification codes, room cover images, current-district discovery, favourites, Ask AI / Aulama CHAT access, an admin dashboard, demo robot data generation, DashScope/Qwen image verification, manual student-review handling, report evidence review, an avatar crop editor, APK download, Focus tools, nearest-first location sorting, a simplified mobile navigation layout, a clearer settings-based language switch, current English demo screenshots, native Firebase boundary evidence, and Android local verifier boundary evidence. The report keeps implementation claims conservative: Aulama ID email/password is the current user-facing sign-in path; Google/Firebase and supported-device AICore/Gemma verification remain boundary items unless proven by a real native build/device.")
     doc.add_heading("2. Introduction", level=1)
     p(doc, "During exam seasons, students often waste time travelling to a study room without knowing whether a usable seat is available. When an existing user plans to leave, there is no fair app-based handover channel, so other students depend on luck or informal communication.")
-    p(doc, "EasyStudy addresses this by combining study-room discovery, active seat registration, release/queue/handover workflow, profile records, and notifications. The final prototype also includes a local Focus page with a Pomodoro timer and foreground study-sound playback to support the actual study session after a student finds a seat.")
+    p(doc, "EasyStudy addresses this by combining study-room discovery, favourites, active seat registration, release/queue/handover workflow, profile records, reports/appeals, notifications, student verification, and admin review. The final prototype also includes a local Focus page with a Pomodoro timer and foreground study-sound playback to support the actual study session after a student finds a seat.")
     p(doc, "This document follows the final report requirements: functional requirements, problem analysis, detailed design, test plan/results, critical evaluation, plan comparison, references, and appendices. User Guide and Installation Guide are separate deliverables.")
     doc.add_heading("2.1 Integration of the Three Modules", level=2)
     p(doc, "Because EasyStudy is submitted across ITP4229M, ITP4231, and ITP4213, the final version intentionally maps the taught material from each module into the product, documentation, and evidence package. Moodle lab/workshop pages and downloaded worksheets were reviewed before this update.")
@@ -365,31 +369,30 @@ def build_final_report() -> None:
             ("Rollback safety", "Native Firebase/AI work must not break the app if unsupported.", "Firebase and local verifier are separated by environment/build boundaries."),
             ("Security", "No local env, Firebase config, service account, or personal email in code ZIP.", "Code-only package script validates forbidden files, Firebase config, non-school email addresses, and generic secret patterns."),
             ("Privacy", "Location is used only for nearest-first sorting and is not saved to backend state.", "Foreground location permission is requested only when the user taps the nearest sort option."),
-            ("Performance / latency", "Study-room search, queue, and handover actions should respond within a few seconds in the classroom test environment.", "Backend tests and emulator runs use local FastAPI / JSON state; Firestore migration is listed as future deployment work."),
+            ("Performance / latency", "Study-room search, queue, and handover actions should respond within a few seconds in the classroom test environment.", "Backend tests and emulator runs use FastAPI / JSON state; migration to SQL/Postgres or another managed VPS database is listed as future deployment work."),
             ("Accessibility / usability", "English and Traditional Chinese UI, readable light mode, clear Settings entry.", "Final screenshots show English UI; settings controls language and appearance."),
-            ("Capacity", "Prototype should support classroom-scale demo users, not production public load.", "Local JSON and FastAPI are suitable for 20-40 person demo/UAT; Firestore is the future deployment path for larger use."),
+            ("Capacity", "Prototype should support classroom-scale demo users, not production public load.", "VPS JSON state and FastAPI are suitable for 20-40 person demo/UAT; SQL/Postgres or another managed database is the future deployment path for larger use."),
         ],
         [1.6, 2.25, 2.6],
     )
     doc.add_heading("4. Problem Analysis", level=1)
-    p(doc, "The problem model separates student users, public study rooms, seat sessions, releases, queue entries, handovers, verification results, notifications, and availability reports. DFDs were redrawn in Visual Paradigm style to match coursework expectations.")
-    figure(doc, VP / "easystudy-erd-final.png", "Figure 1. Entity Relationship Diagram for the final EasyStudy data model.", 6.35)
-    figure(doc, VP / "easystudy-dfd-context-vp-final.png", "Figure 2. DFD Context Diagram exported from Visual Paradigm Online.", 6.35)
-    figure(doc, VP / "easystudy-dfd-level0-vp-final.png", "Figure 3. DFD Level 0 Diagram exported from Visual Paradigm Online.", 6.35)
+    p(doc, "The old report diagrams are no longer accurate because the app moved from a simple Firebase-style prototype into the current Aulama ID + VPS FastAPI + JSON demo store architecture. The final diagram set was redrawn after reviewing standard DFD/ERD/C4 diagram conventions: external actors are separated from internal processes, data stores are explicit, flow arrows are labelled, and ERD entities identify PK/FK relationships. The new diagrams below are generated from the current implementation scope rather than copied from the earlier prototype.")
+    figure(doc, CURRENT_DIAGRAMS / "easystudy-current-architecture.png", "Figure 1. Current C4-style architecture: React Native app, Aulama ID, FastAPI API, VPS JSON store, AI/admin services, and external boundaries.", 6.45)
+    figure(doc, CURRENT_DIAGRAMS / "easystudy-current-erd.png", "Figure 2. Current Entity Relationship Diagram for the VPS JSON data model and future SQL/Postgres mapping.", 6.45)
+    figure(doc, CURRENT_DIAGRAMS / "easystudy-current-dfd-context.png", "Figure 3. Current DFD Context Diagram showing students, seat owners, admin, and Aulama/cloud services around the EasyStudy boundary.", 6.45)
+    figure(doc, CURRENT_DIAGRAMS / "easystudy-current-dfd-level0.png", "Figure 4. Current DFD Level 0 Diagram covering authentication, room discovery, seat registration, release/queue, handover, reports, verification, admin/demo, and Ask AI/Focus.", 6.45)
     add_page_break(doc)
     for idx, (name, caption) in enumerate(
         [
-            ("easystudy-dfd-level1-authentication-vp-final.png", "Figure 4. Level 1 DFD: Authentication workflow."),
-            ("easystudy-dfd-level1-search-rooms-vp-final.png", "Figure 5. Level 1 DFD: Study-room search workflow."),
-            ("easystudy-dfd-level1-seat-registration-vp-final.png", "Figure 6. Level 1 DFD: Seat registration workflow."),
-            ("easystudy-dfd-level1-release-queue-vp-final.png", "Figure 7. Level 1 DFD: Release and queue workflow."),
-            ("easystudy-dfd-level1-handover-vp-final.png", "Figure 8. Level 1 DFD: Handover confirmation workflow."),
-            ("easystudy-dfd-level1-availability-report-vp-final.png", "Figure 9. Level 1 DFD: Availability report workflow."),
+            ("easystudy-current-auth-flow.png", "Figure 5. Current authentication and registration flow: welcome, Cloudflare Turnstile, email code, Aulama ID, Google/Firebase boundary, and profile restore."),
+            ("easystudy-current-seat-handover-flow.png", "Figure 6. Current seat registration, adjustable release time, queue, handover confirmation, report, and appeal flow."),
+            ("easystudy-current-verification-admin-flow.png", "Figure 7. Current student-card AI/manual review, report AI review, trust score, admin dashboard, demo robot, and analytics flow."),
+            ("easystudy-current-ui-journey.png", "Figure 8. Current UI/UX journey replacing the older text-heavy home with greeting, hero search, room cards, bottom bar, Ask AI, Focus, and Profile."),
         ],
         start=1,
     ):
-        figure(doc, VP / name, caption, 6.45)
-        if idx in {2, 4}:
+        figure(doc, CURRENT_DIAGRAMS / name, caption, 6.45)
+        if idx in {2}:
             add_page_break(doc)
     doc.add_heading("4.1 Use Case Summary", level=2)
     table(
@@ -427,7 +430,7 @@ def build_final_report() -> None:
     )
     doc.add_heading("5. Detailed Design", level=1)
     doc.add_heading("5.1 Data Design", level=2)
-    p(doc, "The demo backend currently stores state in local JSON for repeatable classroom testing. The model is intentionally close to a future Firestore structure so the project can migrate without changing the mobile workflow.")
+    p(doc, "The demo backend currently stores shared state in the VPS/local JSON store for repeatable classroom testing. The model is intentionally close to a future SQL/Postgres or managed database structure so the project can migrate without changing the mobile workflow.")
     bullets(doc, [
         "SeatSession is private until the user releases it.",
         "Room coordinates are static public metadata used only to calculate display distance from the current device location.",
@@ -443,8 +446,8 @@ def build_final_report() -> None:
         ["Layer", "Technology", "Role"],
         [
             ("Mobile", "React Native, Expo, TypeScript", "Main user workflow, location sorting, settings, Focus tools, screenshots, and demo flow."),
-            ("Backend", "FastAPI on local Mac", "Room catalogue, queue rules, controlled test data, handover completion, health check, Firebase token boundary."),
-            ("Storage", "Local JSON now, Firestore later", "Repeatable classroom state with clear cloud migration path."),
+            ("Backend", "FastAPI on Japan VPS and local Mac", "Room catalogue, queue rules, controlled test data, handover completion, health check, Aulama/Firebase token boundary."),
+            ("Storage", "VPS/local JSON now, SQL/Postgres later", "Repeatable classroom state with clear managed-database migration path."),
             ("Auth", "Aulama ID plus Firebase token endpoints", "Aulama ID email/password is the current app path; native Google proof reached Google Play Services account setup but full backend token exchange remains unproven."),
             ("Backend AI", "DashScope / Qwen-VL", "Student-card and report-evidence images can be reviewed by backend AI when a valid DashScope key is configured."),
             ("Local AI", "Android native module / AICore boundary", "Callable native verifier returns unsupported on emulator and falls back safely."),
@@ -455,12 +458,12 @@ def build_final_report() -> None:
     )
     doc.add_heading("5.3 UI Design", level=2)
     p(doc, "The final UI uses a cleaner light-mode palette, Settings-based language switching, recognizable navigation, a centre Ask AI action, and an EasyStudy brand mark. The bottom navigation was simplified because the earlier version looked crowded on mobile. Study-room detail is reached from Home cards, and Settings remains as a header icon.")
-    screenshot_row(doc, [(SCREENSHOTS / "01-home-current.png", "Figure 10. Home/Search"), (SCREENSHOTS / "02-student-verification.png", "Figure 11. Student verification"), (SCREENSHOTS / "08-settings-language.png", "Figure 12. Settings")])
-    screenshot_row(doc, [(SCREENSHOTS / "05-release-queue.png", "Figure 13. Release queue"), (SCREENSHOTS / "07-profile-result.png", "Figure 14. Profile result"), (SCREENSHOTS / "09-focus-tools.png", "Figure 15. Focus tools")])
+    screenshot_row(doc, [(SCREENSHOTS / "01-home-current.png", "Figure 9. Home/Search"), (SCREENSHOTS / "02-student-verification.png", "Figure 10. Student verification"), (SCREENSHOTS / "08-settings-language.png", "Figure 11. Settings")])
+    screenshot_row(doc, [(SCREENSHOTS / "05-release-queue.png", "Figure 12. Release queue"), (SCREENSHOTS / "07-profile-result.png", "Figure 13. Profile result"), (SCREENSHOTS / "09-focus-tools.png", "Figure 14. Focus tools")])
     doc.add_heading("5.4 Course Learning Applied to Design Decisions", level=2)
     bullets(doc, [
         "ITP4213 influenced the visible UI decisions: Aulama ID login page hierarchy, app icon/logo polish, light-mode readability, simplified mobile navigation, centre Ask AI affordance, Settings placement, and the final English screenshot set used for reporting.",
-        "ITP4231 influenced the backend and installation design: API-first separation, FastAPI endpoints, admin/review APIs, health check evidence, JSON demo storage, emulator network routing, VPS deployment, and the future path from local state to Firebase/Firestore or another cloud database.",
+        "ITP4231 influenced the backend and installation design: API-first separation, FastAPI endpoints, admin/review APIs, health check evidence, JSON demo storage, emulator network routing, VPS deployment, and the future path from JSON state to SQL/Postgres or another managed cloud database.",
         "ITP4229M influenced the project evidence: requirement scope, ERD/DFD problem analysis, project schedule comparison, GitHub/version-control packaging, Firebase and AI proof boundaries, and the final testing/evidence checklist.",
     ])
     doc.add_heading("6. Test Plan and Test Results", level=1)
@@ -480,18 +483,18 @@ def build_final_report() -> None:
         ],
         [1.45, 2.25, 2.75],
     )
-    figure(doc, SCREENSHOTS / "01-verify-script.png", "Figure 16. Fresh automated verification evidence.", 6.3)
-    figure(doc, SCREENSHOTS / "02-backend-health.png", "Figure 17. Backend health evidence.", 6.3)
-    figure(doc, SCREENSHOTS / "10-native-google-login-release-emulator.png", "Figure 18. Native Google Sign-In button evidence.", 2.3)
-    figure(doc, SCREENSHOTS / "11-google-play-services-account-setup.png", "Figure 19. Google Play Services account setup boundary evidence.", 2.3)
-    figure(doc, SCREENSHOTS / "android-local-verifier-aicore-unsupported-fallback.png", "Figure 20. Android local verifier unsupported fallback evidence.", 2.3)
+    figure(doc, SCREENSHOTS / "01-verify-script.png", "Figure 15. Fresh automated verification evidence.", 6.3)
+    figure(doc, SCREENSHOTS / "02-backend-health.png", "Figure 16. Backend health evidence.", 6.3)
+    figure(doc, SCREENSHOTS / "10-native-google-login-release-emulator.png", "Figure 17. Native Google Sign-In button evidence.", 2.3)
+    figure(doc, SCREENSHOTS / "11-google-play-services-account-setup.png", "Figure 18. Google Play Services account setup boundary evidence.", 2.3)
+    figure(doc, SCREENSHOTS / "android-local-verifier-aicore-unsupported-fallback.png", "Figure 19. Android local verifier unsupported fallback evidence.", 2.3)
     doc.add_heading("7. Critical Evaluation", level=1)
     doc.add_heading("7.1 Problems and Difficulties Encountered", level=2)
     bullets(doc, [
         "Expo Go cannot prove native Google Sign-In; the final login screen uses Aulama ID with a Google option, and native proof is separated from general UI workflow testing.",
         "AICore/Gemma-style verification depends on a supported Android runtime; the emulator returned a documented unsupported result.",
         "DashScope/Qwen image verification depends on a valid pay-as-you-go API key; Coding Plan keys are documented separately and are not treated as production backend keys.",
-        "DFD/ERD images had to be redrawn/exported through Visual Paradigm-style diagrams so the report matches coursework expectations.",
+        "The old DFD/ERD images became inaccurate after the app switched to Aulama ID, Cloudflare Turnstile, email-code registration, VPS FastAPI storage, AI/manual review, demo robot, and Ask AI; the final report therefore uses a newly generated current-state diagram set.",
         "The project originally focused on availability only; the final scope expanded to Aulama ID, Ask AI, admin review, AI image verification, queue/handover, reports/appeals, settings, Focus tools, and nearest-first sorting.",
         "The project had to satisfy three module expectations at the same time: ITP4213 visual/UI evidence, ITP4231 cloud/API/backend evidence, and ITP4229M final product/report/testing/AI evidence.",
         "The first bottom navigation design had too many items and looked crowded, so it was reduced to the core tabs with one centre Ask AI action for mobile readability.",
@@ -576,36 +579,40 @@ def build_guides() -> None:
         "This guide explains how a student uses the final EasyStudy prototype.",
         "## 1. Start and Login",
         "Step 1. Open the EasyStudy app in an Android development or production build.",
-        "Step 2. Enter Aulama ID email and password, register a new Aulama ID, or choose Sign in with Google.",
-        "Step 3. If Google account setup is unavailable during testing, record the issue as a native boundary and use Aulama ID email/password or guest browsing for the rest of the demo.",
+        "Step 2. On first use, complete the welcome screen, Cloudflare human check, email verification code, and Aulama ID registration form.",
+        "Step 3. Enter Aulama ID email and password, restore an existing session, or choose Sign in with Google.",
+        "Step 4. If Google account setup is unavailable during testing, record the issue as a native boundary and use Aulama ID email/password or guest browsing for the rest of the demo.",
         "## 2. Search and Favourite a Study Room",
         "Step 1. Open the Home/Search tab.",
-        "Step 2. Enter a study-room name, district, or region.",
-        "Step 3. Use district/region filters and people-count sorting to compare occupancy.",
-        "Step 4. Tap Nearest if you want EasyStudy to ask for location permission and sort study rooms from near to far.",
-        "Step 5. Tap a study-room card to open its room detail and seat workflow.",
-        "Step 6. Tap the favourite control to save a study room.",
+        "Step 2. Check the greeting, current district, room cover cards, and random study slogan on the home page.",
+        "Step 3. Enter a study-room name, district, or region in the search card.",
+        "Step 4. Use district/region filters, favourites, and people-count sorting to compare occupancy.",
+        "Step 5. Tap Nearest if you want EasyStudy to ask for location permission and sort study rooms from near to far.",
+        "Step 6. Tap a study-room card to open its room detail and seat workflow.",
+        "Step 7. Tap the favourite control to save a study room and make it easier to select next time.",
         "## 3. Verify Student Status",
         "Step 1. Open Profile or the verification entry.",
-        "Step 2. Upload a student-card image.",
-        "Step 3. Check that the profile shows verified, rejected, pending/manual review, or unsupported fallback result. Backend AI may use DashScope/Qwen-VL when configured.",
+        "Step 2. Expand the student verification card and upload a clear student-card image.",
+        "Step 3. Wait for the full-screen loading result. A successful result shows the student name and school; an unclear result moves to manual review.",
+        "Step 4. Check that the profile shows verified, rejected, pending/manual review, or unsupported fallback result. Backend AI may use DashScope/Qwen-VL when configured.",
         "## 4. Register, Release, Queue, and Handover",
         "Step 1. Select a room and register the current seat.",
-        "Step 2. When leaving, create a release offer.",
+        "Step 2. When preparing to leave, create a release offer. The default release time is 10 minutes and can be adjusted upward; this gives other users time to arrive.",
         "Step 3. The queue student opens the release and accepts the active claim.",
         "Step 4. Owner and queue student confirm the handover.",
         "Step 5. Open Profile to check the completed handover record.",
         "## 5. Handover Report and Appeal",
-        "Step 1. If a handover problem occurs, submit a report with a reason and optional image evidence.",
-        "Step 2. Check whether the case is marked open, reviewing, resolved, rejected, or closed.",
-        "Step 3. Submit an appeal if the user disagrees with the report outcome.",
+        "Step 1. If a handover problem occurs, submit a report with a reason and image evidence where possible. A report can only be submitted once for the same case.",
+        "Step 2. AI reviews the evidence and returns a confidence result. Valid reports deduct 10 trust points once; unclear reports can move to manual review.",
+        "Step 3. Check whether the case is marked open, reviewing, resolved, rejected, or closed.",
+        "Step 4. Submit an appeal if the user disagrees with the report outcome.",
         "## 6. Availability Report",
         "Step 1. Open the selected room.",
         "Step 2. Submit low, medium, or high occupancy.",
         "Step 3. Return to the room list and check the updated occupancy signal.",
         "## 7. Ask AI and Admin",
         "Step 1. Tap the centre Ask AI action to open Aulama CHAT for study support.",
-        "Step 2. Admin users can open the Admin dashboard to review student-verification cases, reports, appeals, users, active sessions, and occupancy trends.",
+        "Step 2. Admin users can open the Admin dashboard to review student-verification cases and uploaded images, remove a verification for retesting, review reports/appeals, users, active sessions, demo robot state, and occupancy trends.",
         "## 8. Settings and Focus Tools",
         "Step 1. Use the bottom navigation for Home, Release, Focus, and Me, with the centre Ask AI action for Aulama CHAT.",
         "Step 2. Open Settings from the header gear icon to switch English / Traditional Chinese and appearance.",
@@ -664,7 +671,7 @@ SCRIPT_PARTS = [
     ("OU Qixi / 歐啟熙", "Slide 1-5", "大家好，我哋係第一組。今日介紹 Final 版 EasyStudy。EasyStudy 係一個俾學生搵公共圖書館自修室、登記自己而家坐緊嘅位、釋放座位、排隊同完成交接嘅 mobile prototype。因為呢個 project 同時對應 ITP4229M、ITP4231 同 ITP4213，所以今次我哋唔只講 app 功能，亦會講點樣將 UI/UX、mobile cloud/backend、同 AI project management 嘅課程內容用返喺系統入面。"),
     ("OU Qixi / 歐啟熙", "Slide 6-8", "Final 版嘅核心功能包括 Aulama ID login、study room search、favourite、最近排序、student verification、seat registration、release queue、handover record、report appeal、notifications、Ask AI、Admin dashboard、settings language switch，同新加入嘅 Focus tools。Focus tools 入面有 25/5 Pomodoro timer，同 Silent、Library ambience、Rain focus 三個 study-sound option；Library ambience 同 Rain focus 會播放本機短循環音訊。呢部分係本機狀態，唔影響 backend，所以 demo 風險低。"),
     ("LAU Wai Shing / 劉煒承", "Slide 9-10 + Demo", "而家我哋會做 live demo。正式登入入口係 Aulama ID email/password，同下面嘅 Google account option；如果現場 native Google account setup 卡住，我哋會清楚標明 Firebase native proof 未完成，而唔會當成已經登入成功。Demo 會展示 study-room search、定位排序、release queue、accept handover、profile record、Settings 語言切換、Ask AI affordance 同 Focus tools。"),
-    ("CHAN Chun Hei / 陳俊熹", "Slide 11-14", "系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 local JSON，未來可以換成 Firestore。ITP4231 嘅 FastAPI、CRUD API、JSON response、Android client 連 backend、Docker、VPS deployment 同 cloud database 概念，對應到我哋嘅 backend API、admin/review API、health check、emulator 連 10.0.2.2、aulama.org/easystudy web deployment 同 future Firestore boundary。ERD 同 DFD 就對應 ITP4229M 嘅 problem analysis 要求。"),
+    ("CHAN Chun Hei / 陳俊熹", "Slide 11-14", "系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 VPS/local JSON，未來可以換成 SQL/Postgres 或其他 managed database。ITP4231 嘅 FastAPI、CRUD API、JSON response、Android client 連 backend、Docker、VPS deployment 同 cloud database 概念，對應到我哋嘅 backend API、admin/review API、health check、emulator 連 10.0.2.2、aulama.org/easystudy web deployment 同 future managed database boundary。ERD 同 DFD 就對應 ITP4229M 嘅 problem analysis 要求。"),
     ("AU Chun Ngai / 歐駿毅", "Slide 15-17", "工具同 boundary 要講清楚。ITP4213 嘅 Figma、sign-in experience、App Icon Design 同 larger-screen design，反映喺我哋嘅 Aulama ID login UI、logo/icon、bottom navigation、centre Ask AI、Settings 語言切換同英文 screenshot。Backend AI 用 DashScope/Qwen-VL 做學生證同交接證據初步判斷；Firebase Google Sign-In 目前 native Android app 可以開到 Google Play Services account setup，但未完成真 Google account token exchange，所以唔寫 completed。Android local verifier 方面，native module 係 callable，但 emulator 回傳 AICore unsupported，所以只能寫 rollback-safe fallback。"),
     ("AU Chun Ngai / 歐駿毅", "Slide 18-19", "測試方面，我哋用 verify-demo.sh 跑 backend flow tests、mobile TypeScript check、design token check；另外補咗 /api/health evidence。Critical evaluation 主要係 native dependency、official data source、physical seat enforcement、identity proof limitation，同三科要求同時整合嘅範圍控制。總結嚟講，EasyStudy Final 版已經可以展示完整 core product workflow，但 native Firebase 同 supported-device AI proof 會誠實寫成下一步。多謝大家，歡迎提問。"),
 ]
@@ -762,7 +769,9 @@ def build_markdown_summary() -> None:
         "9. References",
         "10. Appendices",
         "",
-        "Boundary wording: Aulama ID email/password is the current user-facing sign-in route. Google/Firebase remains a native account-flow boundary until token exchange is completed; Android local AI verifier is callable but AICore unsupported on emulator.",
+        "Boundary wording: Aulama ID email/password is the current user-facing sign-in route. Google/Firebase remains a native account-flow boundary until token exchange is completed; Android local AI verifier is callable but AICore unsupported on emulator. Active shared app data is stored through the VPS/local JSON demo store, not Firebase/Firestore.",
+        "",
+        "Current diagrams: regenerated architecture, ERD, DFD Context, DFD Level 0, auth flow, seat handover flow, verification/admin flow, and UI journey are stored under `docs/current-diagrams/` and replace the older Visual Paradigm exports.",
         "",
         "Course integration added: ITP4213 UI/UX design content, ITP4231 mobile cloud/API worksheets, and ITP4229M project/AI/testing materials are mapped into the final report, guides, PPT, and script.",
     ]

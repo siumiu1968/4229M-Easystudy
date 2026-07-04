@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="820" viewBox="0 0 1500 820">
+<defs>
+<marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+<path d="M0,0 L10,4 L0,8 Z" fill="#0B4F9C" />
+</marker>
+<filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+<feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#12325A" flood-opacity="0.12" />
+</filter>
+</defs>
+<rect width="100%" height="100%" fill="#F8FBFF" />
+<text x="40" y="48" fill="#0B4F9C" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="800" text-anchor="start">Current UI / UX Journey</text>
+<text x="40" y="80" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="500" text-anchor="start">Latest home, navigation and profile changes that replaced the older text-heavy UI.</text>
+<rect x="1070" y="32" width="18" height="18" rx="5" fill="#FFF6DD" stroke="#9CB6D5" />
+<text x="1095" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">External</text>
+<rect x="1174" y="32" width="18" height="18" rx="5" fill="#EAFBF7" stroke="#9CB6D5" />
+<text x="1199" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">Process</text>
+<rect x="1278" y="32" width="18" height="18" rx="5" fill="#E8F3FF" stroke="#9CB6D5" />
+<text x="1303" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">Store</text>
+<rect x="1382" y="32" width="18" height="18" rx="5" fill="#F4ECFF" stroke="#9CB6D5" />
+<text x="1407" y="46" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="start">AI/Admin</text>
+<rect x="70" y="165" width="235" height="112" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="70" y="165" width="7" height="112" rx="3.5" fill="#0E8A7A" />
+<text x="90" y="196" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Welcome</text>
+<text x="90" y="224" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">logo, slogan, guest mode,</text>
+<text x="90" y="240" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Turnstile before register</text>
+<rect x="350" y="165" width="235" height="112" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="350" y="165" width="7" height="112" rx="3.5" fill="#0E8A7A" />
+<text x="370" y="196" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Home</text>
+<text x="370" y="224" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">time greeting, random</text>
+<text x="370" y="240" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">two-line slogan, current</text>
+<text x="370" y="256" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">district</text>
+<rect x="630" y="165" width="235" height="112" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="630" y="165" width="7" height="112" rx="3.5" fill="#0E8A7A" />
+<text x="650" y="196" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Search card</text>
+<text x="650" y="224" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">transparent search, filter</text>
+<text x="650" y="240" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">icon, other districts</text>
+<rect x="910" y="165" width="235" height="112" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="910" y="165" width="7" height="112" rx="3.5" fill="#0E8A7A" />
+<text x="930" y="196" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Room cards</text>
+<text x="930" y="224" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">real cover images, occupancy</text>
+<text x="930" y="240" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">colors, favourites</text>
+<rect x="1190" y="165" width="235" height="112" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1190" y="165" width="7" height="112" rx="3.5" fill="#0E8A7A" />
+<text x="1210" y="196" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Room detail</text>
+<text x="1210" y="224" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">find/register split, seat map</text>
+<text x="1210" y="240" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">and private registration</text>
+<rect x="210" y="455" width="235" height="112" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="210" y="455" width="7" height="112" rx="3.5" fill="#0E8A7A" />
+<text x="230" y="486" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Bottom bar</text>
+<text x="230" y="514" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Home, Release, Ask AI centre,</text>
+<text x="230" y="530" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Focus, Me with blur</text>
+<rect x="490" y="455" width="235" height="112" rx="28" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="490" y="455" width="7" height="112" rx="3.5" fill="#6F5BFF" />
+<text x="510" y="486" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Ask AI launch</text>
+<text x="510" y="514" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Aulama CHAT branding and</text>
+<text x="510" y="530" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">loading screen</text>
+<rect x="770" y="455" width="235" height="112" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="770" y="455" width="7" height="112" rx="3.5" fill="#0E8A7A" />
+<text x="790" y="486" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Focus</text>
+<text x="790" y="514" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Pomodoro, study sounds and</text>
+<text x="790" y="530" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">loop animation</text>
+<rect x="1050" y="455" width="235" height="112" rx="28" fill="#EAFBF7" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
+<rect x="1050" y="455" width="7" height="112" rx="3.5" fill="#0E8A7A" />
+<text x="1070" y="486" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Profile</text>
+<text x="1070" y="514" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">avatar crop editor,</text>
+<text x="1070" y="530" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">verification, APK download,</text>
+<text x="1070" y="546" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">appeal</text>
+<line x1="305" y1="220" x2="350" y2="220" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="251.5" y="196.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="327.5" y="212.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">login</text>
+<line x1="585" y1="220" x2="630" y2="220" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="531.5" y="196.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="607.5" y="212.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">search</text>
+<line x1="865" y1="220" x2="910" y2="220" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="811.5" y="196.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="887.5" y="212.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">filter</text>
+<line x1="1145" y1="220" x2="1190" y2="220" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="1091.5" y="196.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1167.5" y="212.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">open</text>
+<line x1="1320" y1="277" x2="330" y2="455" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="749.0" y="342.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="825.0" y="358.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">navigate</text>
+<line x1="445" y1="510" x2="490" y2="510" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="391.5" y="486.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="467.5" y="502.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">centre</text>
+<line x1="725" y1="510" x2="770" y2="510" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="671.5" y="486.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="747.5" y="502.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">tab</text>
+<line x1="1005" y1="510" x2="1050" y2="510" stroke="#0B4F9C" stroke-width="2.4" marker-end="url(#arrow)" />
+<rect x="951.5" y="486.0" width="152" height="23" rx="11.5" fill="#FFFFFF" stroke="#D7E7F8" />
+<text x="1027.5" y="502.0" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600" text-anchor="middle">tab</text>
+<text x="70" y="700" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="500" text-anchor="start">UI report note: the final app removes repeated guest-mode text, reduces card clutter, uses icons and room images for</text>
+<text x="70" y="720" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="500" text-anchor="start">recognition, keeps Settings in the header menu, and supports both light/dark visual polish.</text>
+</svg>

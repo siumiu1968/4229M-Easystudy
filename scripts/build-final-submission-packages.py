@@ -35,6 +35,7 @@ MOBILE_ASSETS = ROOT / "mobile" / "assets"
 SUBMISSION_PACKAGES = ROOT / "submission-packages"
 BACKEND_DATA = ROOT / "backend" / "data" / "easystudy_state.json"
 FINAL_EVIDENCE = ROOT / "docs" / "final-evidence"
+CURRENT_DIAGRAMS = ROOT / "docs" / "current-diagrams"
 ITP4231_PROPOSAL = DELIVERABLES / "EasyStudy_ITP4231_Project_Proposal.pdf"
 
 COURSE_4229 = FINAL_SUBMISSION / "ITP4229M"
@@ -451,7 +452,8 @@ def build_4213_design_progress(path: Path, exports_dir: Path) -> None:
     figure(doc, exports_dir / "app_store_promotion_board.png", "Figure 3. App Store / Google Play style promotion board.", 6.8)
     doc.add_heading("7. Included Design Sources", level=2)
     bullets(doc, [
-        "Live editable Figma file: https://www.figma.com/design/Uxi4bnMJPzViN1WEnyFpZm",
+        "Live editable Figma fallback file: https://www.figma.com/design/u87EqBdjvU8JFpsyN00vZy",
+        "Historical screen handoff file: https://www.figma.com/design/Uxi4bnMJPzViN1WEnyFpZm",
         "Figma-importable SVG: source/easystudy-figma-import.svg",
         "Design tokens: source/easystudy-brand-tokens.json",
         "Figma handoff README and preview: source/figma-handoff/",
@@ -515,7 +517,7 @@ Included files:
 - `database_export.json`: current local demo data export, if available at generation time.
 - `easystudy_schema.sql`: schema-only SQL mapping of the ERD entities for teacher review if a `.sql` file is required.
 
-Aulama ID/Firebase token auth is used as the authentication provider boundary. Firestore is a planned deployment path, but the final demo evidence keeps the active storage claim as local JSON unless Firebase runtime proof is captured.
+Aulama ID/Firebase token auth is used as the authentication provider boundary. The final demo evidence keeps the active storage claim as the VPS/local JSON store. SQL/Postgres or another managed database is the planned production-style storage migration path.
 """)
     write(db_dir / "easystudy_schema.sql", """
 -- EasyStudy schema-only export for coursework review.
@@ -542,34 +544,44 @@ CREATE TABLE room (
   room_id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   location TEXT,
+  district TEXT,
+  address TEXT,
   capacity INTEGER,
-  opening_hours TEXT
+  opening_hours TEXT,
+  latitude REAL,
+  longitude REAL,
+  cover_image TEXT
 );
 
-CREATE TABLE seat (
-  seat_id TEXT PRIMARY KEY,
+CREATE TABLE favorite_room (
+  fav_id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES users(user_id),
   room_id TEXT REFERENCES room(room_id),
-  seat_label TEXT,
-  zone TEXT,
-  status TEXT
+  created_at TEXT
 );
 
 CREATE TABLE seat_session (
   session_id TEXT PRIMARY KEY,
   user_id TEXT REFERENCES users(user_id),
-  seat_id TEXT REFERENCES seat(seat_id),
+  room_id TEXT REFERENCES room(room_id),
+  seat_number TEXT,
   start_time TEXT,
   end_time TEXT,
-  status TEXT
+  status TEXT,
+  release_id TEXT
 );
 
 CREATE TABLE release (
   release_id TEXT PRIMARY KEY,
   session_id TEXT REFERENCES seat_session(session_id),
   owner_user_id TEXT REFERENCES users(user_id),
+  room_id TEXT REFERENCES room(room_id),
+  seat_number TEXT,
+  expected_release_at TEXT,
   status TEXT,
   released_at TEXT,
-  expires_at TEXT
+  expires_at TEXT,
+  queue_count INTEGER
 );
 
 CREATE TABLE queue_entry (
@@ -602,6 +614,48 @@ CREATE TABLE verification_result (
   created_at TEXT
 );
 
+CREATE TABLE student_verification_review (
+  review_id TEXT PRIMARY KEY,
+  user_id TEXT REFERENCES users(user_id),
+  student_name TEXT,
+  school_name TEXT,
+  status TEXT,
+  confidence REAL,
+  submitted_at TEXT,
+  reviewed_at TEXT
+);
+
+CREATE TABLE user_report (
+  report_id TEXT PRIMARY KEY,
+  handover_id TEXT REFERENCES handover(handover_id),
+  reporter_user_id TEXT REFERENCES users(user_id),
+  reported_user_id TEXT REFERENCES users(user_id),
+  reason TEXT,
+  ai_verdict TEXT,
+  ai_confidence REAL,
+  trust_delta INTEGER,
+  status TEXT,
+  created_at TEXT
+);
+
+CREATE TABLE appeal (
+  appeal_id TEXT PRIMARY KEY,
+  report_id TEXT REFERENCES user_report(report_id),
+  user_id TEXT REFERENCES users(user_id),
+  reason TEXT,
+  status TEXT,
+  created_at TEXT
+);
+
+CREATE TABLE admin_action (
+  action_id TEXT PRIMARY KEY,
+  admin_user_id TEXT REFERENCES users(user_id),
+  target_type TEXT,
+  target_id TEXT,
+  decision TEXT,
+  created_at TEXT
+);
+
 CREATE TABLE notification (
   notification_id TEXT PRIMARY KEY,
   user_id TEXT REFERENCES users(user_id),
@@ -619,6 +673,14 @@ CREATE TABLE availability_report (
   reported_at TEXT,
   note TEXT
 );
+
+CREATE TABLE demo_robot_state (
+  setting_id TEXT PRIMARY KEY,
+  enabled INTEGER,
+  seed TEXT,
+  last_tick TEXT,
+  summary TEXT
+);
 """)
 
 
@@ -632,6 +694,7 @@ def copy_common_4229(dest: Path) -> None:
     ]
     for filename in docs:
         copy_if_exists(DELIVERABLES / filename, dest / filename)
+    copy_if_exists(CURRENT_DIAGRAMS, dest / "diagrams" / "current-diagrams")
     copy_if_exists(DELIVERABLES / "peer-reviews", dest / "peer-reviews")
     code_zip = latest_code_zip()
     if code_zip:
@@ -667,6 +730,7 @@ def build_4231(dest: Path) -> None:
         copy_if_exists(code_zip, dest / code_zip.name)
     evidence = dest / "evidence"
     evidence.mkdir(parents=True, exist_ok=True)
+    copy_if_exists(CURRENT_DIAGRAMS, dest / "diagrams" / "current-diagrams")
     for filename in ["01-verify-script.png", "01-verify-script.txt", "02-backend-health.png", "02-backend-health.txt"]:
         copy_if_exists(SCREENSHOTS / filename, evidence / filename)
     for filename in ["docker-build.txt", "docker-run-health.txt", "docker-health.json", "docker-build-and-health.png"]:
@@ -686,7 +750,7 @@ Mapped against the Moodle EA guideline:
 - Written proposal: `EasyStudy_ITP4231_Project_Proposal.pdf`.
 - Backend service: FastAPI backend in `backend/main.py`.
 - API communication: React Native / Expo mobile app calls backend over HTTP.
-- Remote/persistent storage concept: current shared demo uses the VPS API; local proof uses JSON; Firestore is the stated future deployment path.
+- Remote/persistent storage concept: current shared demo uses the VPS API backed by JSON state; SQL/Postgres or another managed database is the stated future deployment path.
 - Docker/containerization: backend Dockerfile is included under `backend/Dockerfile`.
 - Major backend/storage features: Aulama/Firebase token auth, study-room search, availability reports, seat session registration, release queue, handover confirmation, report/appeal review, admin dashboard, and profile records.
 - AI/backend evidence: DashScope/Qwen-VL image verification and handover-evidence review are documented as server-side AI when a valid key is configured.
@@ -852,7 +916,8 @@ This package includes `easystudy-figma-import.svg`, which can be imported into F
 
 An editable Figma web file has also been created:
 
-- EasyStudy Final UI Handoff: https://www.figma.com/design/Uxi4bnMJPzViN1WEnyFpZm
+- EasyStudy Final UI Handoff 2026-07-05: https://www.figma.com/design/u87EqBdjvU8JFpsyN00vZy
+- Historical screen handoff: https://www.figma.com/design/Uxi4bnMJPzViN1WEnyFpZm
 - Local preview: `figma-handoff/easystudy-final-ui-handoff-preview.png`
 
 Current live Figma contents:

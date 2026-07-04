@@ -12,7 +12,7 @@ Final 版嘅核心功能包括 Aulama ID login、study room search、favourite�
 而家我哋會做 live demo。正式登入入口係 Aulama ID email/password，同下面嘅 Google account option；如果現場 native Google account setup 卡住，我哋會清楚標明 Firebase native proof 未完成，而唔會當成已經登入成功。Demo 會展示 study-room search、定位排序、release queue、accept handover、profile record、Settings 語言切換、Ask AI affordance 同 Focus tools。
 
 ## CHAN Chun Hei / 陳俊熹 (Slide 11-14)
-系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 local JSON，未來可以換成 Firestore。ITP4231 嘅 FastAPI、CRUD API、JSON response、Android client 連 backend、Docker、VPS deployment 同 cloud database 概念，對應到我哋嘅 backend API、admin/review API、health check、emulator 連 10.0.2.2、aulama.org/easystudy web deployment 同 future Firestore boundary。ERD 同 DFD 就對應 ITP4229M 嘅 problem analysis 要求。
+系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 VPS/local JSON，未來可以換成 SQL/Postgres 或其他 managed database。ITP4231 嘅 FastAPI、CRUD API、JSON response、Android client 連 backend、Docker、VPS deployment 同 cloud database 概念，對應到我哋嘅 backend API、admin/review API、health check、emulator 連 10.0.2.2、aulama.org/easystudy web deployment 同 future managed database boundary。ERD 同 DFD 就對應 ITP4229M 嘅 problem analysis 要求。
 
 ## AU Chun Ngai / 歐駿毅 (Slide 15-17)
 工具同 boundary 要講清楚。ITP4213 嘅 Figma、sign-in experience、App Icon Design 同 larger-screen design，反映喺我哋嘅 Aulama ID login UI、logo/icon、bottom navigation、centre Ask AI、Settings 語言切換同英文 screenshot。Backend AI 用 DashScope/Qwen-VL 做學生證同交接證據初步判斷；Firebase Google Sign-In 目前 native Android app 可以開到 Google Play Services account setup，但未完成真 Google account token exchange，所以唔寫 completed。Android local verifier 方面，native module 係 callable，但 emulator 回傳 AICore unsupported，所以只能寫 rollback-safe fallback。

@@ -38,9 +38,9 @@ Updated: 2026-07-04
 - ITP4231 (Mobile Cloud Computing): worksheet content on Django REST, FastAPI,
   Express, CRUD APIs, JSON responses, MySQL, MongoDB Atlas, third-party API
   integration, Docker, and HTML/Android client-to-backend calls was mapped to
-  the FastAPI backend, admin/review endpoints, `/api/health`, local JSON demo
-  database, emulator routing through `10.0.2.2`, VPS/web deployment notes, API
-  test evidence, and future Firestore/cloud deployment boundary.
+  the FastAPI backend, admin/review endpoints, `/api/health`, VPS/local JSON
+  demo database, emulator routing through `10.0.2.2`, VPS/web deployment notes,
+  API test evidence, and future SQL/Postgres or managed-database boundary.
 - ITP4229M (Mobile Application Development Project with AI): course sections on
   Design Thinking, SDLC, requirements, Gantt planning, Git, DFD, Android UI,
   AI, Firebase, Testing, and final submission packaging were mapped to the
@@ -85,8 +85,9 @@ Updated: 2026-07-04
 
 - Functional Requirements: include completed functions, security/privacy,
   latency target, support capacity, and native-boundary claims.
-- Problem Analysis: include ERD, DFD Context / Level 0 / Level 1, Use Case
-  Summary, and Data Dictionary.
+- Problem Analysis: include the current regenerated architecture diagram, ERD,
+  DFD Context / Level 0, auth flow, seat handover flow, verification/admin flow,
+  UI journey, Use Case Summary, and Data Dictionary.
 - Detailed Design: include data design, software/hardware architecture, and UI
   design including the Aulama ID login, Ask AI affordance, admin/review flow,
   and simplified navigation change.

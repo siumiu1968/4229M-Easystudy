@@ -1,60 +1,12 @@
 {
   "schema_version": 3,
   "users": {
-    "demo_seat_owner": {
-      "user_id": "demo_seat_owner",
-      "display_name": "Demo Seat Owner",
-      "student_id": "ES-DEMO-OWNER",
-      "email": "demo.owner@stu.vtc.edu.hk",
-      "trust_score": 100,
-      "reports_count": 0,
-      "seats_shared": 1,
-      "successful_claims": 0,
-      "status": "active",
-      "is_student_verified": true,
-      "student_verification_status": "verified",
-      "favorite_room_ids": [
-        "kowloon-public-library-study-room"
-      ],
-      "created_at": "2026-06-09T17:26:28+00:00"
-    },
-    "demo_queue_student": {
-      "user_id": "demo_queue_student",
-      "display_name": "Demo Queue Student",
-      "student_id": "ES-DEMO-QUEUE",
-      "email": "demo.queue@stu.vtc.edu.hk",
-      "trust_score": 100,
-      "reports_count": 1,
-      "seats_shared": 0,
-      "successful_claims": 0,
-      "status": "active",
-      "is_student_verified": true,
-      "student_verification_status": "verified",
-      "favorite_room_ids": [
-        "kowloon-public-library-study-room"
-      ],
-      "created_at": "2026-06-10T17:26:28+00:00"
-    },
-    "user_46f43a9a6e": {
-      "user_id": "user_46f43a9a6e",
-      "display_name": "Local AI Test",
-      "student_id": "S1234567",
-      "email": "localai.20260612013104@stu.vtc.edu.hk",
-      "trust_score": 100,
-      "reports_count": 0,
-      "seats_shared": 0,
-      "successful_claims": 0,
-      "status": "active",
-      "is_student_verified": true,
-      "student_verification_status": "verified",
-      "favorite_room_ids": [],
-      "created_at": "2026-06-11T17:31:05+00:00"
-    },
-    "user_67bad92ddf": {
-      "user_id": "user_67bad92ddf",
-      "display_name": "QIXI OU",
-      "student_id": "firebase-U4Big1r2",
-      "email": "a963995849@gmail.com",
+    "user_3fd7405e1b": {
+      "user_id": "user_3fd7405e1b",
+      "display_name": "Admin",
+      "student_id": "ADM001",
+      "email": "siumiu1968@gmail.com",
+      "photo_url": null,
       "trust_score": 100,
       "reports_count": 0,
       "seats_shared": 0,
@@ -63,133 +15,68 @@
       "is_student_verified": false,
       "student_verification_status": "none",
       "favorite_room_ids": [],
-      "created_at": "2026-06-18T07:38:15+00:00"
+      "created_at": "2026-07-03T04:28:28+00:00"
+    },
+    "user_ee150185fc": {
+      "user_id": "user_ee150185fc",
+      "display_name": "Pending Student",
+      "student_id": "STU001",
+      "email": "pending.student@gmail.com",
+      "photo_url": null,
+      "trust_score": 100,
+      "reports_count": 0,
+      "seats_shared": 0,
+      "successful_claims": 0,
+      "status": "active",
+      "is_student_verified": true,
+      "student_verification_status": "verified",
+      "favorite_room_ids": [],
+      "created_at": "2026-07-03T04:28:28+00:00"
     }
   },
   "password_hashes": {
-    "demo_seat_owner": "demo-owner-v1$96084941f753844d9f12251356d9ee691181ca435999490318da53708620b823",
-    "demo_queue_student": "demo-queue-v1$434c933f3b1963e5405fe5b53cd967df7b14ad15b87d0a1e81ae5ec709331ad3",
-    "user_46f43a9a6e": "f59ec7a873a40ab0105f366fe32b2a2d$e694b40a248ab71b8aaafa7da600aeae38f38f4b76549acee3bf041749c25a6a"
+    "user_3fd7405e1b": "31e9a6a164889c7af10e3b281f776eb6$081a83534ed67339cf41a8b668627676f89cb6e145260bf400cd07625c3b088f",
+    "user_ee150185fc": "bba711eb1a0aee6f3ff05a538d3f9096$3b7a45d694caa337ccb776a66aff305ca52a88fc16a5c766ecea9bb001baf24b"
   },
-  "seat_sessions": {
-    "demo_session_owner_releasing": {
-      "session_id": "demo_session_owner_releasing",
-      "room_id": "kowloon-public-library-study-room",
-      "seat_number": 42,
-      "user_id": "demo_seat_owner",
-      "status": "active",
-      "registered_at": "2026-06-11T15:26:28+00:00",
-      "verification_status": "waived",
-      "verification": null,
-      "release_id": null
-    }
-  },
-  "release_offers": {
-    "demo_release_kowloon_001": {
-      "release_id": "demo_release_kowloon_001",
-      "session_id": "demo_session_owner_releasing",
-      "room_id": "kowloon-public-library-study-room",
-      "seat_number": 42,
-      "occupant_user_id": "demo_seat_owner",
-      "expected_release_at": "2026-06-11T17:41:28+00:00",
-      "priority_until": "2026-06-11T17:25:28+00:00",
-      "status": "expired",
-      "created_at": "2026-06-11T17:22:28+00:00",
-      "queue": [
-        {
-          "queue_id": "demo_queue_entry_001",
-          "user_id": "demo_queue_student",
-          "status": "expired",
-          "joined_at": "2026-06-11T17:24:28+00:00",
-          "claim_expires_at": "2026-06-11T17:29:28+00:00",
-          "arrival_expires_at": null
-        }
-      ],
-      "accepted_user_id": null,
-      "occupant_confirmed_at": null,
-      "seeker_confirmed_at": null,
-      "handover_id": null
-    }
-  },
-  "availability_reports": [
-    {
-      "report_id": "demo_availability_kowloon_001",
-      "room_id": "kowloon-public-library-study-room",
-      "user_id": "demo_queue_student",
-      "level": "medium",
-      "submitted_at": "2026-06-11T17:20:28+00:00",
-      "note": "Demo seed: several seats are still available, with one release in progress."
-    }
-  ],
+  "seat_sessions": {},
+  "release_offers": {},
+  "availability_reports": [],
   "notifications": [
     {
-      "notification_id": "demo_noti_owner_release_live",
-      "user_id": "demo_seat_owner",
-      "type": "release",
-      "title": "Demo 座位釋出已開放",
-      "body": "你準備釋出嘅座位已可見，已有一位學生排第一位。",
-      "created_at": "2026-06-11T17:23:28+00:00",
+      "notification_id": "noti_39613d6df3",
+      "user_id": "user_ee150185fc",
+      "type": "student_verification_approved",
+      "title": "學生身份已通過人工審核",
+      "body": "你的學生身份已由管理員確認，之後可享有學生驗證權限。",
+      "created_at": "2026-07-03T04:28:28+00:00",
       "read_at": null,
-      "room_id": "kowloon-public-library-study-room",
-      "release_id": "demo_release_kowloon_001",
+      "room_id": null,
+      "release_id": null,
       "handover_id": null,
-      "dedupe_key": "demo:owner:demo_release_kowloon_001"
-    },
-    {
-      "notification_id": "demo_noti_queue_active_claim",
-      "user_id": "demo_queue_student",
-      "type": "active_claim",
-      "title": "Demo 座位輪到你接受",
-      "body": "你係輪候第一位。接受座位後即可繼續交接 demo。",
-      "created_at": "2026-06-11T17:24:28+00:00",
-      "read_at": null,
-      "room_id": "kowloon-public-library-study-room",
-      "release_id": "demo_release_kowloon_001",
-      "handover_id": null,
-      "dedupe_key": "demo:queue:demo_release_kowloon_001"
-    },
-    {
-      "notification_id": "noti_5145486220",
-      "user_id": "demo_queue_student",
-      "type": "release",
-      "title": "收藏自修室有座位準備釋出",
-      "body": "九龍公共圖書館 有座位約 2026-06-11T17:41:28+00:00 釋出。",
-      "created_at": "2026-06-11T17:26:28+00:00",
-      "read_at": null,
-      "room_id": "kowloon-public-library-study-room",
-      "release_id": "demo_release_kowloon_001",
-      "handover_id": null,
-      "dedupe_key": "release:demo_release_kowloon_001:demo_queue_student"
-    },
-    {
-      "notification_id": "noti_ed4561e74e",
-      "user_id": "demo_queue_student",
-      "type": "claim_expired",
-      "title": "座位預訂已逾時",
-      "body": "你未有喺限時內接受座位，系統已讓下一位。",
-      "created_at": "2026-06-11T17:31:31+00:00",
-      "read_at": null,
-      "room_id": "kowloon-public-library-study-room",
-      "release_id": "demo_release_kowloon_001",
-      "handover_id": null,
-      "dedupe_key": "claim-expired:demo_release_kowloon_001:demo_queue_entry_001"
-    },
-    {
-      "notification_id": "noti_5db18a98a5",
-      "user_id": "demo_seat_owner",
-      "type": "release_expired",
-      "title": "座位釋出已逾時",
-      "body": "之前設定嘅釋出時間已過，請重新設定離開時間先可以畀人輪候。",
-      "created_at": "2026-06-17T02:20:15+00:00",
-      "read_at": null,
-      "room_id": "kowloon-public-library-study-room",
-      "release_id": "demo_release_kowloon_001",
-      "handover_id": null,
-      "dedupe_key": "release-expired:demo_release_kowloon_001"
+      "dedupe_key": "student-approve:student_review_8e0b1ee20d"
     }
   ],
   "handover_records": {},
   "user_reports": [],
   "appeals": [],
-  "updated_at": "2026-06-18T08:26:38+00:00"
+  "student_verification_reviews": [
+    {
+      "review_id": "student_review_8e0b1ee20d",
+      "user_id": "user_ee150185fc",
+      "student_id": "STU001",
+      "status": "approved",
+      "submitted_at": "2026-07-03T04:28:28+00:00",
+      "verification": {
+        "verification_id": "ver_fdb815a5",
+        "status": "needs_retake",
+        "confidence": 0,
+        "checked_at": "2026-07-03T04:28:28+00:00",
+        "message": "Backend AI student-card verification is not configured. Please try again later."
+      },
+      "reviewed_at": "2026-07-03T04:28:28+00:00",
+      "reviewed_by": "user_3fd7405e1b",
+      "admin_note": "manual approve test"
+    }
+  ],
+  "updated_at": "2026-07-03T04:28:28+00:00"
 }
