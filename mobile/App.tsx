@@ -566,8 +566,9 @@ const APP_COPY = {
     seat: '座位',
     status: '狀態',
     handoverConfirmLeave: '我已到場交接 / 已離開',
-    releaseMinutesLabel: '多少分鐘後離開（最少 10 分鐘）',
-    releaseSeatHelp: '請至少預留 10 分鐘，讓正在尋找座位的用戶可以提早安排交接。',
+    releaseMinutesLabel: '預計多少分鐘後離開（最少 10 分鐘）',
+    releaseSeatHelp: '系統預設 10 分鐘後離開，你可以按實際情況調整。請預留時間讓正在尋找座位的用戶提早安排交接。',
+    releaseSeatNeedsSeat: '登記座位後可使用這個時間設定釋出。',
     releaseDecreaseFive: '減 5 分鐘',
     releaseIncreaseFive: '加 5 分鐘',
     releaseIncreaseTen: '加 10 分鐘',
@@ -1022,8 +1023,9 @@ const APP_COPY = {
     seat: 'Seat',
     status: 'Status',
     handoverConfirmLeave: 'I have arrived / left for handover',
-    releaseMinutesLabel: 'Minutes before leaving (minimum 10)',
-    releaseSeatHelp: 'Please leave at least 10 minutes so seat seekers can arrange the handover in advance.',
+    releaseMinutesLabel: 'Expected leaving time in minutes (minimum 10)',
+    releaseSeatHelp: 'The default is leaving in 10 minutes. You can adjust it based on your plan, while leaving time for seat seekers to arrange handover.',
+    releaseSeatNeedsSeat: 'Register a seat first, then use this time to schedule its release.',
     releaseDecreaseFive: '-5 min',
     releaseIncreaseFive: '+5 min',
     releaseIncreaseTen: '+10 min',
@@ -5009,7 +5011,7 @@ function ProfileScreen({
   const adjustReleaseMinutes = (delta: number) => {
     onReleaseMinutes(String(Math.max(10, normalizedReleaseMinutes + delta)));
   };
-  const releaseControls = (
+  const renderReleaseControls = (canSubmit: boolean) => (
     <>
       <Text style={styles.cardText}>{copy.releaseSeatHelp}</Text>
       <Input label={copy.releaseMinutesLabel} value={releaseMinutes} onChangeText={onReleaseMinutes} keyboardType="number-pad" />
@@ -5018,10 +5020,11 @@ function ProfileScreen({
         <SmallAction label={copy.releaseIncreaseFive} tone="ghost" onPress={() => adjustReleaseMinutes(5)} />
         <SmallAction label={copy.releaseIncreaseTen} tone="ghost" onPress={() => adjustReleaseMinutes(10)} />
       </View>
+      {canSubmit ? null : <InfoStrip tone="warning" text={copy.releaseSeatNeedsSeat} />}
       <PrimaryAction
         icon={Clock3}
         label={busy === 'releaseSeat' ? copy.releaseSeatBusy : copy.releaseSeat}
-        disabled={busy === 'releaseSeat'}
+        disabled={busy === 'releaseSeat' || !canSubmit}
         onPress={onReleaseSeat}
       />
     </>
@@ -5117,10 +5120,10 @@ function ProfileScreen({
                 />
               </>
             ) : (
-              releaseControls
+              renderReleaseControls(true)
             )
           ) : (
-            <Text style={styles.cardText}>{copy.noCurrentSeat}</Text>
+            renderReleaseControls(false)
           )}
         </View>
       ) : null}
@@ -5221,7 +5224,7 @@ function ProfileScreen({
                 />
               </>
             ) : (
-              releaseControlExpanded ? <Text style={styles.cardText}>{copy.releaseSeatHelp}</Text> : releaseControls
+              releaseControlExpanded ? <Text style={styles.cardText}>{copy.releaseSeatHelp}</Text> : renderReleaseControls(true)
             )}
           </>
         ) : (
