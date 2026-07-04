@@ -49,7 +49,6 @@ import {
   Library,
   LogIn,
   LogOut,
-  MapPinned,
   MapPin,
   Menu,
   MessageSquareWarning,
@@ -119,6 +118,8 @@ const authWelcomeImage = require('./assets/auth-welcome-illustration.png');
 const googleLogo = require('./assets/google-g-logo.png');
 const askAiIcon = require('./assets/ask-ai-icon.png');
 const roomImage = require('./assets/study-room.png');
+const homeSearchHeroDark = require('./assets/home-search-hero-dark.png');
+const homeSearchHeroLight = require('./assets/home-search-hero-light.png');
 const roomCoverImages: Record<string, ImageSourcePropType> = {
   'aberdeen-public-library-study-room': require('./assets/room-covers/aberdeen-public-library-study-room.jpg'),
   'chai-wan-public-library-study-room': require('./assets/room-covers/chai-wan-public-library-study-room.jpg'),
@@ -391,6 +392,15 @@ const APP_COPY = {
     english: 'English',
     homeHeroTitle: '尋找自修室',
     homeHeroSubtitle: '即時查看佔用情況，快速選擇合適地點。',
+    homeSearchSlogans: [
+      '今晚想在哪裡專注？',
+      '先選自修室，再開始高效學習。',
+      '查看佔用情況，少走冤枉路。',
+      '把時間留給溫習，不浪費在找位。',
+      '快速找到合適座位，讓學習更順暢。',
+    ],
+    homeSearchLocationLabel: '目前地區',
+    homeSearchOtherAreas: '其他地區',
     flowRailTitle: '使用流程',
     flowRegisterTitle: '登記座位',
     flowRegisterBody: '選擇自修室和座位；普通用戶上傳座位相片，學生驗證用戶可豁免。',
@@ -813,6 +823,15 @@ const APP_COPY = {
     english: 'English',
     homeHeroTitle: 'Find a study room',
     homeHeroSubtitle: 'Check occupancy and choose a suitable study room quickly.',
+    homeSearchSlogans: [
+      'Where will you focus today?',
+      'Pick a study room before the rush.',
+      'Check occupancy before you go.',
+      'Spend time studying, not searching.',
+      'Find a suitable seat with less friction.',
+    ],
+    homeSearchLocationLabel: 'Current area',
+    homeSearchOtherAreas: 'Other areas',
     flowRailTitle: 'How it works',
     flowRegisterTitle: 'Register seat',
     flowRegisterBody: 'Pick a room and seat. Regular users upload a seat photo; verified students can skip it.',
@@ -4148,6 +4167,82 @@ function GuestReadOnlyBanner() {
   );
 }
 
+function HomeSearchHero({
+  search,
+  slogan,
+  areaFilter,
+  areaFilterLabel,
+  areaDropdownOpen,
+  onSearch,
+  onToggleAreaDropdown,
+}: {
+  search: string;
+  slogan: string;
+  areaFilter: AreaFilter;
+  areaFilterLabel: string;
+  areaDropdownOpen: boolean;
+  onSearch: (value: string) => void;
+  onToggleAreaDropdown: () => void;
+}) {
+  const { colors, theme, styles } = useDesign();
+  const { copy } = useI18n();
+  const heroImage = theme.dark ? homeSearchHeroDark : homeSearchHeroLight;
+  const heroOverlay = theme.dark
+    ? (['rgba(3, 7, 18, 0.10)', 'rgba(4, 9, 21, 0.42)', 'rgba(4, 9, 18, 0.82)'] as const)
+    : (['rgba(255, 255, 255, 0.18)', 'rgba(248, 252, 255, 0.52)', 'rgba(247, 252, 255, 0.92)'] as const);
+  const titleColor = theme.dark ? '#FFFFFF' : '#08233D';
+  const mutedColor = theme.dark ? 'rgba(237, 247, 255, 0.72)' : 'rgba(8, 35, 61, 0.62)';
+  const activeArea = areaFilter !== 'all';
+
+  return (
+    <View style={styles.homeSearchHero}>
+      <Image source={heroImage} style={styles.homeSearchHeroImage} />
+      <LinearGradient colors={heroOverlay} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={styles.homeSearchHeroOverlay}>
+        <View style={styles.homeSearchTextBlock}>
+          <View style={styles.homeSearchSloganRow}>
+            <Sparkles color={theme.dark ? '#8FE7FF' : colors.primary} size={15} strokeWidth={2.5} />
+            <Text style={[styles.homeSearchSlogan, { color: mutedColor }]} numberOfLines={1}>{slogan}</Text>
+          </View>
+          <Text style={[styles.homeSearchTitle, { color: titleColor }]}>{copy.homeHeroTitle}</Text>
+          <Text style={[styles.homeSearchSubtitle, { color: mutedColor }]}>{copy.homeHeroSubtitle}</Text>
+        </View>
+
+        <View style={styles.homeSearchBox}>
+          <Search color={theme.dark ? 'rgba(237, 247, 255, 0.72)' : 'rgba(8, 35, 61, 0.58)'} size={19} />
+          <TextInput
+            value={search}
+            onChangeText={onSearch}
+            placeholder={copy.searchPlaceholder}
+            placeholderTextColor={theme.dark ? 'rgba(237, 247, 255, 0.58)' : 'rgba(8, 35, 61, 0.48)'}
+            style={[styles.homeSearchInput, { color: titleColor }]}
+          />
+        </View>
+
+        <View style={styles.homeSearchAreaRow}>
+          <View style={styles.homeSearchAreaPill}>
+            <MapPin color={theme.dark ? '#8FE7FF' : colors.primary} size={16} strokeWidth={2.5} />
+            <View style={styles.homeSearchAreaTextBlock}>
+              <Text style={[styles.homeSearchAreaLabel, { color: mutedColor }]}>{copy.homeSearchLocationLabel}</Text>
+              <Text style={[styles.homeSearchAreaValue, { color: titleColor }]} numberOfLines={1}>{areaFilterLabel}</Text>
+            </View>
+          </View>
+          <Pressable
+            accessibilityLabel={`${copy.homeSearchOtherAreas}: ${areaFilterLabel}`}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: areaDropdownOpen, selected: activeArea }}
+            style={[styles.homeSearchAreaButton, activeArea && styles.homeSearchAreaButtonActive]}
+            onPress={onToggleAreaDropdown}
+          >
+            <SlidersHorizontal color={activeArea ? colors.secondary : theme.dark ? '#8FE7FF' : colors.primary} size={16} strokeWidth={2.6} />
+            <Text style={[styles.homeSearchAreaButtonText, activeArea && styles.homeSearchAreaButtonTextActive]}>{copy.homeSearchOtherAreas}</Text>
+            <ChevronDown color={activeArea ? colors.secondary : theme.dark ? '#8FE7FF' : colors.primary} size={15} style={areaDropdownOpen ? styles.chevronOpen : undefined} />
+          </Pressable>
+        </View>
+      </LinearGradient>
+    </View>
+  );
+}
+
 function HomeScreen({
   rooms,
   favoriteRooms,
@@ -4209,16 +4304,15 @@ function HomeScreen({
   onManageCurrentSeat: () => void;
   onCloseNotifications: () => void;
 }) {
-  const { colors, heroOverlayGradient, styles } = useDesign();
+  const { styles } = useDesign();
   const { copy, language } = useI18n();
   const [flowOpen, setFlowOpen] = useState(false);
+  const [sloganIndex] = useState(() => Math.floor(Math.random() * 1000));
   const [sortToastLabel, setSortToastLabel] = useState('');
   const sortToastAnim = useRef(new Animated.Value(0)).current;
   const hasSearch = search.trim().length > 0;
   const roomCountLabel = rooms.length === totalRooms ? `${totalRooms} ${copy.roomsUnit}` : `${rooms.length}/${totalRooms} ${copy.roomsUnit}`;
-  const heroCover = rooms[0]
-    ? roomCoverSource(rooms[0])
-    : roomCoverSource({ room_id: 'shek-tong-tsui-public-library-study-room' });
+  const heroSlogan = copy.homeSearchSlogans[sloganIndex % copy.homeSearchSlogans.length] ?? copy.homeHeroSubtitle;
   const showSortToast = useCallback(
     (mode: SortMode) => {
       const label =
@@ -4261,30 +4355,23 @@ function HomeScreen({
   );
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-      {!hasSearch ? (
-        <>
-          <View style={styles.homeHero}>
-            <Image source={heroCover} style={styles.heroImage} />
-            <FloatingAccent style={styles.heroOrbOne} />
-            <FloatingAccent style={styles.heroOrbTwo} delay={500} duration={3800} />
-            <LinearGradient colors={heroOverlayGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroText}>
-              <View style={styles.heroPillRow}>
-                <View style={styles.heroMiniPill}>
-                  <Sparkles color="#FFE08A" size={14} />
-                  <Text style={styles.heroMiniPillText}>{copy.appUserOccupancy}</Text>
-                </View>
-                <View style={styles.heroMiniPill}>
-                  <MapPinned color="#B8F7E4" size={14} />
-                  <Text style={styles.heroMiniPillText}>{copy.sortNearest}</Text>
-                </View>
-              </View>
-              <Text style={styles.homeHeroTitle}>{copy.homeHeroTitle}</Text>
-              <Text style={styles.homeHeroSubtitle}>{copy.homeHeroSubtitle}</Text>
-            </LinearGradient>
-          </View>
+      <HomeSearchHero
+        search={search}
+        slogan={heroSlogan}
+        areaFilter={areaFilter}
+        areaFilterLabel={areaFilterLabel}
+        areaDropdownOpen={areaDropdownOpen}
+        onSearch={onSearch}
+        onToggleAreaDropdown={onToggleAreaDropdown}
+      />
 
-        </>
-      ) : null}
+      <AreaFilterDropdown
+        value={areaFilter}
+        groups={areaGroups}
+        open={areaDropdownOpen}
+        onSelect={onAreaFilter}
+      />
+
       {!hasSearch && !guestMode ? (
         <HomeFavoriteRooms
           rooms={favoriteRooms}
@@ -4318,33 +4405,6 @@ function HomeScreen({
       {guestMode || hasSearch ? null : <HomeFlowDisclosure open={flowOpen} onToggle={() => setFlowOpen((value) => !value)} />}
 
       {showNotifications ? <NotificationsPanel notifications={notifications} onClose={onCloseNotifications} /> : null}
-
-      <View style={styles.searchBox}>
-        <Search color={colors.muted} size={18} />
-        <TextInput
-          value={search}
-          onChangeText={onSearch}
-          placeholder={copy.searchPlaceholder}
-          placeholderTextColor={colors.muted}
-          style={styles.searchInput}
-        />
-        <Pressable
-          accessibilityLabel={`${copy.areaFilter}: ${areaFilterLabel}`}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: areaDropdownOpen, selected: areaFilter !== 'all' }}
-          style={[styles.searchFilterButton, areaFilter !== 'all' && styles.searchFilterButtonActive]}
-          onPress={onToggleAreaDropdown}
-        >
-          <SlidersHorizontal color={areaFilter !== 'all' ? colors.secondary : colors.primary} size={18} strokeWidth={2.6} />
-        </Pressable>
-      </View>
-
-      <AreaFilterDropdown
-        value={areaFilter}
-        groups={areaGroups}
-        open={areaDropdownOpen}
-        onSelect={onAreaFilter}
-      />
 
       <View style={styles.sectionHeader}>
         <View style={styles.roomsTitleRow}>
@@ -7271,82 +7331,131 @@ function createStyles(theme: StitchTheme) {
     paddingTop: IS_WEB ? 10 : 18,
     paddingBottom: IS_WEB ? 118 : 240,
   },
-  homeHero: {
-    backgroundColor: colors.surfaceHigh,
-    borderColor: theme.dark ? 'rgba(246, 200, 59, 0.18)' : 'rgba(0, 95, 184, 0.12)',
-    borderRadius: 10,
+  homeSearchHero: {
+    backgroundColor: theme.dark ? '#050A18' : '#F7FCFF',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.20)' : 'rgba(6, 78, 140, 0.12)',
+    borderRadius: 24,
     borderWidth: 1,
-    minHeight: 138,
+    minHeight: 254,
     overflow: 'hidden',
     position: 'relative',
     ...cardShadow,
   },
-  heroOrbOne: {
-    backgroundColor: 'rgba(255, 196, 87, 0.36)',
-    borderRadius: 999,
-    height: 112,
+  homeSearchHeroImage: {
+    height: '100%',
     position: 'absolute',
-    right: -30,
-    top: -24,
-    width: 112,
-    zIndex: 1,
-  },
-  heroOrbTwo: {
-    backgroundColor: 'rgba(111, 229, 208, 0.22)',
-    borderRadius: 999,
-    bottom: 18,
-    height: 78,
-    left: -20,
-    position: 'absolute',
-    width: 78,
-    zIndex: 1,
-  },
-  heroImage: {
-    height: 138,
-    opacity: 0.96,
-    position: 'absolute',
+    resizeMode: 'cover',
     width: '100%',
   },
-  heroText: {
-    flex: 1,
+  homeSearchHeroOverlay: {
+    gap: 14,
     justifyContent: 'flex-end',
-    minHeight: 138,
-    padding: 14,
+    minHeight: 254,
+    padding: 18,
     position: 'relative',
-    zIndex: 2,
   },
-  heroPillRow: {
+  homeSearchTextBlock: {
+    gap: 5,
+    maxWidth: '72%',
+  },
+  homeSearchSloganRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 7,
+    minHeight: 20,
+  },
+  homeSearchSlogan: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  homeSearchTitle: {
+    fontSize: 29,
+    fontWeight: '900',
+    letterSpacing: -0.4,
+    lineHeight: 35,
+  },
+  homeSearchSubtitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    lineHeight: 18,
+  },
+  homeSearchBox: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(11, 24, 42, 0.56)' : 'rgba(255, 255, 255, 0.58)',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.18)' : 'rgba(6, 78, 140, 0.12)',
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    maxWidth: 350,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    width: '72%',
+  },
+  homeSearchInput: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '800',
+    height: 48,
+    minWidth: 0,
+  },
+  homeSearchAreaRow: {
+    alignItems: 'center',
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginBottom: 12,
   },
-  heroMiniPill: {
+  homeSearchAreaPill: {
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    borderColor: 'rgba(255, 255, 255, 0.28)',
+    backgroundColor: theme.dark ? 'rgba(11, 24, 42, 0.48)' : 'rgba(255, 255, 255, 0.52)',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.16)' : 'rgba(6, 78, 140, 0.12)',
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    minHeight: 42,
+    minWidth: 0,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  homeSearchAreaTextBlock: {
+    minWidth: 0,
+  },
+  homeSearchAreaLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    lineHeight: 13,
+  },
+  homeSearchAreaValue: {
+    fontSize: 13,
+    fontWeight: '900',
+    lineHeight: 16,
+    maxWidth: 132,
+  },
+  homeSearchAreaButton: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(12, 107, 143, 0.24)' : 'rgba(255, 255, 255, 0.56)',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.18)' : 'rgba(6, 78, 140, 0.14)',
     borderRadius: 999,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    minHeight: 42,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
-  heroMiniPillText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '900',
+  homeSearchAreaButtonActive: {
+    backgroundColor: activeAccentBg,
+    borderColor: activeAccentBorder,
   },
-  homeHeroTitle: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '900',
-    letterSpacing: 0,
-  },
-  homeHeroSubtitle: {
-    color: '#F7F9FF',
+  homeSearchAreaButtonText: {
+    color: theme.dark ? '#8FE7FF' : colors.primary,
     fontSize: 12,
-    lineHeight: 17,
+    fontWeight: '900',
+  },
+  homeSearchAreaButtonTextActive: {
+    color: activeAccentText,
   },
   favoriteBlock: {
     gap: 8,
