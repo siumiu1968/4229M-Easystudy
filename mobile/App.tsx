@@ -5195,7 +5195,7 @@ function FocusToolsScreen({
   onReset: () => void;
   onSound: (sound: FocusSound) => void;
 }) {
-  const { colors, styles } = useDesign();
+  const { colors, surfaceGradient, theme, styles } = useDesign();
   const { copy } = useI18n();
   const readySeconds = mode === 'focus' ? FOCUS_SECONDS : BREAK_SECONDS;
   const progress = Math.min(1, Math.max(0, (readySeconds - remainingSeconds) / readySeconds));
@@ -5218,7 +5218,7 @@ function FocusToolsScreen({
       <Text style={styles.screenTitle}>{copy.focusTitle}</Text>
       <Text style={styles.screenSubtitle}>{copy.focusSubtitle}</Text>
 
-      <LinearGradient colors={['rgba(6, 78, 140, 0.22)', 'rgba(8, 122, 141, 0.14)', 'rgba(15, 122, 91, 0.10)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.focusPomodoroCard}>
+      <LinearGradient colors={theme.dark ? surfaceGradient : (['rgba(255, 255, 255, 0.96)', 'rgba(247, 252, 255, 0.94)', 'rgba(238, 250, 248, 0.92)'] as const)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.focusPomodoroCard}>
         <View style={styles.focusHeroHeader}>
           <View style={styles.flex}>
             <Text style={styles.focusKicker}>{copy.pomodoroTitle}</Text>
@@ -5238,7 +5238,7 @@ function FocusToolsScreen({
           <SegmentButton active={mode === 'break'} label={copy.breakModeTitle} onPress={() => onMode('break')} />
         </View>
 
-        <LinearGradient colors={['rgba(6, 78, 140, 0.24)', 'rgba(8, 122, 141, 0.16)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.timerPanel}>
+        <LinearGradient colors={theme.dark ? (['rgba(6, 78, 140, 0.24)', 'rgba(8, 122, 141, 0.16)'] as const) : (['rgba(255, 255, 255, 0.95)', 'rgba(246, 252, 255, 0.90)'] as const)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.timerPanel}>
           <FloatingAccent style={styles.timerPatternDotOne} duration={3600} />
           <FloatingAccent style={styles.timerPatternDotTwo} delay={400} duration={4300} />
           <View style={styles.timerMetaRow}>
@@ -5295,9 +5295,9 @@ function PomodoroRhythmChips() {
   const { colors, styles } = useDesign();
   const { copy } = useI18n();
   const chips: Array<{ icon: typeof Home; label: string; color: string; bg: string }> = [
-    { icon: Timer, label: copy.pomodoroFocusChip, color: '#E04435', bg: 'rgba(239, 68, 68, 0.14)' },
-    { icon: Coffee, label: copy.pomodoroBreakChip, color: '#15956D', bg: 'rgba(39, 174, 96, 0.15)' },
-    { icon: RefreshCw, label: copy.pomodoroCycleChip, color: colors.primary, bg: 'rgba(47, 128, 237, 0.15)' },
+    { icon: Timer, label: copy.pomodoroFocusChip, color: colors.error, bg: colors.errorContainer },
+    { icon: Coffee, label: copy.pomodoroBreakChip, color: colors.success, bg: colors.successContainer },
+    { icon: RefreshCw, label: copy.pomodoroCycleChip, color: colors.primary, bg: colors.primaryContainer },
   ];
   return (
     <View style={styles.pomodoroRhythmBlock}>
@@ -8992,7 +8992,7 @@ function createStyles(theme: StitchTheme) {
 	    lineHeight: 20,
 	  },
   focusPomodoroCard: {
-    borderColor: activeAccentBorder,
+    borderColor: theme.dark ? activeAccentBorder : colors.outlineSoft,
     borderRadius: 24,
     borderWidth: 1,
     gap: 16,
@@ -9028,8 +9028,8 @@ function createStyles(theme: StitchTheme) {
     marginTop: 6,
   },
   focusSegment: {
-    backgroundColor: theme.dark ? 'rgba(9, 22, 38, 0.72)' : 'rgba(255, 255, 255, 0.72)',
-    borderColor: activeAccentBorder,
+    backgroundColor: theme.dark ? 'rgba(9, 22, 38, 0.72)' : colors.surfaceLow,
+    borderColor: theme.dark ? activeAccentBorder : colors.outlineSoft,
     borderWidth: 1,
   },
   focusActionRow: {
@@ -9067,8 +9067,8 @@ function createStyles(theme: StitchTheme) {
 	  },
 	  timerPanel: {
 	    alignItems: 'center',
-	    borderColor: activeAccentBorder,
-    backgroundColor: theme.dark ? 'rgba(7, 17, 31, 0.62)' : 'rgba(255, 255, 255, 0.48)',
+	    borderColor: theme.dark ? activeAccentBorder : colors.outlineSoft,
+    backgroundColor: theme.dark ? 'rgba(7, 17, 31, 0.62)' : colors.surface,
     borderRadius: 22,
     borderWidth: 1,
     gap: 12,
@@ -9078,22 +9078,24 @@ function createStyles(theme: StitchTheme) {
     position: 'relative',
   },
   timerPatternDotOne: {
-    backgroundColor: 'rgba(255, 196, 87, 0.28)',
+    backgroundColor: theme.dark ? 'rgba(255, 196, 87, 0.28)' : colors.warningContainer,
     borderRadius: 999,
-    height: 92,
+    height: theme.dark ? 92 : 76,
+    opacity: theme.dark ? 1 : 0.58,
     position: 'absolute',
     right: -28,
     top: -30,
-    width: 92,
+    width: theme.dark ? 92 : 76,
   },
   timerPatternDotTwo: {
-    backgroundColor: 'rgba(239, 68, 68, 0.16)',
+    backgroundColor: theme.dark ? 'rgba(239, 68, 68, 0.16)' : colors.errorContainer,
     borderRadius: 999,
     bottom: -36,
-    height: 120,
+    height: theme.dark ? 120 : 96,
     left: -30,
+    opacity: theme.dark ? 1 : 0.46,
     position: 'absolute',
-    width: 120,
+    width: theme.dark ? 120 : 96,
   },
   timerMetaRow: {
     alignItems: 'center',
@@ -9148,16 +9150,17 @@ function createStyles(theme: StitchTheme) {
     zIndex: 2,
   },
   tomatoPulseHalo: {
-    backgroundColor: theme.dark ? 'rgba(111, 229, 208, 0.14)' : 'rgba(8, 122, 141, 0.10)',
-    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.26)' : 'rgba(8, 122, 141, 0.18)',
+    backgroundColor: theme.dark ? 'rgba(111, 229, 208, 0.14)' : colors.primaryContainer,
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.26)' : colors.outlineSoft,
     borderRadius: 999,
     borderWidth: 1,
     height: 154,
+    opacity: theme.dark ? 1 : 0.58,
     position: 'absolute',
     width: 154,
   },
   tomatoOrbitRing: {
-    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.44)' : 'rgba(6, 78, 140, 0.24)',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.44)' : colors.outlineSoft,
     borderRadius: 999,
     borderWidth: 1,
     height: 142,
@@ -9225,7 +9228,7 @@ function createStyles(theme: StitchTheme) {
     marginTop: 2,
   },
   timerProgressTrack: {
-    backgroundColor: theme.dark ? 'rgba(143, 215, 255, 0.16)' : 'rgba(6, 78, 140, 0.12)',
+    backgroundColor: theme.dark ? 'rgba(143, 215, 255, 0.16)' : colors.surfaceLow,
     borderRadius: 999,
     height: 8,
     overflow: 'hidden',
