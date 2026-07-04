@@ -2903,7 +2903,7 @@ function AuthScreen({
   const [emailVerificationToken, setEmailVerificationToken] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
   const [localNotice, setLocalNotice] = useState<string | null>(null);
-  const [authStep, setAuthStep] = useState<AuthStep>('welcome');
+  const [authStep, setAuthStep] = useState<AuthStep>('form');
   const [turnstileLoading, setTurnstileLoading] = useState(false);
   const [typingPhraseIndex, setTypingPhraseIndex] = useState(0);
   const [typingCharCount, setTypingCharCount] = useState(0);
@@ -2937,7 +2937,7 @@ function AuthScreen({
     ? typingPhrases[typingPhraseIndex % typingPhrases.length]
     : copy.authHeroHeadline;
   const activeTypingChars = Array.from(activeTypingPhrase);
-  const typedHeroText = activeTypingChars.slice(0, Math.min(typingCharCount, activeTypingChars.length)).join('');
+  const typedHeroText = activeTypingPhrase;
   const heroIntroStyle = {
     opacity: heroOpacity,
     transform: [{ translateY: heroLift }],
@@ -3399,7 +3399,6 @@ function AuthScreen({
           <View style={styles.authTypingLine}>
             <Text style={styles.authHeroHeadline} accessibilityLabel={`${copy.authHeroHeadline}: ${activeTypingPhrase}`} numberOfLines={2}>
               {typedHeroText || '\u00A0'}
-              <Text style={[styles.authTypingCursor, !typingCursorVisible && styles.authTypingCursorHidden]}>▍</Text>
             </Text>
           </View>
         </Animated.View>
@@ -3632,7 +3631,11 @@ function Header({
             <Image source={{ uri: avatarUri }} style={styles.headerAvatarImage} />
           ) : (
             <View style={styles.headerAvatarInitials}>
-              <Text style={styles.headerAvatarText}>{initials}</Text>
+              {guestMode ? (
+                <UserRound color={colors.primary} size={19} strokeWidth={2.5} />
+              ) : (
+                <Text style={styles.headerAvatarText}>{initials}</Text>
+              )}
             </View>
           )}
           {unreadCount > 0 && !guestMode ? (
@@ -3640,7 +3643,7 @@ function Header({
               <Text style={styles.badgeText}>{notificationBadgeText(unreadCount)}</Text>
             </View>
           ) : null}
-          <ChevronDown color={colors.primary} size={16} />
+          {guestMode ? null : <ChevronDown color={colors.primary} size={16} />}
         </Pressable>
         {menuOpen ? (
           <View style={styles.headerMenu}>
