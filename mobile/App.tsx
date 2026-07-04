@@ -34,6 +34,7 @@ import {
   BookOpen,
   Building2,
   ChevronDown,
+  ChevronUp,
   CheckCircle2,
   ChartLine,
   CloudRain,
@@ -5464,6 +5465,8 @@ function ProfileStatCard({
       : tone === 'tomato'
         ? { bg: 'rgba(239, 68, 68, 0.14)', icon: '#E04435' }
         : { bg: 'rgba(47, 128, 237, 0.15)', icon: colors.primary };
+  const ChevronIcon = expanded ? ChevronUp : ChevronDown;
+  const chevronColor = expanded ? colors.text : colors.primary;
 
   const content = (
     <>
@@ -5473,7 +5476,7 @@ function ProfileStatCard({
         </View>
         {onPress ? (
           <View style={styles.profileStatChevron}>
-            <ChevronDown color={colors.primary} size={15} strokeWidth={2.8} style={expanded ? styles.chevronOpen : undefined} />
+            <ChevronIcon color={chevronColor} size={15} strokeWidth={2.8} />
           </View>
         ) : null}
       </View>
