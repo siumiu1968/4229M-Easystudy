@@ -52,3 +52,5 @@ for path in output_dir.rglob("*"):
 
 print(f"Built EasyStudy web app at {output_dir} for base path {base_path}")
 PY
+
+python3 "$ROOT_DIR/scripts/build-room-image-audit-page.py" "$OUTPUT_DIR" "$BASE_PATH"

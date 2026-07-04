@@ -5243,18 +5243,18 @@ function RoomCard({
           </Pressable>
         </View>
         <View style={styles.roomCoverChipRow}>
-          <View style={[styles.roomCoverChip, styles.roomCoverChipPrimary]}>
-            <ChartLine color="#79F2C8" size={17} strokeWidth={2.7} />
+          <View style={styles.roomCoverChip}>
+            <ChartLine color={occupancyMeta.color} size={17} strokeWidth={2.7} />
             <View>
               <Text style={styles.roomCoverChipLabel}>{copy.appUserOccupancy}</Text>
-              <Text style={styles.roomCoverChipValue}>{occupancyMeta.zh}</Text>
+              <Text style={[styles.roomCoverChipValue, { color: occupancyMeta.color }]}>{occupancyMeta.zh}</Text>
             </View>
           </View>
           <View style={styles.roomCoverChip}>
-            <UsersRound color="#8FD7FF" size={17} strokeWidth={2.7} />
+            <UsersRound color={reportedMeta.color} size={17} strokeWidth={2.7} />
             <View>
               <Text style={styles.roomCoverChipLabel}>{copy.reportedOccupancy}</Text>
-              <Text style={styles.roomCoverChipValue}>{reportedMeta.zh}</Text>
+              <Text style={[styles.roomCoverChipValue, { color: reportedMeta.color }]}>{reportedMeta.zh}</Text>
             </View>
           </View>
         </View>
@@ -7554,7 +7554,7 @@ function createStyles(theme: StitchTheme) {
   },
   roomCoverChip: {
     alignItems: 'center',
-    backgroundColor: 'rgba(33, 90, 135, 0.32)',
+    backgroundColor: 'rgba(20, 49, 72, 0.46)',
     borderColor: 'rgba(143, 215, 255, 0.14)',
     borderRadius: 14,
     borderWidth: 1,
@@ -7567,8 +7567,8 @@ function createStyles(theme: StitchTheme) {
     paddingVertical: 10,
   },
   roomCoverChipPrimary: {
-    backgroundColor: 'rgba(10, 119, 86, 0.42)',
-    borderColor: 'rgba(121, 242, 200, 0.22)',
+    backgroundColor: 'rgba(20, 49, 72, 0.46)',
+    borderColor: 'rgba(143, 215, 255, 0.14)',
   },
   roomCoverChipLabel: {
     color: 'rgba(255, 255, 255, 0.72)',
@@ -7576,7 +7576,6 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '800',
   },
   roomCoverChipValue: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '900',
     marginTop: 2,
