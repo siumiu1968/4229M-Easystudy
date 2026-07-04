@@ -737,6 +737,8 @@ class StudentVerificationReview(BaseModel):
     status: AdminReviewStatus = "pending"
     submitted_at: str
     verification: Verification
+    evidence_image_base64: str = ""
+    evidence_mime_type: str = ""
     reviewed_at: str | None = None
     reviewed_by: str | None = None
     admin_note: str = ""
@@ -2753,7 +2755,10 @@ def user_admin_summary(user: User) -> dict[str, Any]:
 
 def student_review_payload(review: StudentVerificationReview) -> dict[str, Any]:
     user = users.get(review.user_id)
-    return review.model_dump() | {
+    payload = review.model_dump(exclude={"evidence_image_base64"})
+    if review.evidence_image_base64:
+        payload["evidence_image_url"] = f"data:{review.evidence_mime_type or 'image/jpeg'};base64,{review.evidence_image_base64}"
+    return payload | {
         "user": user_admin_summary(user) if user else None,
     }
 
@@ -3518,7 +3523,17 @@ def admin_dashboard_payload(admin_user_id: str, days: int = 7) -> dict[str, Any]
     }
 
 
-def upsert_student_verification_review(user: User, verification: Verification) -> StudentVerificationReview:
+def upsert_student_verification_review(
+    user: User,
+    verification: Verification,
+    image_base64: str | None = None,
+    image_mime_type: str | None = None,
+) -> StudentVerificationReview:
+    evidence_image_base64 = ""
+    evidence_mime_type = ""
+    if image_base64:
+        evidence_image_base64, evidence_mime_type, _ = normalized_image_payload(image_base64, image_mime_type)
+
     existing = next(
         (
             item
@@ -3532,6 +3547,9 @@ def upsert_student_verification_review(user: User, verification: Verification) -
         existing.verification = verification
         existing.submitted_at = verification.checked_at
         existing.admin_note = ""
+        if evidence_image_base64:
+            existing.evidence_image_base64 = evidence_image_base64
+            existing.evidence_mime_type = evidence_mime_type
         return existing
 
     review = StudentVerificationReview(
@@ -3541,6 +3559,8 @@ def upsert_student_verification_review(user: User, verification: Verification) -
         status="pending",
         submitted_at=verification.checked_at,
         verification=verification,
+        evidence_image_base64=evidence_image_base64,
+        evidence_mime_type=evidence_mime_type,
     )
     student_verification_reviews.append(review)
     return review
@@ -4305,7 +4325,7 @@ def verify_student(user_id: str, request: StudentVerificationRequest) -> dict[st
     elif verification.status == "pending" or request.image_base64:
         user.student_verification_status = "pending"
         user.is_student_verified = False
-        review = upsert_student_verification_review(user, verification)
+        review = upsert_student_verification_review(user, verification, request.image_base64, request.image_mime_type)
         add_notification(
             user.user_id,
             "student_verification_manual_review",
@@ -4323,7 +4343,7 @@ def verify_student(user_id: str, request: StudentVerificationRequest) -> dict[st
     return {
         "user": user.model_dump(),
         "verification": verification.model_dump(),
-        "manual_review": review.model_dump() if review else None,
+        "manual_review": student_review_payload(review) if review else None,
     }
 
 

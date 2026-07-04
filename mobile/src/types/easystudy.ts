@@ -336,6 +336,8 @@ export type StudentVerificationReview = {
   status: AdminReviewStatus;
   submitted_at: string;
   verification: Verification;
+  evidence_mime_type?: string;
+  evidence_image_url?: string;
   reviewed_at?: string | null;
   reviewed_by?: string | null;
   admin_note: string;

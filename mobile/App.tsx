@@ -531,22 +531,27 @@ const APP_COPY = {
     guestProfileBody: '你可以繼續查看各自修室佔用情況。登入後可收藏自修室、登記座位、輪候釋出座位和完成學生驗證。',
     guestProfileSignIn: '返回登入頁',
     downloadAppTitle: '下載 Android App',
-    downloadAppBody: '安裝 APK 後可使用原生 Google 登入、相片驗證和完整手機體驗。',
+    downloadAppBody: 'APK 版支援 Google 登入及相片驗證。',
     downloadAppHint: '檔案由 aulama.org/easystudy 提供；下載後請在 Android 手機開啟安裝。',
     downloadAppAction: '下載 APK',
     trustScore: '信用分',
     studentVerificationTitle: '學生驗證',
-    studentVerificationBody: '完成學生證驗證後，可豁免登記座位相片驗證，亦會比普通用戶早約 1 分鐘收到收藏自修室的釋出通知。',
+    studentVerificationBody: '上傳清晰學生證，AI 會先核對資料。',
+    studentVerificationBenefits: [
+      '豁免登記座位相片驗證',
+      '常用自修室釋出通知約早 1 分鐘',
+      'AI 未能確認時轉交人工審核',
+    ],
     studentVerified: '已驗證學生身份',
     studentNotVerified: '未驗證學生身份',
     studentPendingReview: '學生身份正在人工審核',
-    studentManualReviewBody: '學生證已提交人工審核，通常需時約一個工作天；審核結果會以通知顯示。',
+    studentManualReviewBody: '已提交人工審核，約一個工作天內以通知回覆。',
     studentCardPhoto: '學生證相片',
     verifying: '驗證中...',
     uploadStudentVerify: '上傳學生證並驗證',
     studentManualReviewSubmitted: '學生證已提交人工審核，通常需時約一個工作天。你會在通知中收到結果。',
     studentVerificationCheckingTitle: '正在驗證學生證',
-    studentVerificationCheckingBody: 'AI 正在讀取學生姓名及學校，並核對香港官方院校資料。',
+    studentVerificationCheckingBody: 'AI 正在讀取學生姓名及學校。\n正在核對香港官方院校資料。',
     studentVerificationSuccessTitle: '學生身份驗證成功',
     studentVerificationSuccessBody: '已確認學生身份，之後可享有學生驗證權限。',
     studentVerificationManualTitle: '需要人工驗證',
@@ -974,22 +979,27 @@ const APP_COPY = {
     guestProfileBody: 'You can keep checking study-room occupancy. Sign in to favourite rooms, register seats, queue for releases, and verify student status.',
     guestProfileSignIn: 'Back to sign in',
     downloadAppTitle: 'Download Android App',
-    downloadAppBody: 'Install the APK for native Google sign-in, photo verification, and the full mobile experience.',
+    downloadAppBody: 'APK supports Google sign-in and photo verification.',
     downloadAppHint: 'Hosted by aulama.org/easystudy. Download it and open the file on your Android phone to install.',
     downloadAppAction: 'Download APK',
     trustScore: 'Trust score',
     studentVerificationTitle: 'Student verification',
-    studentVerificationBody: 'After student card verification, seat photo verification can be waived and favourite study-room release notifications arrive about 1 minute earlier.',
+    studentVerificationBody: 'Upload a clear student card. AI checks the details first.',
+    studentVerificationBenefits: [
+      'Waive seat-photo verification',
+      'Favourite-room release alerts arrive about 1 minute earlier',
+      'Manual review if AI cannot confirm it',
+    ],
     studentVerified: 'Student verified',
     studentNotVerified: 'Student not verified',
     studentPendingReview: 'Student status under manual review',
-    studentManualReviewBody: 'Your student card has been sent for manual review. This usually takes about one working day, and the result will appear in notifications.',
+    studentManualReviewBody: 'Sent for manual review. Result appears in notifications within about one working day.',
     studentCardPhoto: 'Student card photo',
     verifying: 'Verifying...',
     uploadStudentVerify: 'Upload student card and verify',
     studentManualReviewSubmitted: 'Your student card has been sent for manual review. This usually takes about one working day.',
     studentVerificationCheckingTitle: 'Verifying student card',
-    studentVerificationCheckingBody: 'AI is reading the student name and school, then checking official Hong Kong school records.',
+    studentVerificationCheckingBody: 'AI is reading the student name and school.\nChecking official Hong Kong school records.',
     studentVerificationSuccessTitle: 'Student verification successful',
     studentVerificationSuccessBody: 'Student status is confirmed. Student-only privileges are now enabled.',
     studentVerificationManualTitle: 'Manual verification needed',
@@ -5018,6 +5028,14 @@ function ProfileScreen({
       <View style={styles.card}>
         <Text style={styles.cardTitle}>{copy.studentVerificationTitle}</Text>
         <Text style={styles.cardText}>{copy.studentVerificationBody}</Text>
+        <View style={styles.studentBenefitList}>
+          {copy.studentVerificationBenefits.map((item) => (
+            <View key={item} style={styles.studentBenefitRow}>
+              <CheckCircle2 color={colors.success} size={15} strokeWidth={2.8} />
+              <Text style={styles.studentBenefitText}>{item}</Text>
+            </View>
+          ))}
+        </View>
         <InfoStrip
           tone={currentUser.student_verification_status === 'pending' ? 'warning' : 'info'}
           text={
@@ -5413,14 +5431,18 @@ function ProfileStatCard({
 }
 
 function DownloadAppCard({ onDownload }: { onDownload: () => void }) {
-  const { styles } = useDesign();
+  const { colors, styles } = useDesign();
   const { copy } = useI18n();
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>{copy.downloadAppTitle}</Text>
-      <Text style={styles.cardText}>{copy.downloadAppBody}</Text>
-      <InfoStrip text={copy.downloadAppHint} />
-      <PrimaryAction icon={Download} label={copy.downloadAppAction} onPress={onDownload} />
+    <View style={styles.downloadCompactCard}>
+      <View style={styles.downloadCompactCopy}>
+        <Text style={styles.downloadCompactTitle}>{copy.downloadAppTitle}</Text>
+        <Text style={styles.downloadCompactText} numberOfLines={1}>{copy.downloadAppBody}</Text>
+      </View>
+      <Pressable style={styles.downloadCompactButton} onPress={onDownload}>
+        <Download color={colors.onPrimary} size={17} strokeWidth={2.8} />
+        <Text style={styles.downloadCompactButtonText}>{copy.downloadAppAction}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -5645,6 +5667,14 @@ function AdminScreen({
               <Text style={styles.adminScoreText}>{review.verification.confidence}%</Text>
             </View>
             <Text style={styles.cardText}>{review.verification.message}</Text>
+            {review.evidence_image_url ? (
+              <Image source={{ uri: review.evidence_image_url }} style={styles.adminEvidenceImage} />
+            ) : (
+              <View style={styles.adminEvidenceMissing}>
+                <BookOpen color={colors.muted} size={17} strokeWidth={2.5} />
+                <Text style={styles.mutedText}>未提供學生證相片</Text>
+              </View>
+            )}
             <View style={styles.profileAvatarActions}>
               <SmallAction label={copy.adminApprove} disabled={busy === `admin-approve-${review.review_id}`} onPress={() => onApproveStudentReview(review.review_id)} />
               <Pressable style={styles.smallDangerButton} onPress={() => onRejectStudentReview(review.review_id)}>
@@ -8650,6 +8680,49 @@ function createStyles(theme: StitchTheme) {
     padding: 14,
     ...cardShadow,
   },
+  downloadCompactCard: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 12,
+    justifyContent: 'space-between',
+    minHeight: 72,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    ...cardShadow,
+  },
+  downloadCompactCopy: {
+    flex: 1,
+    gap: 3,
+    minWidth: 0,
+  },
+  downloadCompactTitle: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '900',
+  },
+  downloadCompactText: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  downloadCompactButton: {
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 6,
+    minHeight: 42,
+    paddingHorizontal: 14,
+  },
+  downloadCompactButtonText: {
+    color: colors.onPrimary,
+    fontSize: 13,
+    fontWeight: '900',
+  },
   demoAssistCard: {
     backgroundColor: theme.dark ? 'rgba(47, 58, 16, 0.74)' : '#E3F4EE',
     borderColor: theme.dark ? 'rgba(187, 218, 98, 0.34)' : 'rgba(15, 122, 91, 0.22)',
@@ -8856,6 +8929,17 @@ function createStyles(theme: StitchTheme) {
     height: 150,
     resizeMode: 'cover',
     width: '100%',
+  },
+  adminEvidenceMissing: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   adminScoreText: {
     color: colors.primary,
@@ -9763,6 +9847,21 @@ function createStyles(theme: StitchTheme) {
     fontWeight: '900',
     lineHeight: 18,
   },
+  studentBenefitList: {
+    gap: 8,
+  },
+  studentBenefitRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  studentBenefitText: {
+    color: colors.text,
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '800',
+    lineHeight: 18,
+  },
   profileStatCard: {
     backgroundColor: colors.surface,
     borderColor: colors.outlineSoft,
@@ -10128,7 +10227,7 @@ function createStyles(theme: StitchTheme) {
     borderRadius: 24,
     borderWidth: 1,
     gap: 12,
-    maxWidth: 400,
+    maxWidth: 460,
     padding: 24,
     width: '100%',
     ...cardShadow,
@@ -10215,9 +10314,10 @@ function createStyles(theme: StitchTheme) {
   },
   studentDialogBody: {
     color: colors.muted,
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 20,
+    fontSize: 15,
+    fontWeight: '800',
+    lineHeight: 22,
+    maxWidth: 340,
     textAlign: 'center',
   },
   studentDialogDetails: {

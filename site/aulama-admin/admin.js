@@ -445,6 +445,9 @@ function renderStudentReviews(reviews) {
       <span>${escapeHtml(review.user?.email || "")}</span>
       <span>學生編號：${escapeHtml(review.student_id)} · 信心度 ${Number(review.verification?.confidence || 0)}%</span>
       <span>${escapeHtml(review.verification?.message || "")}</span>
+      ${review.evidence_image_url
+        ? `<div class="review-evidence"><img src="${escapeHtml(review.evidence_image_url)}" alt="學生證相片"></div>`
+        : '<div class="review-evidence missing">未有上傳相片，請要求用戶重新提交。</div>'}
       <div class="case-actions">
         <button data-review-approve="${escapeHtml(review.review_id)}">通過</button>
         <button class="danger" data-review-reject="${escapeHtml(review.review_id)}">拒絕</button>
