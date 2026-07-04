@@ -3078,7 +3078,7 @@ function AuthScreen({
   const [emailVerificationToken, setEmailVerificationToken] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
   const [localNotice, setLocalNotice] = useState<string | null>(null);
-  const [authStep, setAuthStep] = useState<AuthStep>('form');
+  const [authStep, setAuthStep] = useState<AuthStep>('welcome');
   const [turnstileLoading, setTurnstileLoading] = useState(false);
   const [typingPhraseIndex, setTypingPhraseIndex] = useState(0);
   const [typingCharCount, setTypingCharCount] = useState(0);
