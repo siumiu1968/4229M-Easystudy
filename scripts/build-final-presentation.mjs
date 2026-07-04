@@ -11,9 +11,15 @@ const WORKSPACE = path.join(ROOT, "outputs", "final-presentation");
 const PREVIEW = path.join(WORKSPACE, "preview");
 const LAYOUT = path.join(WORKSPACE, "layout");
 const QA = path.join(WORKSPACE, "qa");
-const RUNTIME_NODE_MODULES = "/Users/ouqixi/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules";
+const HOME = process.env.HOME || "";
+const RUNTIME_NODE_MODULES =
+  process.env.CODEX_NODE_MODULES ||
+  process.env.NODE_PATH ||
+  path.join(HOME, ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules");
 const ARTIFACT_TOOL = path.join(RUNTIME_NODE_MODULES, "@oai/artifact-tool/dist/artifact_tool.mjs");
-const RUNTIME_PYTHON = "/Users/ouqixi/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3";
+const RUNTIME_PYTHON =
+  process.env.CODEX_PYTHON ||
+  path.join(HOME, ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3");
 
 const { Presentation, PresentationFile } = await import(ARTIFACT_TOOL);
 
