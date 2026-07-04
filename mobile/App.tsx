@@ -532,7 +532,7 @@ const APP_COPY = {
     guestProfileBody: '你可以繼續查看各自修室佔用情況。登入後可收藏自修室、登記座位、輪候釋出座位和完成學生驗證。',
     guestProfileSignIn: '返回登入頁',
     downloadAppTitle: '下載 Android App',
-    downloadAppBody: 'APK 版支援 Google 登入及相片驗證。',
+    downloadAppBody: '',
     downloadAppHint: '檔案由 aulama.org/easystudy 提供；下載後請在 Android 手機開啟安裝。',
     downloadAppAction: '下載 APK',
     trustScore: '信用分',
@@ -984,7 +984,7 @@ const APP_COPY = {
     guestProfileBody: 'You can keep checking study-room occupancy. Sign in to favourite rooms, register seats, queue for releases, and verify student status.',
     guestProfileSignIn: 'Back to sign in',
     downloadAppTitle: 'Download Android App',
-    downloadAppBody: 'APK supports Google sign-in and photo verification.',
+    downloadAppBody: '',
     downloadAppHint: 'Hosted by aulama.org/easystudy. Download it and open the file on your Android phone to install.',
     downloadAppAction: 'Download APK',
     trustScore: 'Trust score',
@@ -5469,7 +5469,9 @@ function DownloadAppCard({ onDownload }: { onDownload: () => void }) {
     <View style={styles.downloadCompactCard}>
       <View style={styles.downloadCompactCopy}>
         <Text style={styles.downloadCompactTitle}>{copy.downloadAppTitle}</Text>
-        <Text style={styles.downloadCompactText} numberOfLines={1}>{copy.downloadAppBody}</Text>
+        {copy.downloadAppBody ? (
+          <Text style={styles.downloadCompactText} numberOfLines={1}>{copy.downloadAppBody}</Text>
+        ) : null}
       </View>
       <Pressable style={styles.downloadCompactButton} onPress={onDownload}>
         <Download color={colors.onPrimary} size={17} strokeWidth={2.8} />
