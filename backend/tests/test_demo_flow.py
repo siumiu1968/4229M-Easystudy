@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -40,12 +41,53 @@ def _json(response: Any) -> dict[str, Any]:
     return response.json()
 
 
+def _human_token(client: TestClient) -> str:
+    challenge = _json(client.post("/api/auth/human-challenge"))
+    numbers = [int(value) for value in re.findall(r"\d+", challenge["question"])]
+    assert len(numbers) == 2
+    answer = numbers[0] + numbers[1] if "+" in challenge["question"] else numbers[0] - numbers[1]
+    verified = _json(
+        client.post(
+            "/api/auth/human-challenge/verify",
+            json={"challenge_id": challenge["challenge_id"], "answer": str(answer)},
+        )
+    )
+    return verified["human_verification_token"]
+
+
+def _email_code(client: TestClient, email: str) -> dict[str, Any]:
+    sent = _json(
+        client.post(
+            "/api/auth/email-code",
+            json={"email": email, "human_verification_token": _human_token(client), "purpose": "register"},
+        )
+    )
+    assert sent["delivery_mode"] == "demo"
+    assert sent["demo_code"]
+    return sent
+
+
+def _email_verification_token(client: TestClient, email: str) -> str:
+    sent = _email_code(client, email)
+    verified = _json(
+        client.post(
+            "/api/auth/email-code/verify",
+            json={"email": email, "email_code_id": sent["email_code_id"], "email_code": sent["demo_code"]},
+        )
+    )
+    return verified["email_verification_token"]
+
+
 def _register(client: TestClient, email: str, display_name: str, student_id: str) -> dict[str, Any]:
+    sent = _email_code(client, email)
     payload = {
         "display_name": display_name,
         "student_id": student_id,
         "email": email,
         "password": "correct-horse-battery-staple",
+        "human_verification_token": _human_token(client),
+        "email_code_id": sent["email_code_id"],
+        "email_code": sent["demo_code"],
     }
     created = _json(client.post("/api/auth/register", json=payload))
     logged_in = _json(client.post("/api/auth/login", json={"email": email, "password": payload["password"]}))
@@ -80,6 +122,20 @@ def _verify_student(client: TestClient, user_id: str, student_id: str) -> dict[s
     return verified["user"]
 
 
+def test_register_requires_human_and_email_verification(client: TestClient) -> None:
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "display_name": "Unverified",
+            "student_id": "S00001",
+            "email": "unverified@example.com",
+            "password": "correct-horse-battery-staple",
+        },
+    )
+    assert response.status_code == 403
+    assert "人機驗證" in response.text
+
+
 def test_firebase_email_password_token_creates_backend_user(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     def fake_lookup(id_token: str, required_provider: str | None = None) -> dict[str, Any]:
         assert id_token == "firebase-email-password-token"
@@ -94,7 +150,13 @@ def test_firebase_email_password_token_creates_backend_user(client: TestClient, 
 
     monkeypatch.setattr(main, "firebase_auth_lookup", fake_lookup)
 
-    first = _json(client.post("/api/auth/firebase", json={"id_token": "firebase-email-password-token"}))
+    email_token = _email_verification_token(client, "firebase.user@stu.vtc.edu.hk")
+    first = _json(
+        client.post(
+            "/api/auth/firebase",
+            json={"id_token": "firebase-email-password-token", "email_verification_token": email_token},
+        )
+    )
     second = _json(client.post("/api/auth/firebase", json={"id_token": "firebase-email-password-token"}))
 
     assert first["user"]["email"] == "firebase.user@stu.vtc.edu.hk"
@@ -119,7 +181,13 @@ def test_aulama_token_creates_backend_user(client: TestClient, monkeypatch: pyte
 
     monkeypatch.setattr(main, "firebase_auth_lookup", fake_lookup)
 
-    response = _json(client.post("/api/auth/aulama-token", json={"id_token": "aulama-email-password-token"}))
+    email_token = _email_verification_token(client, "aulama.user@stu.vtc.edu.hk")
+    response = _json(
+        client.post(
+            "/api/auth/aulama-token",
+            json={"id_token": "aulama-email-password-token", "email_verification_token": email_token},
+        )
+    )
 
     assert response["user"]["email"] == "aulama.user@stu.vtc.edu.hk"
     assert response["user"]["photo_url"] == "https://example.com/aulama-user.png"

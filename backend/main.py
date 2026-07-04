@@ -11,11 +11,13 @@ import os
 import random
 import re
 import secrets
+import smtplib
 import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, datetime, time, timedelta, timezone
+from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Literal
 from uuid import uuid4
@@ -126,6 +128,18 @@ AULAMA_FREE_DAILY_LIMIT = int(os.getenv("AULAMA_FREE_DAILY_LIMIT", "20"))
 AULAMA_STUDENT_DAILY_LIMIT = int(os.getenv("AULAMA_STUDENT_DAILY_LIMIT", "30"))
 DEMO_SEED_FIRESTORE_OVERRIDE_ENV = "EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET"
 TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
+AUTH_HUMAN_CHALLENGE_TTL_SECONDS = int(os.getenv("EASYSTUDY_AUTH_HUMAN_CHALLENGE_TTL_SECONDS", "300"))
+AUTH_HUMAN_TOKEN_TTL_SECONDS = int(os.getenv("EASYSTUDY_AUTH_HUMAN_TOKEN_TTL_SECONDS", "900"))
+EMAIL_CODE_TTL_SECONDS = int(os.getenv("EASYSTUDY_EMAIL_CODE_TTL_SECONDS", "600"))
+EMAIL_VERIFICATION_TOKEN_TTL_SECONDS = int(os.getenv("EASYSTUDY_EMAIL_VERIFICATION_TOKEN_TTL_SECONDS", "1800"))
+EMAIL_CODE_DEMO_MODE = os.getenv("EASYSTUDY_EMAIL_CODE_DEMO_MODE", "1").strip().lower() in TRUTHY_ENV_VALUES
+EMAIL_CODE_FROM = os.getenv("EASYSTUDY_EMAIL_CODE_FROM", "EasyStudy <no-reply@aulama.org>")
+SMTP_HOST = os.getenv("EASYSTUDY_SMTP_HOST", "").strip()
+SMTP_PORT = int(os.getenv("EASYSTUDY_SMTP_PORT", "587"))
+SMTP_USERNAME = os.getenv("EASYSTUDY_SMTP_USERNAME", "").strip()
+SMTP_PASSWORD = read_secret_env("EASYSTUDY_SMTP_PASSWORD", "EASYSTUDY_SMTP_PASSWORD_FILE")
+SMTP_USE_TLS = os.getenv("EASYSTUDY_SMTP_USE_TLS", "1").strip().lower() in TRUTHY_ENV_VALUES
+SENDMAIL_PATH = os.getenv("EASYSTUDY_SENDMAIL_PATH", "/usr/sbin/sendmail")
 ALLOWED_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
 AI_VERIFIER_SYSTEM_PROMPT = (
     "You are EasyStudy's safety-focused image verifier. Decide only whether the "
@@ -727,6 +741,9 @@ class RegisterRequest(BaseModel):
     student_id: str = Field(min_length=3, max_length=40)
     email: EmailStr
     password: str = Field(min_length=6, max_length=128)
+    human_verification_token: str | None = Field(default=None, max_length=200)
+    email_code_id: str | None = Field(default=None, max_length=80)
+    email_code: str | None = Field(default=None, min_length=4, max_length=12)
 
 
 class LoginRequest(BaseModel):
@@ -734,8 +751,50 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class HumanChallengeResponse(BaseModel):
+    challenge_id: str
+    question: str
+    expires_at: str
+
+
+class HumanChallengeVerifyRequest(BaseModel):
+    challenge_id: str = Field(min_length=8, max_length=80)
+    answer: str = Field(min_length=1, max_length=20)
+
+
+class HumanChallengeVerifyResponse(BaseModel):
+    human_verification_token: str
+    expires_at: str
+
+
+class EmailCodeRequest(BaseModel):
+    email: EmailStr
+    human_verification_token: str = Field(min_length=12, max_length=200)
+    purpose: Literal["register"] = "register"
+
+
+class EmailCodeResponse(BaseModel):
+    email_code_id: str
+    expires_at: str
+    delivery_mode: Literal["smtp", "sendmail", "demo"]
+    demo_code: str | None = None
+    message: str
+
+
+class EmailCodeVerifyRequest(BaseModel):
+    email: EmailStr
+    email_code_id: str = Field(min_length=8, max_length=80)
+    email_code: str = Field(min_length=4, max_length=12)
+
+
+class EmailCodeVerifyResponse(BaseModel):
+    email_verification_token: str
+    expires_at: str
+
+
 class FirebaseLoginRequest(BaseModel):
     id_token: str = Field(min_length=20)
+    email_verification_token: str | None = Field(default=None, max_length=200)
 
 
 class GoogleLoginRequest(FirebaseLoginRequest):
@@ -859,6 +918,149 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(hash_password(password, salt), stored)
 
 
+def cleanup_auth_challenges() -> None:
+    current = now()
+    for bucket in (human_challenges, human_verification_tokens, email_codes, email_verification_tokens):
+        for key, value in list(bucket.items()):
+            expires_at = value.get("expires_at")
+            if isinstance(expires_at, datetime) and expires_at <= current:
+                bucket.pop(key, None)
+
+
+def new_expiry(seconds: int) -> datetime:
+    return now() + timedelta(seconds=seconds)
+
+
+def create_human_question() -> tuple[str, str]:
+    left = random.randint(4, 18)
+    right = random.randint(2, 11)
+    if random.choice([True, False]):
+        return f"{left} + {right} = ?", str(left + right)
+    if left < right:
+        left, right = right, left
+    return f"{left} - {right} = ?", str(left - right)
+
+
+def validate_human_verification_token(token: str | None) -> None:
+    cleanup_auth_challenges()
+    if not token:
+        raise HTTPException(status_code=403, detail="請先完成人機驗證。")
+    record = human_verification_tokens.get(token)
+    if not record:
+        raise HTTPException(status_code=403, detail="人機驗證已過期，請重新驗證。")
+
+
+def normalize_email_address(email: str) -> str:
+    return email.strip().lower()
+
+
+def send_email_code_message(email: str, code: str) -> tuple[Literal["smtp", "sendmail", "demo"], str | None]:
+    subject = "EasyStudy Aulama ID 驗證碼"
+    body = (
+        "你的 EasyStudy / Aulama ID 驗證碼是：\n\n"
+        f"{code}\n\n"
+        "驗證碼將於 10 分鐘後失效。如非你本人操作，可以忽略此電郵。"
+    )
+    message = EmailMessage()
+    message["From"] = EMAIL_CODE_FROM
+    message["To"] = email
+    message["Subject"] = subject
+    message.set_content(body)
+
+    if SMTP_HOST:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=12) as smtp:
+            if SMTP_USE_TLS:
+                smtp.starttls()
+            if SMTP_USERNAME or SMTP_PASSWORD:
+                smtp.login(SMTP_USERNAME, SMTP_PASSWORD)
+            smtp.send_message(message)
+        return "smtp", None
+
+    if not EMAIL_CODE_DEMO_MODE and Path(SENDMAIL_PATH).exists():
+        process = subprocess.run(
+            [SENDMAIL_PATH, "-t", "-oi"],
+            input=message.as_string(),
+            text=True,
+            capture_output=True,
+            timeout=12,
+            check=False,
+        )
+        if process.returncode != 0:
+            raise RuntimeError(process.stderr.strip() or "sendmail failed")
+        return "sendmail", None
+
+    return "demo", code
+
+
+def issue_email_code(email: str, purpose: Literal["register"]) -> EmailCodeResponse:
+    cleanup_auth_challenges()
+    normalized_email = normalize_email_address(email)
+    if purpose == "register" and find_user_by_email(normalized_email):
+        raise HTTPException(status_code=409, detail="此電郵已經註冊，請直接登入。")
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    email_code_id = f"email_{uuid4().hex[:12]}"
+    expires_at = new_expiry(EMAIL_CODE_TTL_SECONDS)
+    email_codes[email_code_id] = {
+        "email": normalized_email,
+        "code_hash": hash_password(code),
+        "purpose": purpose,
+        "expires_at": expires_at,
+        "attempts": 0,
+    }
+    try:
+        delivery_mode, demo_code = send_email_code_message(normalized_email, code)
+    except Exception as err:
+        email_codes.pop(email_code_id, None)
+        raise HTTPException(status_code=503, detail=f"驗證碼暫時未能寄出：{err}") from err
+
+    message = "驗證碼已寄出，請檢查你的電郵。"
+    if delivery_mode == "demo":
+        message = "Demo 模式已產生驗證碼。正式寄信需設定 SMTP 或 sendmail。"
+    return EmailCodeResponse(
+        email_code_id=email_code_id,
+        expires_at=iso(expires_at),
+        delivery_mode=delivery_mode,
+        demo_code=demo_code,
+        message=message,
+    )
+
+
+def issue_email_verification_token(email: str, email_code_id: str, email_code: str) -> EmailCodeVerifyResponse:
+    cleanup_auth_challenges()
+    normalized_email = normalize_email_address(email)
+    record = email_codes.get(email_code_id)
+    if not record or record.get("email") != normalized_email:
+        raise HTTPException(status_code=403, detail="驗證碼不正確或已過期。")
+    record["attempts"] = int(record.get("attempts") or 0) + 1
+    if record["attempts"] > 5:
+        email_codes.pop(email_code_id, None)
+        raise HTTPException(status_code=403, detail="驗證碼嘗試次數太多，請重新發送。")
+    if not verify_password(email_code.strip(), str(record.get("code_hash") or "")):
+        raise HTTPException(status_code=403, detail="驗證碼不正確。")
+
+    email_codes.pop(email_code_id, None)
+    token = secrets.token_urlsafe(32)
+    expires_at = new_expiry(EMAIL_VERIFICATION_TOKEN_TTL_SECONDS)
+    email_verification_tokens[token] = {
+        "email": normalized_email,
+        "purpose": record.get("purpose") or "register",
+        "expires_at": expires_at,
+    }
+    return EmailCodeVerifyResponse(email_verification_token=token, expires_at=iso(expires_at))
+
+
+def consume_email_verification_token(token: str | None, email: str) -> None:
+    cleanup_auth_challenges()
+    normalized_email = normalize_email_address(email)
+    if not token:
+        raise HTTPException(status_code=403, detail="請先完成電郵驗證碼。")
+    record = email_verification_tokens.get(token)
+    if not record or record.get("email") != normalized_email:
+        raise HTTPException(status_code=403, detail="電郵驗證已過期，請重新發送驗證碼。")
+    email_verification_tokens.pop(token, None)
+
+
 def firebase_auth_lookup(id_token: str, required_provider: str | None = None) -> dict[str, Any]:
     if not FIREBASE_WEB_API_KEY:
         raise HTTPException(status_code=503, detail="Firebase Auth API key is not configured")
@@ -917,6 +1119,7 @@ def firebase_auth_lookup(id_token: str, required_provider: str | None = None) ->
     return {
         "uid": firebase_user.get("localId") or "",
         "email": email,
+        "email_verified": bool(firebase_user.get("emailVerified", False)),
         "display_name": display_name or email.split("@")[0],
         "photo_url": photo_url,
         "provider_ids": sorted(provider_ids),
@@ -1980,6 +2183,10 @@ class StateStore:
 
 store = StateStore()
 tokens: dict[str, str] = {}
+human_challenges: dict[str, dict[str, Any]] = {}
+human_verification_tokens: dict[str, dict[str, Any]] = {}
+email_codes: dict[str, dict[str, Any]] = {}
+email_verification_tokens: dict[str, dict[str, Any]] = {}
 users: dict[str, User] = {}
 password_hashes: dict[str, str] = {}
 seat_sessions: dict[str, SeatSession] = {}
@@ -3547,11 +3754,63 @@ def health() -> dict[str, Any]:
     }
 
 
+@app.post("/api/auth/human-challenge")
+def create_human_challenge() -> HumanChallengeResponse:
+    cleanup_auth_challenges()
+    question, answer = create_human_question()
+    challenge_id = f"human_{uuid4().hex[:12]}"
+    expires_at = new_expiry(AUTH_HUMAN_CHALLENGE_TTL_SECONDS)
+    human_challenges[challenge_id] = {
+        "answer_hash": hash_password(answer),
+        "expires_at": expires_at,
+        "attempts": 0,
+    }
+    return HumanChallengeResponse(challenge_id=challenge_id, question=question, expires_at=iso(expires_at))
+
+
+@app.post("/api/auth/human-challenge/verify")
+def verify_human_challenge(request: HumanChallengeVerifyRequest) -> HumanChallengeVerifyResponse:
+    cleanup_auth_challenges()
+    record = human_challenges.get(request.challenge_id)
+    if not record:
+        raise HTTPException(status_code=403, detail="人機驗證已過期，請重新載入。")
+    record["attempts"] = int(record.get("attempts") or 0) + 1
+    if record["attempts"] > 5:
+        human_challenges.pop(request.challenge_id, None)
+        raise HTTPException(status_code=403, detail="人機驗證嘗試次數太多，請換一題。")
+    if not verify_password(request.answer.strip(), str(record.get("answer_hash") or "")):
+        raise HTTPException(status_code=403, detail="答案不正確，請再試一次。")
+
+    human_challenges.pop(request.challenge_id, None)
+    token = secrets.token_urlsafe(32)
+    expires_at = new_expiry(AUTH_HUMAN_TOKEN_TTL_SECONDS)
+    human_verification_tokens[token] = {"expires_at": expires_at}
+    return HumanChallengeVerifyResponse(human_verification_token=token, expires_at=iso(expires_at))
+
+
+@app.post("/api/auth/email-code")
+def send_email_code(request: EmailCodeRequest) -> EmailCodeResponse:
+    validate_human_verification_token(request.human_verification_token)
+    return issue_email_code(str(request.email), request.purpose)
+
+
+@app.post("/api/auth/email-code/verify")
+def verify_email_code(request: EmailCodeVerifyRequest) -> EmailCodeVerifyResponse:
+    return issue_email_verification_token(str(request.email), request.email_code_id, request.email_code)
+
+
 @app.post("/api/auth/register")
 def register(request: RegisterRequest) -> AuthResponse:
     email = request.email.lower()
     if any(user.email.lower() == email for user in users.values()):
         raise HTTPException(status_code=409, detail="Email is already registered")
+    validate_human_verification_token(request.human_verification_token)
+    verification = issue_email_verification_token(
+        email,
+        request.email_code_id or "",
+        request.email_code or "",
+    )
+    consume_email_verification_token(verification.email_verification_token, email)
     user_id = f"user_{uuid4().hex[:10]}"
     user = User(
         user_id=user_id,
@@ -3580,7 +3839,16 @@ def login(request: LoginRequest) -> AuthResponse:
     return AuthResponse(user=user, token=token, storage_backend=store.backend)
 
 
-def auth_response_from_firebase_account(account: dict[str, Any]) -> AuthResponse:
+def auth_response_from_firebase_account(
+    account: dict[str, Any],
+    email_verification_token: str | None = None,
+) -> AuthResponse:
+    email = normalize_email_address(str(account.get("email") or ""))
+    existing_user = find_user_by_email(email)
+    provider_ids = set(account.get("provider_ids") or [])
+    is_password_account = "password" in provider_ids
+    if not existing_user and is_password_account and not account.get("email_verified", False):
+        consume_email_verification_token(email_verification_token, email)
     user = user_from_firebase_account(account)
     token = secrets.token_urlsafe(32)
     tokens[token] = user.user_id
@@ -3593,7 +3861,7 @@ def auth_response_from_firebase_account(account: dict[str, Any]) -> AuthResponse
 @app.post("/api/auth/firebase")
 def login_with_firebase(request: FirebaseLoginRequest) -> AuthResponse:
     account = firebase_auth_lookup(request.id_token)
-    return auth_response_from_firebase_account(account)
+    return auth_response_from_firebase_account(account, request.email_verification_token)
 
 
 @app.post("/api/auth/google")
@@ -3605,7 +3873,7 @@ def login_with_google(request: GoogleLoginRequest) -> AuthResponse:
 @app.post("/api/auth/aulama-token")
 def login_with_aulama_token(request: FirebaseLoginRequest) -> AuthResponse:
     account = firebase_auth_lookup(request.id_token)
-    return auth_response_from_firebase_account(account)
+    return auth_response_from_firebase_account(account, request.email_verification_token)
 
 
 @app.post("/api/auth/aulama-session")
@@ -4840,8 +5108,13 @@ def complete_demo_handover() -> dict[str, Any]:
 def reset_state() -> dict[str, str]:
     global users, password_hashes, seat_sessions, release_offers, availability_reports
     global notifications, handover_records, user_reports, appeals, student_verification_reviews, tokens, demo_robot
+    global human_challenges, human_verification_tokens, email_codes, email_verification_tokens
     store.clear()
     tokens = {}
+    human_challenges = {}
+    human_verification_tokens = {}
+    email_codes = {}
+    email_verification_tokens = {}
     users = {}
     password_hashes = {}
     seat_sessions = {}

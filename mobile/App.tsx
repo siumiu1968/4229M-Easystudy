@@ -193,6 +193,7 @@ type AreaFilter = 'all' | `region:${string}` | `district:${string}`;
 type SortMode = 'default' | 'least' | 'most' | 'nearest';
 type ThemePreference = 'system' | 'light' | 'dark';
 type AuthMode = 'signIn' | 'register';
+type AuthStep = 'welcome' | 'human' | 'form';
 type FocusMode = 'focus' | 'break';
 type FocusSound = 'silent' | 'forest' | 'rain' | 'whiteNoise';
 type StudentVerificationDialogState = {
@@ -329,6 +330,20 @@ const APP_COPY = {
     confirmPassword: '確認密碼',
     confirmPasswordRequired: '請再次輸入密碼。',
     passwordMismatch: '兩次輸入的密碼不一致。',
+    humanCheckTitle: '人機驗證',
+    humanCheckBody: '完成驗證後才顯示登入或註冊表格。',
+    humanCheckPlaceholder: '輸入答案',
+    humanCheckAction: '驗證並繼續',
+    humanCheckRefresh: '換一題',
+    humanCheckRequired: '請先完成人機驗證。',
+    emailCodeTitle: '電郵驗證碼',
+    emailCodeBody: '先驗證電郵，再建立 Aulama ID。',
+    emailCodePlaceholder: '6 位數驗證碼',
+    emailCodeSendAction: '發送驗證碼',
+    emailCodeResendAction: '重新發送',
+    emailCodeRequired: '請輸入電郵驗證碼。',
+    emailCodeSent: '驗證碼已發送。',
+    emailCodeDemoHint: 'Demo 驗證碼：',
     orUseGoogle: '或',
     googleLogin: '使用 Google 登入',
     firebaseOnlyNote: '正式環境使用 Aulama ID 雲端帳號登入。',
@@ -732,6 +747,20 @@ const APP_COPY = {
     confirmPassword: 'Confirm password',
     confirmPasswordRequired: 'Enter the password again.',
     passwordMismatch: 'The two passwords do not match.',
+    humanCheckTitle: 'Human check',
+    humanCheckBody: 'Complete this check before the sign-in or register form appears.',
+    humanCheckPlaceholder: 'Enter answer',
+    humanCheckAction: 'Verify and continue',
+    humanCheckRefresh: 'New question',
+    humanCheckRequired: 'Complete the human check first.',
+    emailCodeTitle: 'Email code',
+    emailCodeBody: 'Verify your email before creating an Aulama ID.',
+    emailCodePlaceholder: '6-digit code',
+    emailCodeSendAction: 'Send code',
+    emailCodeResendAction: 'Resend',
+    emailCodeRequired: 'Enter the email verification code.',
+    emailCodeSent: 'Verification code sent.',
+    emailCodeDemoHint: 'Demo code: ',
     orUseGoogle: 'or',
     googleLogin: 'Sign in with Google',
     firebaseOnlyNote: 'Production sign-in uses Aulama ID cloud authentication. Sign in with email/password, or continue with Google.',
@@ -2694,8 +2723,17 @@ function AuthScreen({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [humanAnswer, setHumanAnswer] = useState('');
+  const [humanChallenge, setHumanChallenge] = useState<{ challenge_id: string; question: string } | null>(null);
+  const [humanToken, setHumanToken] = useState('');
+  const [emailCodeId, setEmailCodeId] = useState('');
+  const [emailCode, setEmailCode] = useState('');
+  const [emailCodeSentTo, setEmailCodeSentTo] = useState('');
+  const [emailCodeDemo, setEmailCodeDemo] = useState<string | null>(null);
+  const [emailVerificationToken, setEmailVerificationToken] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
-  const [authPanelOpen, setAuthPanelOpen] = useState(false);
+  const [localNotice, setLocalNotice] = useState<string | null>(null);
+  const [authStep, setAuthStep] = useState<AuthStep>('welcome');
   const [typingPhraseIndex, setTypingPhraseIndex] = useState(0);
   const [typingCharCount, setTypingCharCount] = useState(0);
   const [typingDeleting, setTypingDeleting] = useState(false);
@@ -2710,8 +2748,13 @@ function AuthScreen({
   const showDemoSeed = isDemoSeedEnabled();
   const demoSeedBusy = busy === 'demoSeed';
   const creatingAccount = authMode === 'register';
+  const authPanelOpen = authStep !== 'welcome';
+  const humanStepOpen = authStep === 'human';
+  const formStepOpen = authStep === 'form';
+  const normalizedEmail = email.trim().toLowerCase();
+  const emailCodeReady = Boolean(emailCodeId && emailCodeSentTo === normalizedEmail);
   const authSwitchHint = creatingAccount ? copy.authSignInSwitchHint : copy.authRegisterSwitchHint;
-  const authPrimaryLabel = creatingAccount ? copy.createFirebaseAccount : copy.accountPasswordLogin;
+  const authPrimaryLabel = creatingAccount && !emailCodeReady ? copy.emailCodeSendAction : creatingAccount ? copy.createFirebaseAccount : copy.accountPasswordLogin;
   const googleRequirement = Platform.OS === 'web' ? googleWebRequirement(language) : copy.authGoogleRequirement;
   const typingPhrases = copy.authHeroTypingPhrases;
   const activeTypingPhrase = typingPhrases.length
@@ -2764,7 +2807,7 @@ function AuthScreen({
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [authPanelOpen, formReveal]);
+  }, [authPanelOpen, authStep, formReveal]);
 
   useEffect(() => {
     const timer = setInterval(() => setTypingCursorVisible((visible) => !visible), 520);
@@ -2776,6 +2819,14 @@ function AuthScreen({
     setTypingCharCount(0);
     setTypingDeleting(false);
   }, [language]);
+
+  useEffect(() => {
+    setEmailCodeId('');
+    setEmailCode('');
+    setEmailCodeSentTo('');
+    setEmailCodeDemo(null);
+    setEmailVerificationToken('');
+  }, [normalizedEmail]);
 
   useEffect(() => {
     const chars = Array.from(activeTypingPhrase);
@@ -2811,16 +2862,118 @@ function AuthScreen({
     return () => clearTimeout(timer);
   }, [activeTypingPhrase, typingCharCount, typingDeleting, typingPhrases.length]);
 
+  async function loadHumanChallenge() {
+    setSubmitting(true);
+    try {
+      const challenge = await api.createHumanChallenge();
+      setHumanChallenge({ challenge_id: challenge.challenge_id, question: challenge.question });
+      setHumanAnswer('');
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : copy.humanCheckRequired);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   function selectAuthMode(nextMode: AuthMode) {
     setAuthMode(nextMode);
     setLocalError(null);
+    setLocalNotice(null);
     setConfirmPassword('');
-    setAuthPanelOpen(true);
+    setEmailCode('');
+    setEmailCodeId('');
+    setEmailCodeSentTo('');
+    setEmailCodeDemo(null);
+    setEmailVerificationToken('');
+    if (humanToken) {
+      setAuthStep('form');
+      return;
+    }
+    setAuthStep('human');
+    void loadHumanChallenge();
+  }
+
+  async function verifyHumanGate() {
+    if (authBusy) return;
+    if (!humanChallenge || !humanAnswer.trim()) {
+      setLocalError(copy.humanCheckRequired);
+      setLocalNotice(null);
+      return;
+    }
+    setLocalError(null);
+    setLocalNotice(null);
+    setSubmitting(true);
+    try {
+      const verified = await api.verifyHumanChallenge({
+        challenge_id: humanChallenge.challenge_id,
+        answer: humanAnswer.trim(),
+      });
+      setHumanToken(verified.human_verification_token);
+      setAuthStep('form');
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : copy.humanCheckRequired);
+      void loadHumanChallenge();
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function requestRegistrationCode() {
+    if (!normalizedEmail) {
+      setLocalError(copy.emailPasswordRequired);
+      setLocalNotice(null);
+      return false;
+    }
+    if (!humanToken) {
+      setAuthStep('human');
+      setLocalError(copy.humanCheckRequired);
+      setLocalNotice(null);
+      return false;
+    }
+    setLocalError(null);
+    setLocalNotice(null);
+    setSubmitting(true);
+    try {
+      const response = await api.requestEmailCode({
+        email: normalizedEmail,
+        human_verification_token: humanToken,
+      });
+      setEmailCodeId(response.email_code_id);
+      setEmailCodeSentTo(normalizedEmail);
+      setEmailCode('');
+      setEmailVerificationToken('');
+      setEmailCodeDemo(response.demo_code ?? null);
+      setLocalNotice(response.message || copy.emailCodeSent);
+      return true;
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : copy.emailCodeRequired);
+      setLocalNotice(null);
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function verifyRegistrationCode() {
+    if (!emailCodeReady || !emailCode.trim()) {
+      setLocalError(copy.emailCodeRequired);
+      setLocalNotice(null);
+      return '';
+    }
+    if (emailVerificationToken) return emailVerificationToken;
+    const response = await api.verifyEmailCode({
+      email: normalizedEmail,
+      email_code_id: emailCodeId,
+      email_code: emailCode.trim(),
+    });
+    setEmailVerificationToken(response.email_verification_token);
+    return response.email_verification_token;
   }
 
   async function submitEmailPassword() {
     if (authBusy) return;
     setLocalError(null);
+    setLocalNotice(null);
     if (!email.trim() || !password) {
       setLocalError(copy.emailPasswordRequired);
       return;
@@ -2833,11 +2986,28 @@ function AuthScreen({
       setLocalError(copy.passwordMismatch);
       return;
     }
+    if (!humanToken) {
+      setAuthStep('human');
+      setLocalError(copy.humanCheckRequired);
+      return;
+    }
+    if (creatingAccount && !emailCodeReady) {
+      await requestRegistrationCode();
+      return;
+    }
+    if (creatingAccount && !emailCode.trim()) {
+      setLocalError(copy.emailCodeRequired);
+      return;
+    }
 
     setSubmitting(true);
     try {
+      const verifiedEmailToken = creatingAccount ? await verifyRegistrationCode() : undefined;
       const result = await signInWithFirebaseEmail(email, password, creatingAccount);
-      const authResult = await api.loginWithAulamaToken({ id_token: result.idToken });
+      const authResult = await api.loginWithAulamaToken({
+        id_token: result.idToken,
+        email_verification_token: verifiedEmailToken || undefined,
+      });
       await onAuth(authResult.user);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : '登入失敗，請稍後再試。');
@@ -2975,7 +3145,46 @@ function AuthScreen({
           </View>
         </View>
 
-        {authPanelOpen ? (
+        {humanStepOpen ? (
+          <Animated.View style={[styles.authFormReveal, formRevealStyle]}>
+            <View style={styles.authMethodCard}>
+              <View style={styles.authGateHeader}>
+                <View style={styles.authGateIcon}>
+                  <ShieldCheck color={colors.primary} size={20} />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.cardTitle}>{copy.humanCheckTitle}</Text>
+                  <Text style={styles.cardText}>{copy.humanCheckBody}</Text>
+                </View>
+              </View>
+              <View style={styles.authChallengeBox}>
+                <Text style={styles.authChallengeQuestion}>{humanChallenge?.question ?? '...'}</Text>
+                <Pressable style={styles.authChallengeRefresh} disabled={authBusy} onPress={() => void loadHumanChallenge()}>
+                  <RefreshCw color={colors.primary} size={15} />
+                  <Text style={styles.authChallengeRefreshText}>{copy.humanCheckRefresh}</Text>
+                </Pressable>
+              </View>
+              <Input
+                label={copy.humanCheckTitle}
+                value={humanAnswer}
+                onChangeText={setHumanAnswer}
+                placeholder={copy.humanCheckPlaceholder}
+                keyboardType="number-pad"
+                returnKeyType="go"
+                onSubmitEditing={verifyHumanGate}
+              />
+              {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
+              <PrimaryAction
+                icon={ShieldCheck}
+                label={authBusy ? copy.processing : copy.humanCheckAction}
+                disabled={authBusy}
+                onPress={verifyHumanGate}
+              />
+            </View>
+          </Animated.View>
+        ) : null}
+
+        {formStepOpen ? (
           <Animated.View style={[styles.authFormReveal, formRevealStyle]}>
             <View style={styles.authMethodCard}>
               <Text style={styles.smallLabel}>{copy.authEmailSectionTitle}</Text>
@@ -3011,6 +3220,31 @@ function AuthScreen({
                   onSubmitEditing={submitConfirmPasswordField}
                 />
               ) : null}
+              {creatingAccount && emailCodeReady ? (
+                <View style={styles.emailCodePanel}>
+                  <View style={styles.authGateHeader}>
+                    <Send color={colors.primary} size={18} />
+                    <View style={styles.flex}>
+                      <Text style={styles.inputLabel}>{copy.emailCodeTitle}</Text>
+                      <Text style={styles.mutedText}>{copy.emailCodeBody}</Text>
+                    </View>
+                    <Pressable disabled={authBusy} onPress={() => void requestRegistrationCode()}>
+                      <Text style={styles.authChallengeRefreshText}>{copy.emailCodeResendAction}</Text>
+                    </Pressable>
+                  </View>
+                  <Input
+                    label={copy.emailCodeTitle}
+                    value={emailCode}
+                    onChangeText={setEmailCode}
+                    placeholder={copy.emailCodePlaceholder}
+                    keyboardType="number-pad"
+                    returnKeyType="go"
+                    onSubmitEditing={submitConfirmPasswordField}
+                  />
+                  {emailCodeDemo ? <Text style={styles.emailCodeHint}>{copy.emailCodeDemoHint}{emailCodeDemo}</Text> : null}
+                </View>
+              ) : null}
+              {localNotice ? <Text style={styles.emailCodeHint}>{localNotice}</Text> : null}
               {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
               <PrimaryAction
                 icon={LogIn}
@@ -6302,6 +6536,65 @@ function createStyles(theme: StitchTheme) {
     gap: 10,
     padding: 14,
     ...cardShadow,
+  },
+  authGateHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+  },
+  authGateIcon: {
+    alignItems: 'center',
+    backgroundColor: softPrimaryBg,
+    borderRadius: 999,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
+  authChallengeBox: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    padding: 12,
+  },
+  authChallengeQuestion: {
+    color: colors.text,
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: -0.5,
+  },
+  authChallengeRefresh: {
+    alignItems: 'center',
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  authChallengeRefreshText: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  emailCodePanel: {
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 10,
+    padding: 12,
+  },
+  emailCodeHint: {
+    color: colors.secondary,
+    fontSize: 12,
+    fontWeight: '900',
+    textAlign: 'center',
   },
   authSwitchHint: {
     color: colors.muted,

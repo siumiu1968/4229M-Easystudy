@@ -5,7 +5,11 @@ import {
   AuthResponse,
   DemoCompleteResponse,
   DemoSeedResponse,
+  EmailCodeResponse,
+  EmailCodeVerifyResponse,
   HandoverRecord,
+  HumanChallengeResponse,
+  HumanChallengeVerifyResponse,
   LocalVerificationPayload,
   NotificationsResponse,
   OccupancyLevel,
@@ -123,11 +127,37 @@ function query(params: Record<string, string | undefined>) {
 
 export const api = {
   baseUrl: API_BASE,
+  createHumanChallenge(): Promise<HumanChallengeResponse> {
+    return request<HumanChallengeResponse>('/auth/human-challenge', {
+      method: 'POST',
+    });
+  },
+  verifyHumanChallenge(input: { challenge_id: string; answer: string }): Promise<HumanChallengeVerifyResponse> {
+    return request<HumanChallengeVerifyResponse>('/auth/human-challenge/verify', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+  requestEmailCode(input: { email: string; human_verification_token: string }): Promise<EmailCodeResponse> {
+    return request<EmailCodeResponse>('/auth/email-code', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, purpose: 'register' }),
+    });
+  },
+  verifyEmailCode(input: { email: string; email_code_id: string; email_code: string }): Promise<EmailCodeVerifyResponse> {
+    return request<EmailCodeVerifyResponse>('/auth/email-code/verify', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
   register(input: {
     display_name: string;
     student_id: string;
     email: string;
     password: string;
+    human_verification_token?: string;
+    email_code_id?: string;
+    email_code?: string;
   }): Promise<AuthResponse> {
     return request<AuthResponse>('/auth/register', {
       method: 'POST',
@@ -152,7 +182,7 @@ export const api = {
       body: JSON.stringify(input),
     });
   },
-  loginWithAulamaToken(input: { id_token: string }): Promise<AuthResponse> {
+  loginWithAulamaToken(input: { id_token: string; email_verification_token?: string }): Promise<AuthResponse> {
     return request<AuthResponse>('/auth/aulama-token', {
       method: 'POST',
       body: JSON.stringify(input),

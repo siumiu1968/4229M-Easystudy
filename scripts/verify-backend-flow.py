@@ -38,6 +38,10 @@ def reset_store(data_file: Path) -> None:
         ("HKIIT", "verify script official school list"),
     ]
     main.tokens.clear()
+    main.human_challenges.clear()
+    main.human_verification_tokens.clear()
+    main.email_codes.clear()
+    main.email_verification_tokens.clear()
     main.users.clear()
     main.password_hashes.clear()
     main.seat_sessions.clear()

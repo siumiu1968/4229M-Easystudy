@@ -36,6 +36,30 @@ export type AuthResponse = {
   storage_backend: 'firestore' | 'local_json';
 };
 
+export type HumanChallengeResponse = {
+  challenge_id: string;
+  question: string;
+  expires_at: string;
+};
+
+export type HumanChallengeVerifyResponse = {
+  human_verification_token: string;
+  expires_at: string;
+};
+
+export type EmailCodeResponse = {
+  email_code_id: string;
+  expires_at: string;
+  delivery_mode: 'smtp' | 'sendmail' | 'demo';
+  demo_code?: string | null;
+  message: string;
+};
+
+export type EmailCodeVerifyResponse = {
+  email_verification_token: string;
+  expires_at: string;
+};
+
 export type DemoSeedResponse = {
   status: 'seeded';
   storage: AuthResponse['storage_backend'];
