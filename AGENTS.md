@@ -44,6 +44,14 @@ Use the default coursework-friendly labels: `needs-triage`, `needs-info`,
 This is a single-context repo. Use this file, `README.md`, `CONTRIBUTING.md`,
 and `docs/agents/domain.md` as the first read path for agents.
 
+### UI Design Rules
+
+本專案的 UI 一律遵循 [DESIGN.md](./DESIGN.md) 中定義元件規範，
+禁止任意使用自訂間距與 hex 值等設計。新增或修改介面時，必須先查
+`DESIGN.md` 的 tokens、spacing、typography、radius、shadow 與 component
+規格，並優先使用既有 theme/design tokens；若確實需要新增 token，需同步說明
+原因與適用範圍。
+
 ## Final Submission Rules
 
 - Do not manually edit files inside a ZIP. Update the source folder, then rerun
@@ -64,4 +72,3 @@ and `docs/agents/domain.md` as the first read path for agents.
   token exchange and backend Firebase token verification are captured.
 - Android local AI verification is a native-boundary item unless a supported
   Android AICore/Gemma-style runtime returns a successful verifier result.
-
