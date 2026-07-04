@@ -4982,6 +4982,12 @@ function ProfileScreen({
 }) {
   const { colors, styles } = useDesign();
   const { copy, language } = useI18n();
+  const [studentVerificationExpanded, setStudentVerificationExpanded] = useState(false);
+
+  useEffect(() => {
+    setStudentVerificationExpanded(false);
+  }, [currentUser?.user_id]);
+
   if (guestMode) return <GuestProfileScreen onExitGuest={onExitGuest} onDownloadApp={openAndroidAppDownload} />;
   if (!currentUser || !profile) return <EmptyState text={copy.profileLoading} />;
   const active = profile.active_session;
@@ -5038,6 +5044,8 @@ function ProfileScreen({
           value={currentUser.is_student_verified ? copy.studentVerified : copy.studentNotVerified}
           label={copy.studentVerificationTitle}
           tone="green"
+          expanded={studentVerificationExpanded}
+          onPress={() => setStudentVerificationExpanded((expanded) => !expanded)}
         />
         <ProfileStatCard
           icon={Library}
@@ -5057,69 +5065,71 @@ function ProfileScreen({
 
       {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>{copy.studentVerificationTitle}</Text>
-        <Text style={styles.cardText}>{copy.studentVerificationBody}</Text>
-        <View style={styles.studentBenefitList}>
-          {copy.studentVerificationBenefits.map((item) => (
-            <View key={item} style={styles.studentBenefitRow}>
-              <CheckCircle2 color={colors.success} size={15} strokeWidth={2.8} />
-              <Text style={styles.studentBenefitText}>{item}</Text>
-            </View>
-          ))}
-        </View>
-        <InfoStrip
-          tone={currentUser.student_verification_status === 'pending' ? 'warning' : 'info'}
-          text={
-            currentUser.is_student_verified
-              ? copy.studentVerified
-              : currentUser.student_verification_status === 'pending'
-                ? copy.studentPendingReview
-                : copy.studentNotVerified
-          }
-        />
-        {currentUser.is_student_verified && (currentUser.verified_student_name || currentUser.verified_school_name) ? (
-          <View style={styles.studentIdentityCard}>
-            <View style={styles.studentIdentityIcon}>
-              <BadgeCheck color={colors.success} size={18} strokeWidth={2.7} />
-            </View>
-            <View style={styles.flex}>
-              {currentUser.verified_student_name ? (
-                <Text style={styles.studentIdentityText}>
-                  {copy.studentNameLabel}: {currentUser.verified_student_name}
-                </Text>
-              ) : null}
-              {currentUser.verified_school_name ? (
-                <Text style={styles.studentIdentityText}>
-                  {copy.studentSchoolLabel}: {currentUser.verified_school_name}
-                </Text>
-              ) : null}
-            </View>
+      {studentVerificationExpanded ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>{copy.studentVerificationTitle}</Text>
+          <Text style={styles.cardText}>{copy.studentVerificationBody}</Text>
+          <View style={styles.studentBenefitList}>
+            {copy.studentVerificationBenefits.map((item) => (
+              <View key={item} style={styles.studentBenefitRow}>
+                <CheckCircle2 color={colors.success} size={15} strokeWidth={2.8} />
+                <Text style={styles.studentBenefitText}>{item}</Text>
+              </View>
+            ))}
           </View>
-        ) : null}
-        {currentUser.student_verification_status === 'pending' ? <Text style={styles.cardText}>{copy.studentManualReviewBody}</Text> : null}
-        {!currentUser.is_student_verified && currentUser.student_verification_status !== 'pending' ? (
-          <UploadBox
-            title={copy.studentCardPhoto}
-            value={studentCardUri}
-            busy={busy === 'pick-student' || busy === 'capture-student'}
-            onPick={onPickStudentCard}
-            onCapture={onCaptureStudentCard}
+          <InfoStrip
+            tone={currentUser.student_verification_status === 'pending' ? 'warning' : 'info'}
+            text={
+              currentUser.is_student_verified
+                ? copy.studentVerified
+                : currentUser.student_verification_status === 'pending'
+                  ? copy.studentPendingReview
+                  : copy.studentNotVerified
+            }
           />
-        ) : null}
-        <PrimaryAction
-          icon={ShieldCheck}
-          label={
-            busy === 'verifyStudent'
-              ? copy.verifying
-              : currentUser.student_verification_status === 'pending'
-                ? copy.studentPendingReview
-                : copy.uploadStudentVerify
-          }
-          disabled={busy === 'verifyStudent' || currentUser.is_student_verified || currentUser.student_verification_status === 'pending' || !studentCardUri}
-          onPress={onVerifyStudent}
-        />
-      </View>
+          {currentUser.is_student_verified && (currentUser.verified_student_name || currentUser.verified_school_name) ? (
+            <View style={styles.studentIdentityCard}>
+              <View style={styles.studentIdentityIcon}>
+                <BadgeCheck color={colors.success} size={18} strokeWidth={2.7} />
+              </View>
+              <View style={styles.flex}>
+                {currentUser.verified_student_name ? (
+                  <Text style={styles.studentIdentityText}>
+                    {copy.studentNameLabel}: {currentUser.verified_student_name}
+                  </Text>
+                ) : null}
+                {currentUser.verified_school_name ? (
+                  <Text style={styles.studentIdentityText}>
+                    {copy.studentSchoolLabel}: {currentUser.verified_school_name}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+          {currentUser.student_verification_status === 'pending' ? <Text style={styles.cardText}>{copy.studentManualReviewBody}</Text> : null}
+          {!currentUser.is_student_verified && currentUser.student_verification_status !== 'pending' ? (
+            <UploadBox
+              title={copy.studentCardPhoto}
+              value={studentCardUri}
+              busy={busy === 'pick-student' || busy === 'capture-student'}
+              onPick={onPickStudentCard}
+              onCapture={onCaptureStudentCard}
+            />
+          ) : null}
+          <PrimaryAction
+            icon={ShieldCheck}
+            label={
+              busy === 'verifyStudent'
+                ? copy.verifying
+                : currentUser.student_verification_status === 'pending'
+                  ? copy.studentPendingReview
+                  : copy.uploadStudentVerify
+            }
+            disabled={busy === 'verifyStudent' || currentUser.is_student_verified || currentUser.student_verification_status === 'pending' || !studentCardUri}
+            onPress={onVerifyStudent}
+          />
+        </View>
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>{copy.currentSeatTitle}</Text>
@@ -5324,12 +5334,12 @@ function FocusToolsScreen({
 }
 
 function PomodoroRhythmChips() {
-  const { colors, styles } = useDesign();
+  const { colors, styles, theme } = useDesign();
   const { copy } = useI18n();
   const chips: Array<{ icon: typeof Home; label: string; color: string; bg: string }> = [
     { icon: Timer, label: copy.pomodoroFocusChip, color: colors.error, bg: colors.errorContainer },
     { icon: Coffee, label: copy.pomodoroBreakChip, color: colors.success, bg: colors.successContainer },
-    { icon: RefreshCw, label: copy.pomodoroCycleChip, color: colors.primary, bg: colors.primaryContainer },
+    { icon: RefreshCw, label: copy.pomodoroCycleChip, color: theme.dark ? colors.text : colors.onPrimary, bg: colors.primaryContainer },
   ];
   return (
     <View style={styles.pomodoroRhythmBlock}>
@@ -5437,11 +5447,15 @@ function ProfileStatCard({
   value,
   label,
   tone,
+  expanded,
+  onPress,
 }: {
   icon: typeof Home;
   value: string;
   label: string;
   tone: 'blue' | 'green' | 'tomato';
+  expanded?: boolean;
+  onPress?: () => void;
 }) {
   const { colors, styles } = useDesign();
   const toneStyle =
@@ -5451,13 +5465,39 @@ function ProfileStatCard({
         ? { bg: 'rgba(239, 68, 68, 0.14)', icon: '#E04435' }
         : { bg: 'rgba(47, 128, 237, 0.15)', icon: colors.primary };
 
-  return (
-    <View style={styles.profileStatCard}>
-      <View style={[styles.profileStatIcon, { backgroundColor: toneStyle.bg }]}>
-        <Icon color={toneStyle.icon} size={18} strokeWidth={2.4} />
+  const content = (
+    <>
+      <View style={styles.profileStatTopRow}>
+        <View style={[styles.profileStatIcon, { backgroundColor: toneStyle.bg }]}>
+          <Icon color={toneStyle.icon} size={18} strokeWidth={2.4} />
+        </View>
+        {onPress ? (
+          <View style={styles.profileStatChevron}>
+            <ChevronDown color={colors.primary} size={15} strokeWidth={2.8} style={expanded ? styles.chevronOpen : undefined} />
+          </View>
+        ) : null}
       </View>
       <Text style={styles.profileStatValue} numberOfLines={1}>{value}</Text>
       <Text style={styles.profileStatLabel} numberOfLines={2}>{label}</Text>
+    </>
+  );
+
+  if (onPress) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: Boolean(expanded) }}
+        onPress={onPress}
+        style={({ pressed }) => [styles.profileStatCard, pressed && styles.profileStatCardPressed]}
+      >
+        {content}
+      </Pressable>
+    );
+  }
+
+  return (
+    <View style={styles.profileStatCard}>
+      {content}
     </View>
   );
 }
@@ -9942,12 +9982,29 @@ function createStyles(theme: StitchTheme) {
     padding: 10,
     ...cardShadow,
   },
+  profileStatCardPressed: {
+    backgroundColor: colors.surfaceLow,
+  },
+  profileStatTopRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'space-between',
+  },
   profileStatIcon: {
     alignItems: 'center',
     borderRadius: 13,
     height: 34,
     justifyContent: 'center',
     width: 34,
+  },
+  profileStatChevron: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderRadius: 999,
+    height: 24,
+    justifyContent: 'center',
+    width: 24,
   },
   profileStatValue: {
     color: colors.text,
