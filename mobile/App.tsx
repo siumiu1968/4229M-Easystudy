@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
-import { createContext, type Ref, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, createElement, type Ref, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -2842,7 +2842,12 @@ export default function App() {
             {message ? <Banner tone="success" text={message} onDismiss={() => setMessage(null)} /> : null}
             {error ? <Banner tone="error" text={error} onDismiss={() => setError(null)} /> : null}
             <View style={styles.content}>{appContent}</View>
-            {guestMode ? null : <BottomNav active={activeTab} onSelect={selectMainTab} onAskAi={openAulamaChat} />}
+            {guestMode ? null : (
+              <>
+                <BottomNavBackdrop />
+                <BottomNav active={activeTab} onSelect={selectMainTab} onAskAi={openAulamaChat} />
+              </>
+            )}
             <StudentVerificationDialog
               result={studentVerificationDialog}
               onDismiss={() => setStudentVerificationDialog(null)}
@@ -6210,6 +6215,46 @@ function OccupancyChip({ label, level }: { label: string; level: OccupancyLevel 
   );
 }
 
+function BottomNavBackdrop() {
+  const { theme, styles } = useDesign();
+  const colors = theme.dark
+    ? (['rgba(7, 17, 31, 0)', 'rgba(7, 17, 31, 0.24)', 'rgba(7, 17, 31, 0.78)', 'rgba(7, 17, 31, 0.95)'] as const)
+    : (['rgba(243, 248, 255, 0)', 'rgba(243, 248, 255, 0.30)', 'rgba(243, 248, 255, 0.82)', 'rgba(243, 248, 255, 0.96)'] as const);
+
+  if (IS_WEB) {
+    const background = theme.dark
+      ? 'linear-gradient(to bottom, rgba(7, 17, 31, 0) 0%, rgba(7, 17, 31, 0.24) 32%, rgba(7, 17, 31, 0.78) 72%, rgba(7, 17, 31, 0.95) 100%)'
+      : 'linear-gradient(to bottom, rgba(243, 248, 255, 0) 0%, rgba(243, 248, 255, 0.30) 32%, rgba(243, 248, 255, 0.82) 72%, rgba(243, 248, 255, 0.96) 100%)';
+
+    return createElement('div', {
+      'aria-hidden': true,
+      style: {
+        WebkitBackdropFilter: 'blur(18px) saturate(145%)',
+        WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.20) 24%, rgba(0, 0, 0, 0.86) 62%, black 100%)',
+        backdropFilter: 'blur(18px) saturate(145%)',
+        background,
+        bottom: 0,
+        height: 166,
+        left: 0,
+        maskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.20) 24%, rgba(0, 0, 0, 0.86) 62%, black 100%)',
+        pointerEvents: 'none',
+        position: 'absolute',
+        right: 0,
+        zIndex: 8,
+      },
+    });
+  }
+
+  return (
+    <LinearGradient
+      colors={colors}
+      locations={[0, 0.32, 0.72, 1]}
+      pointerEvents="none"
+      style={styles.bottomNavBackdrop}
+    />
+  );
+}
+
 function BottomNav({ active, onSelect, onAskAi }: { active: MainTab; onSelect: (tab: MainTab) => void; onAskAi: () => void }) {
   const { colors, navGradient, styles } = useDesign();
   const { copy } = useI18n();
@@ -6243,8 +6288,6 @@ function BottomNav({ active, onSelect, onAskAi }: { active: MainTab; onSelect: (
     <LinearGradient colors={navGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bottomNav}>
       {leftItems.map(renderItem)}
       <View style={styles.navAskAiSlot}>
-        <View style={styles.navAskAiGlow} pointerEvents="none" />
-        <View style={styles.navAskAiRing} pointerEvents="none" />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={copy.aulamaChatAction}
@@ -6666,10 +6709,19 @@ function createStyles(theme: StitchTheme) {
     flex: 1,
     maxWidth: 520,
     paddingTop: IS_WEB ? 18 : 48,
+    position: 'relative',
     width: '100%',
   },
   content: {
     flex: 1,
+  },
+  bottomNavBackdrop: {
+    bottom: 0,
+    height: 190,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    zIndex: 8,
   },
   loading: {
     alignItems: 'center',
@@ -9735,6 +9787,7 @@ function createStyles(theme: StitchTheme) {
     paddingTop: IS_WEB ? 10 : 12,
     position: 'absolute',
     right: 24,
+    zIndex: 12,
     ...navShadow,
   },
   navItem: {
@@ -9756,29 +9809,6 @@ function createStyles(theme: StitchTheme) {
     justifyContent: 'center',
     minHeight: 58,
     overflow: 'visible',
-  },
-  navAskAiGlow: {
-    backgroundColor: theme.dark ? 'rgba(34, 211, 238, 0.16)' : 'rgba(14, 165, 233, 0.12)',
-    borderRadius: 999,
-    elevation: theme.dark ? 0 : 6,
-    height: 88,
-    position: 'absolute',
-    shadowColor: theme.dark ? '#22D3EE' : '#0EA5E9',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: theme.dark ? 0.42 : 0.24,
-    shadowRadius: 24,
-    top: -44,
-    width: 88,
-  },
-  navAskAiRing: {
-    backgroundColor: theme.dark ? colors.nav : colors.surface,
-    borderColor: colors.secondary,
-    borderRadius: 999,
-    borderWidth: 2,
-    height: 78,
-    position: 'absolute',
-    top: -39,
-    width: 78,
   },
   navAskAiButton: {
     backgroundColor: 'transparent',
