@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
@@ -14,6 +15,7 @@ import {
   DimensionValue,
   LogBox,
   Linking,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -614,10 +616,14 @@ const APP_COPY = {
     avatarPermissionError: '需要相簿權限才可選擇頭像。',
     cameraPermissionError: '需要相機權限才可拍照驗證。',
     avatarUpdated: '頭像已更新。',
-    avatarReadyToSave: '頭像已裁剪，按「儲存」後套用。',
+    avatarReadyToSave: '請在方形裁切框內調整頭像，儲存後套用。',
     avatarRemoved: '頭像已移除。',
     avatarEditorTitle: '調整頭像',
-    avatarEditorBody: '系統已按方形比例裁剪；可重選或儲存。',
+    avatarEditorBody: '在方框內直接拖動相片；手機可用雙指縮放，也可用下方按鈕微調大小。方框內會成為頭像。',
+    avatarCropInstruction: '方形裁切框',
+    avatarZoomOutAction: '縮小',
+    avatarZoomInAction: '放大',
+    avatarCropResetAction: '置中',
     avatarEditAction: '編輯頭像',
     avatarSaveAction: '儲存頭像',
     avatarCancelAction: '取消',
@@ -1071,10 +1077,14 @@ const APP_COPY = {
     avatarPermissionError: 'Photo library permission is required to choose an avatar.',
     cameraPermissionError: 'Camera permission is required for photo verification.',
     avatarUpdated: 'Avatar updated.',
-    avatarReadyToSave: 'Avatar cropped. Tap Save to apply it.',
+    avatarReadyToSave: 'Adjust the avatar inside the square crop frame, then save.',
     avatarRemoved: 'Avatar removed.',
     avatarEditorTitle: 'Adjust avatar',
-    avatarEditorBody: 'The image is cropped to a square. Reselect or save it.',
+    avatarEditorBody: 'Drag the image inside the frame. On mobile, pinch to zoom, or use the buttons below for size adjustment. The square frame becomes your avatar.',
+    avatarCropInstruction: 'Square crop frame',
+    avatarZoomOutAction: 'Zoom out',
+    avatarZoomInAction: 'Zoom in',
+    avatarCropResetAction: 'Center',
     avatarEditAction: 'Edit avatar',
     avatarSaveAction: 'Save avatar',
     avatarCancelAction: 'Cancel',
@@ -1315,6 +1325,85 @@ function openRoomMap(room: Room) {
   void Linking.openURL(url).catch((error) => {
     console.warn('Failed to open room map URL', error);
   });
+}
+
+type ImageSize = {
+  width: number;
+  height: number;
+};
+
+type AvatarCropState = {
+  scale: number;
+  offsetX: number;
+  offsetY: number;
+};
+
+const AVATAR_CROP_FRAME_SIZE = 240;
+const AVATAR_OUTPUT_SIZE = 512;
+const AVATAR_MIN_SCALE = 1;
+const AVATAR_MAX_SCALE = 3;
+const DEFAULT_AVATAR_CROP: AvatarCropState = { scale: 1, offsetX: 0, offsetY: 0 };
+
+function clampNumber(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
+}
+
+function avatarBaseScale(size: ImageSize, frameSize = AVATAR_CROP_FRAME_SIZE) {
+  if (size.width <= 0 || size.height <= 0) return 1;
+  return Math.max(frameSize / size.width, frameSize / size.height);
+}
+
+function clampAvatarCrop(crop: AvatarCropState, size: ImageSize | null) {
+  const scale = clampNumber(crop.scale, AVATAR_MIN_SCALE, AVATAR_MAX_SCALE);
+  if (!size) return { ...DEFAULT_AVATAR_CROP, scale };
+  const displayScale = avatarBaseScale(size) * scale;
+  const displayWidth = size.width * displayScale;
+  const displayHeight = size.height * displayScale;
+  const maxOffsetX = Math.max(0, (displayWidth - AVATAR_CROP_FRAME_SIZE) / 2);
+  const maxOffsetY = Math.max(0, (displayHeight - AVATAR_CROP_FRAME_SIZE) / 2);
+  return {
+    scale,
+    offsetX: clampNumber(crop.offsetX, -maxOffsetX, maxOffsetX),
+    offsetY: clampNumber(crop.offsetY, -maxOffsetY, maxOffsetY),
+  };
+}
+
+function avatarCropImageLayout(size: ImageSize, crop: AvatarCropState) {
+  const safeCrop = clampAvatarCrop(crop, size);
+  const displayScale = avatarBaseScale(size) * safeCrop.scale;
+  return {
+    width: size.width * displayScale,
+    height: size.height * displayScale,
+    offsetX: safeCrop.offsetX,
+    offsetY: safeCrop.offsetY,
+  };
+}
+
+function avatarCropRect(crop: AvatarCropState, size: ImageSize) {
+  const safeCrop = clampAvatarCrop(crop, size);
+  const displayScale = avatarBaseScale(size) * safeCrop.scale;
+  const displayWidth = size.width * displayScale;
+  const displayHeight = size.height * displayScale;
+  const imageLeft = AVATAR_CROP_FRAME_SIZE / 2 + safeCrop.offsetX - displayWidth / 2;
+  const imageTop = AVATAR_CROP_FRAME_SIZE / 2 + safeCrop.offsetY - displayHeight / 2;
+  const rawWidth = AVATAR_CROP_FRAME_SIZE / displayScale;
+  const rawHeight = AVATAR_CROP_FRAME_SIZE / displayScale;
+  const originX = clampNumber(-imageLeft / displayScale, 0, Math.max(0, size.width - rawWidth));
+  const originY = clampNumber(-imageTop / displayScale, 0, Math.max(0, size.height - rawHeight));
+  const roundedOriginX = Math.round(originX);
+  const roundedOriginY = Math.round(originY);
+  return {
+    originX: roundedOriginX,
+    originY: roundedOriginY,
+    width: Math.max(1, Math.min(size.width - roundedOriginX, Math.round(rawWidth))),
+    height: Math.max(1, Math.min(size.height - roundedOriginY, Math.round(rawHeight))),
+  };
+}
+
+function touchDistance(touches: ReadonlyArray<{ pageX: number; pageY: number }>) {
+  if (touches.length < 2) return 0;
+  const [first, second] = touches;
+  return Math.hypot(second.pageX - first.pageX, second.pageY - first.pageY);
 }
 
 type OccupancyMeta = Record<OccupancyLevel, { zh: string; color: string; bg: string }>;
@@ -1834,6 +1923,8 @@ export default function App() {
   const [guestMode, setGuestMode] = useState(false);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [avatarDraftUri, setAvatarDraftUri] = useState<string | null>(null);
+  const [avatarDraftSize, setAvatarDraftSize] = useState<ImageSize | null>(null);
+  const [avatarCrop, setAvatarCrop] = useState<AvatarCropState>(DEFAULT_AVATAR_CROP);
   const [tab, setTab] = useState<MainTab>('home');
   const [headerMenuCloseSignal, setHeaderMenuCloseSignal] = useState(0);
   const [roomMode, setRoomMode] = useState<RoomMode>('register');
@@ -2405,14 +2496,25 @@ export default function App() {
         throw new Error(copy.avatarPermissionError);
       }
       const result = await ImagePicker.launchImageLibraryAsync({
-        allowsEditing: true,
-        aspect: [1, 1],
+        allowsEditing: false,
         mediaTypes: ['images'],
         quality: 0.85,
       });
       if (result.canceled || !result.assets?.[0]?.uri) return;
-      const uri = result.assets[0].uri;
+      const asset = result.assets[0];
+      const uri = asset.uri;
       setAvatarDraftUri(uri);
+      setAvatarCrop(DEFAULT_AVATAR_CROP);
+      if (asset.width && asset.height) {
+        setAvatarDraftSize({ width: asset.width, height: asset.height });
+      } else {
+        setAvatarDraftSize(null);
+        Image.getSize(
+          uri,
+          (width, height) => setAvatarDraftSize({ width, height }),
+          () => setAvatarDraftSize(null),
+        );
+      }
       setMessage(copy.avatarReadyToSave);
     });
   }
@@ -2421,10 +2523,23 @@ export default function App() {
     await run('save-avatar', async () => {
       const user = requireUser();
       if (!avatarDraftUri) return;
-      const uri = avatarDraftUri;
-      await AsyncStorage.setItem(avatarStorageKey(user.user_id), uri);
-      setAvatarUri(uri);
+      let nextUri = avatarDraftUri;
+      if (avatarDraftSize) {
+        const result = await ImageManipulator.manipulateAsync(
+          avatarDraftUri,
+          [
+            { crop: avatarCropRect(avatarCrop, avatarDraftSize) },
+            { resize: { width: AVATAR_OUTPUT_SIZE, height: AVATAR_OUTPUT_SIZE } },
+          ],
+          { compress: 0.9, format: ImageManipulator.SaveFormat.JPEG },
+        );
+        nextUri = result.uri;
+      }
+      await AsyncStorage.setItem(avatarStorageKey(user.user_id), nextUri);
+      setAvatarUri(nextUri);
       setAvatarDraftUri(null);
+      setAvatarDraftSize(null);
+      setAvatarCrop(DEFAULT_AVATAR_CROP);
       setMessage(copy.avatarUpdated);
     });
   }
@@ -2435,12 +2550,16 @@ export default function App() {
       await AsyncStorage.removeItem(avatarStorageKey(user.user_id));
       setAvatarUri(null);
       setAvatarDraftUri(null);
+      setAvatarDraftSize(null);
+      setAvatarCrop(DEFAULT_AVATAR_CROP);
       setMessage(copy.avatarRemoved);
     });
   }
 
   function cancelProfileAvatarDraft() {
     setAvatarDraftUri(null);
+    setAvatarDraftSize(null);
+    setAvatarCrop(DEFAULT_AVATAR_CROP);
   }
 
   async function toggleFavorite(room: Room) {
@@ -2975,6 +3094,8 @@ export default function App() {
         currentUser={currentUser}
         avatarUri={displayedAvatarUri}
         avatarDraftUri={avatarDraftUri}
+        avatarDraftSize={avatarDraftSize}
+        avatarCrop={avatarCrop}
         hasCustomAvatar={Boolean(avatarUri)}
         studentCardUri={studentCardUri}
         releaseMinutes={releaseMinutes}
@@ -2984,6 +3105,7 @@ export default function App() {
         demoUser={currentUser?.user_id === 'demo_queue_student' || currentUser?.user_id === 'demo_seat_owner'}
         onReleaseMinutes={setReleaseMinutes}
         onReleaseSeat={releaseMySeat}
+        onAvatarCrop={setAvatarCrop}
         onPickAvatar={pickProfileAvatar}
         onSaveAvatar={saveProfileAvatar}
         onCancelAvatarDraft={cancelProfileAvatarDraft}
@@ -4945,6 +5067,8 @@ function ProfileScreen({
   currentUser,
   avatarUri,
   avatarDraftUri,
+  avatarDraftSize,
+  avatarCrop,
   hasCustomAvatar,
   studentCardUri,
   releaseMinutes,
@@ -4954,6 +5078,7 @@ function ProfileScreen({
   demoUser,
   onReleaseMinutes,
   onReleaseSeat,
+  onAvatarCrop,
   onPickAvatar,
   onSaveAvatar,
   onCancelAvatarDraft,
@@ -4972,6 +5097,8 @@ function ProfileScreen({
   currentUser: AppUser | null;
   avatarUri: string | null;
   avatarDraftUri: string | null;
+  avatarDraftSize: ImageSize | null;
+  avatarCrop: AvatarCropState;
   hasCustomAvatar: boolean;
   studentCardUri: string | null;
   releaseMinutes: string;
@@ -4981,6 +5108,7 @@ function ProfileScreen({
   demoUser: boolean;
   onReleaseMinutes: (value: string) => void;
   onReleaseSeat: () => void;
+  onAvatarCrop: (value: AvatarCropState) => void;
   onPickAvatar: () => void;
   onSaveAvatar: () => void;
   onCancelAvatarDraft: () => void;
@@ -5068,7 +5196,12 @@ function ProfileScreen({
             </View>
             <SmallAction label={copy.avatarSaveAction} onPress={onSaveAvatar} />
           </View>
-          <Image source={{ uri: avatarDraftUri }} style={styles.avatarEditorPreview} />
+          <AvatarCropBox
+            uri={avatarDraftUri}
+            size={avatarDraftSize}
+            crop={avatarCrop}
+            onCropChange={onAvatarCrop}
+          />
           <Text style={styles.cardText}>{copy.avatarEditorBody}</Text>
           <View style={styles.profileAvatarActions}>
             <SmallAction label={copy.avatarChangeAction} tone="ghost" onPress={onPickAvatar} />
@@ -5563,6 +5696,108 @@ function ProfileStatCard({
   return (
     <View style={styles.profileStatCard}>
       {content}
+    </View>
+  );
+}
+
+function AvatarCropBox({
+  uri,
+  size,
+  crop,
+  onCropChange,
+}: {
+  uri: string;
+  size: ImageSize | null;
+  crop: AvatarCropState;
+  onCropChange: (value: AvatarCropState) => void;
+}) {
+  const { colors, styles } = useDesign();
+  const { copy } = useI18n();
+  const gestureStart = useRef({ offsetX: 0, offsetY: 0, pinchDistance: 0, scale: 1 });
+  const safeCrop = clampAvatarCrop(crop, size);
+  const layout = size ? avatarCropImageLayout(size, safeCrop) : null;
+  const canEdit = Boolean(size);
+  const updateCrop = (next: AvatarCropState) => onCropChange(clampAvatarCrop(next, size));
+  const zoomCrop = (delta: number) => {
+    updateCrop({ ...safeCrop, scale: safeCrop.scale + delta });
+  };
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => canEdit,
+        onMoveShouldSetPanResponder: (event, gesture) => {
+          const touches = event.nativeEvent.touches ?? [];
+          return canEdit && (touches.length >= 2 || Math.abs(gesture.dx) > 2 || Math.abs(gesture.dy) > 2);
+        },
+        onPanResponderGrant: (event) => {
+          const touches = event.nativeEvent.touches ?? [];
+          gestureStart.current = {
+            offsetX: safeCrop.offsetX,
+            offsetY: safeCrop.offsetY,
+            pinchDistance: touchDistance(touches),
+            scale: safeCrop.scale,
+          };
+        },
+        onPanResponderMove: (_event, gesture) => {
+          const touches = _event.nativeEvent.touches ?? [];
+          if (touches.length >= 2 && gestureStart.current.pinchDistance > 0) {
+            updateCrop({
+              ...safeCrop,
+              scale: gestureStart.current.scale * (touchDistance(touches) / gestureStart.current.pinchDistance),
+            });
+            return;
+          }
+          updateCrop({
+            ...safeCrop,
+            offsetX: gestureStart.current.offsetX + gesture.dx,
+            offsetY: gestureStart.current.offsetY + gesture.dy,
+          });
+        },
+      }),
+    [canEdit, onCropChange, safeCrop.offsetX, safeCrop.offsetY, safeCrop.scale, size],
+  );
+
+  return (
+    <View style={styles.avatarCropWrap}>
+      <View style={styles.avatarCropHintRow}>
+        <Crop color={colors.primary} size={16} strokeWidth={2.6} />
+        <Text style={styles.avatarCropHintText}>{copy.avatarCropInstruction}</Text>
+      </View>
+      <View style={styles.avatarCropFrame} {...panResponder.panHandlers}>
+        <Image
+          source={{ uri }}
+          resizeMode="cover"
+          style={[
+            styles.avatarCropImage,
+            layout
+              ? {
+                  height: layout.height,
+                  left: AVATAR_CROP_FRAME_SIZE / 2,
+                  top: AVATAR_CROP_FRAME_SIZE / 2,
+                  transform: [
+                    { translateX: layout.offsetX - layout.width / 2 },
+                    { translateY: layout.offsetY - layout.height / 2 },
+                  ],
+                  width: layout.width,
+                }
+              : styles.avatarCropImageFallback,
+          ]}
+        />
+        <View pointerEvents="none" style={[styles.avatarCropGridLineVertical, { left: AVATAR_CROP_FRAME_SIZE / 3 }]} />
+        <View pointerEvents="none" style={[styles.avatarCropGridLineVertical, { left: (AVATAR_CROP_FRAME_SIZE / 3) * 2 }]} />
+        <View pointerEvents="none" style={[styles.avatarCropGridLineHorizontal, { top: AVATAR_CROP_FRAME_SIZE / 3 }]} />
+        <View pointerEvents="none" style={[styles.avatarCropGridLineHorizontal, { top: (AVATAR_CROP_FRAME_SIZE / 3) * 2 }]} />
+        {canEdit ? null : (
+          <View style={styles.avatarCropLoading}>
+            <ActivityIndicator color={colors.primary} />
+          </View>
+        )}
+      </View>
+      <View style={styles.avatarCropControls}>
+        <SmallAction label={copy.avatarZoomOutAction} tone="ghost" disabled={!canEdit || safeCrop.scale <= AVATAR_MIN_SCALE} onPress={() => zoomCrop(-0.12)} />
+        <SmallAction label={copy.avatarCropResetAction} tone="ghost" disabled={!canEdit} onPress={() => updateCrop(DEFAULT_AVATAR_CROP)} />
+        <SmallAction label={copy.avatarZoomInAction} tone="ghost" disabled={!canEdit || safeCrop.scale >= AVATAR_MAX_SCALE} onPress={() => zoomCrop(0.12)} />
+      </View>
     </View>
   );
 }
@@ -9994,14 +10229,69 @@ function createStyles(theme: StitchTheme) {
 	    flex: 1,
 	    gap: 8,
 	  },
-	  avatarEditorPreview: {
+	  avatarCropWrap: {
+	    alignItems: 'center',
+	    gap: 10,
+	  },
+	  avatarCropHintRow: {
+	    alignItems: 'center',
+	    flexDirection: 'row',
+	    gap: 7,
+	  },
+	  avatarCropHintText: {
+	    color: colors.muted,
+	    fontSize: 12,
+	    fontWeight: '800',
+	  },
+	  avatarCropFrame: {
 	    alignSelf: 'center',
-	    borderColor: colors.outlineSoft,
-	    borderRadius: 999,
+	    backgroundColor: colors.surfaceLow,
+	    borderColor: activeAccentBorder,
+	    borderRadius: 20,
 	    borderWidth: 1,
-	    height: 132,
-	    resizeMode: 'cover',
-	    width: 132,
+	    height: AVATAR_CROP_FRAME_SIZE,
+	    overflow: 'hidden',
+	    position: 'relative',
+	    width: AVATAR_CROP_FRAME_SIZE,
+	  },
+	  avatarCropImage: {
+	    position: 'absolute',
+	  },
+	  avatarCropImageFallback: {
+	    height: AVATAR_CROP_FRAME_SIZE,
+	    left: 0,
+	    top: 0,
+	    width: AVATAR_CROP_FRAME_SIZE,
+	  },
+	  avatarCropGridLineVertical: {
+	    backgroundColor: theme.dark ? 'rgba(255, 255, 255, 0.34)' : 'rgba(8, 25, 42, 0.20)',
+	    bottom: 0,
+	    position: 'absolute',
+	    top: 0,
+	    width: 1,
+	  },
+	  avatarCropGridLineHorizontal: {
+	    backgroundColor: theme.dark ? 'rgba(255, 255, 255, 0.34)' : 'rgba(8, 25, 42, 0.20)',
+	    height: 1,
+	    left: 0,
+	    position: 'absolute',
+	    right: 0,
+	  },
+	  avatarCropLoading: {
+	    alignItems: 'center',
+	    backgroundColor: theme.dark ? 'rgba(3, 13, 24, 0.58)' : 'rgba(255, 255, 255, 0.58)',
+	    bottom: 0,
+	    justifyContent: 'center',
+	    left: 0,
+	    position: 'absolute',
+	    right: 0,
+	    top: 0,
+	  },
+	  avatarCropControls: {
+	    flexDirection: 'row',
+	    flexWrap: 'wrap',
+	    gap: 8,
+	    justifyContent: 'center',
 	  },
 	  profileAvatarCard: {
 	    alignItems: 'center',
