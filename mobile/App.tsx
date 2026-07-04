@@ -5062,10 +5062,6 @@ function ProfileScreen({
         />
       </View>
 
-      <DownloadAppCard onDownload={openAndroidAppDownload} />
-
-      {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
-
       {studentVerificationExpanded ? (
         <View style={styles.card}>
           <CardTitleWithIcon icon={ShieldCheck} title={copy.studentVerificationTitle} />
@@ -5131,6 +5127,10 @@ function ProfileScreen({
           />
         </View>
       ) : null}
+
+      <DownloadAppCard onDownload={openAndroidAppDownload} />
+
+      {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
 
       <View style={styles.card}>
         <CardTitleWithIcon icon={Library} title={copy.currentSeatTitle} />
