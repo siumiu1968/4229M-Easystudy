@@ -104,6 +104,16 @@ declare const process: {
   env?: Record<string, string | undefined>;
 };
 
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (container: unknown, options: Record<string, unknown>) => string;
+      reset?: (widgetId?: string) => void;
+      remove?: (widgetId?: string) => void;
+    };
+  }
+}
+
 const logo = require('./assets/easystudy-logo.png');
 const authWelcomeImage = require('./assets/auth-welcome-illustration.png');
 const googleLogo = require('./assets/google-g-logo.png');
@@ -163,6 +173,8 @@ const ADMIN_EMAILS = new Set([
   '250235930@stu.vtc.edu.hk',
 ]);
 const IS_WEB = Platform.OS === 'web';
+const TURNSTILE_CONFIG_URL = process.env?.EXPO_PUBLIC_TURNSTILE_CONFIG_URL?.trim() || '/hermes-auth/turnstile/config';
+const TURNSTILE_SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 type GradientStops = readonly [string, string, ...string[]];
 const LIGHT_SCREEN_GRADIENT = ['#F3F8FF', '#EFFAF8', '#FFFFFF'] as const;
 const NIGHT_SCREEN_GRADIENT = ['#07111F', '#0B1E2E', '#071E22'] as const;
@@ -330,12 +342,14 @@ const APP_COPY = {
     confirmPassword: '確認密碼',
     confirmPasswordRequired: '請再次輸入密碼。',
     passwordMismatch: '兩次輸入的密碼不一致。',
-    humanCheckTitle: '人機驗證',
-    humanCheckBody: '完成驗證後才顯示登入或註冊表格。',
+    humanCheckTitle: 'Cloudflare 人機驗證',
+    humanCheckBody: '完成 Cloudflare 驗證後，會自動顯示登入或註冊表格。',
     humanCheckPlaceholder: '輸入答案',
     humanCheckAction: '驗證並繼續',
     humanCheckRefresh: '換一題',
-    humanCheckRequired: '請先完成人機驗證。',
+    humanCheckRequired: '請先完成 Cloudflare 人機驗證。',
+    humanCheckCloudflareLoading: '正在載入 Cloudflare 驗證...',
+    humanCheckCloudflareHint: '請勾選 Cloudflare 視窗；完成後會自動繼續。',
     emailCodeTitle: '電郵驗證碼',
     emailCodeBody: '先驗證電郵，再建立 Aulama ID。',
     emailCodePlaceholder: '6 位數驗證碼',
@@ -747,12 +761,14 @@ const APP_COPY = {
     confirmPassword: 'Confirm password',
     confirmPasswordRequired: 'Enter the password again.',
     passwordMismatch: 'The two passwords do not match.',
-    humanCheckTitle: 'Human check',
-    humanCheckBody: 'Complete this check before the sign-in or register form appears.',
+    humanCheckTitle: 'Cloudflare check',
+    humanCheckBody: 'Complete Cloudflare verification before the sign-in or register form appears.',
     humanCheckPlaceholder: 'Enter answer',
     humanCheckAction: 'Verify and continue',
     humanCheckRefresh: 'New question',
-    humanCheckRequired: 'Complete the human check first.',
+    humanCheckRequired: 'Complete the Cloudflare human check first.',
+    humanCheckCloudflareLoading: 'Loading Cloudflare verification...',
+    humanCheckCloudflareHint: 'Tick the Cloudflare box. The form appears automatically after verification.',
     emailCodeTitle: 'Email code',
     emailCodeBody: 'Verify your email before creating an Aulama ID.',
     emailCodePlaceholder: '6-digit code',
@@ -1402,6 +1418,79 @@ function authTypingDelay(char: string, index: number, mode: 'type' | 'erase') {
   if (/[，。！？,.!?]/.test(char)) delay += 90;
   if (/\s/.test(char)) delay += 16;
   return delay;
+}
+
+type TurnstileConfig = {
+  enabled?: boolean;
+  siteKey?: string;
+  appearance?: string;
+};
+
+let turnstileScriptPromise: Promise<void> | null = null;
+
+function waitForTurnstileReady(timeoutMs = 10000) {
+  return new Promise<void>((resolve, reject) => {
+    const startedAt = Date.now();
+    const tick = () => {
+      if (window.turnstile?.render) {
+        resolve();
+        return;
+      }
+      if (Date.now() - startedAt >= timeoutMs) {
+        reject(new Error('Cloudflare 驗證載入逾時，請重新整理頁面後再試。'));
+        return;
+      }
+      window.setTimeout(tick, 100);
+    };
+    tick();
+  });
+}
+
+function loadTurnstileScript() {
+  if (!IS_WEB || typeof document === 'undefined') return Promise.reject(new Error('Cloudflare Turnstile 只適用於網頁版。'));
+  if (window.turnstile?.render) return Promise.resolve();
+  if (!turnstileScriptPromise) {
+    turnstileScriptPromise = new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-easystudy-turnstile]');
+      if (existing) {
+        waitForTurnstileReady().then(resolve).catch(reject);
+        existing.addEventListener('load', () => {
+          waitForTurnstileReady().then(resolve).catch(reject);
+        }, { once: true });
+        existing.addEventListener('error', () => reject(new Error('Cloudflare 驗證載入失敗，請稍後再試。')), { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = TURNSTILE_SCRIPT_URL;
+      script.async = true;
+      script.defer = true;
+      script.dataset.easystudyTurnstile = 'true';
+      script.onload = () => {
+        waitForTurnstileReady().then(resolve).catch(reject);
+      };
+      script.onerror = () => reject(new Error('Cloudflare 驗證載入失敗，請稍後再試。'));
+      document.head.appendChild(script);
+    });
+  }
+  return turnstileScriptPromise;
+}
+
+async function loadTurnstileConfig(): Promise<TurnstileConfig> {
+  const response = await fetch(TURNSTILE_CONFIG_URL, {
+    cache: 'no-store',
+    credentials: 'include',
+  });
+  if (!response.ok) throw new Error('Cloudflare 驗證設定讀取失敗。');
+  return response.json() as Promise<TurnstileConfig>;
+}
+
+function turnstileTheme(themePreference: ThemePreference) {
+  if (themePreference === 'light') return 'light';
+  if (themePreference === 'dark') return 'dark';
+  if (IS_WEB && typeof window !== 'undefined') {
+    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  return 'dark';
 }
 
 function matchesRoom(room: Room, keyword: string) {
@@ -2734,6 +2823,7 @@ function AuthScreen({
   const [localError, setLocalError] = useState<string | null>(null);
   const [localNotice, setLocalNotice] = useState<string | null>(null);
   const [authStep, setAuthStep] = useState<AuthStep>('welcome');
+  const [turnstileLoading, setTurnstileLoading] = useState(false);
   const [typingPhraseIndex, setTypingPhraseIndex] = useState(0);
   const [typingCharCount, setTypingCharCount] = useState(0);
   const [typingDeleting, setTypingDeleting] = useState(false);
@@ -2742,6 +2832,8 @@ function AuthScreen({
   const heroOpacity = useRef(new Animated.Value(0)).current;
   const heroLift = useRef(new Animated.Value(16)).current;
   const formReveal = useRef(new Animated.Value(0)).current;
+  const turnstileHostRef = useRef<HTMLElement | null>(null);
+  const turnstileWidgetIdRef = useRef<string | null>(null);
   const passwordInputRef = useRef<TextInput>(null);
   const confirmPasswordInputRef = useRef<TextInput>(null);
   const authBusy = Boolean(busy) || submitting;
@@ -2862,6 +2954,84 @@ function AuthScreen({
     return () => clearTimeout(timer);
   }, [activeTypingPhrase, typingCharCount, typingDeleting, typingPhrases.length]);
 
+  useEffect(() => {
+    if (!humanStepOpen || !IS_WEB) return undefined;
+
+    let cancelled = false;
+    async function renderCloudflareTurnstile() {
+      setTurnstileLoading(true);
+      setLocalError(null);
+      try {
+        const config = await loadTurnstileConfig();
+        if (!config.enabled || !config.siteKey) {
+          throw new Error('Cloudflare 人機驗證未設定。');
+        }
+        await loadTurnstileScript();
+        if (cancelled) return;
+        const host = document.getElementById('easystudy-turnstile-host') || turnstileHostRef.current;
+        if (!host || !window.turnstile) {
+          throw new Error('Cloudflare 驗證容器未能載入，請重新整理頁面。');
+        }
+        if (turnstileWidgetIdRef.current) {
+          window.turnstile.remove?.(turnstileWidgetIdRef.current);
+          turnstileWidgetIdRef.current = null;
+        }
+        host.innerHTML = '';
+        turnstileWidgetIdRef.current = window.turnstile.render(host, {
+          sitekey: config.siteKey,
+          action: 'aulama-register',
+          appearance: 'always',
+          size: window.matchMedia('(max-width: 640px)').matches ? 'compact' : 'flexible',
+          theme: turnstileTheme(themePreference),
+          callback: async (token: unknown) => {
+            if (cancelled || typeof token !== 'string' || !token) return;
+            setSubmitting(true);
+            setLocalError(null);
+            setLocalNotice(null);
+            try {
+              const verified = await api.verifyTurnstile({ turnstile_token: token });
+              setHumanToken(verified.human_verification_token);
+              setAuthStep('form');
+            } catch (err) {
+              setLocalError(err instanceof Error ? err.message : copy.humanCheckRequired);
+              if (turnstileWidgetIdRef.current) {
+                window.turnstile?.reset?.(turnstileWidgetIdRef.current);
+              }
+            } finally {
+              setSubmitting(false);
+            }
+          },
+          'expired-callback': () => {
+            setHumanToken('');
+            setLocalError(copy.humanCheckRequired);
+          },
+          'error-callback': () => {
+            setHumanToken('');
+            setLocalError(copy.humanCheckRequired);
+          },
+        });
+      } catch (err) {
+        setLocalError(err instanceof Error ? err.message : copy.humanCheckRequired);
+      } finally {
+        if (!cancelled) setTurnstileLoading(false);
+      }
+    }
+
+    void renderCloudflareTurnstile();
+
+    return () => {
+      cancelled = true;
+      if (turnstileWidgetIdRef.current && window.turnstile?.remove) {
+        try {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+        } catch {
+          // Cloudflare may already have removed the iframe after route changes.
+        }
+      }
+      turnstileWidgetIdRef.current = null;
+    };
+  }, [copy.humanCheckRequired, humanStepOpen, themePreference]);
+
   async function loadHumanChallenge() {
     setSubmitting(true);
     try {
@@ -2890,11 +3060,18 @@ function AuthScreen({
       return;
     }
     setAuthStep('human');
-    void loadHumanChallenge();
+    if (!IS_WEB) {
+      void loadHumanChallenge();
+    }
   }
 
   async function verifyHumanGate() {
     if (authBusy) return;
+    if (IS_WEB) {
+      setLocalError(copy.humanCheckRequired);
+      setLocalNotice(null);
+      return;
+    }
     if (!humanChallenge || !humanAnswer.trim()) {
       setLocalError(copy.humanCheckRequired);
       setLocalNotice(null);
@@ -3018,6 +3195,11 @@ function AuthScreen({
 
   async function submitGoogle() {
     setLocalError(null);
+    if (!humanToken) {
+      setAuthStep('human');
+      setLocalError(copy.humanCheckRequired);
+      return;
+    }
     setSubmitting(true);
     try {
       const result = await signInWithGoogle();
@@ -3157,29 +3339,46 @@ function AuthScreen({
                   <Text style={styles.cardText}>{copy.humanCheckBody}</Text>
                 </View>
               </View>
-              <View style={styles.authChallengeBox}>
-                <Text style={styles.authChallengeQuestion}>{humanChallenge?.question ?? '...'}</Text>
-                <Pressable style={styles.authChallengeRefresh} disabled={authBusy} onPress={() => void loadHumanChallenge()}>
-                  <RefreshCw color={colors.primary} size={15} />
-                  <Text style={styles.authChallengeRefreshText}>{copy.humanCheckRefresh}</Text>
-                </Pressable>
-              </View>
-              <Input
-                label={copy.humanCheckTitle}
-                value={humanAnswer}
-                onChangeText={setHumanAnswer}
-                placeholder={copy.humanCheckPlaceholder}
-                keyboardType="number-pad"
-                returnKeyType="go"
-                onSubmitEditing={verifyHumanGate}
-              />
-              {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
-              <PrimaryAction
-                icon={ShieldCheck}
-                label={authBusy ? copy.processing : copy.humanCheckAction}
-                disabled={authBusy}
-                onPress={verifyHumanGate}
-              />
+              {IS_WEB ? (
+                <>
+                  <View style={styles.turnstileWidgetShell}>
+                    <View
+                      ref={turnstileHostRef as unknown as Ref<View>}
+                      nativeID="easystudy-turnstile-host"
+                      style={styles.turnstileWidgetHost}
+                    />
+                  </View>
+                  {turnstileLoading ? <Text style={styles.emailCodeHint}>{copy.humanCheckCloudflareLoading}</Text> : null}
+                  <Text style={styles.authSwitchHint} numberOfLines={2}>{copy.humanCheckCloudflareHint}</Text>
+                  {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
+                </>
+              ) : (
+                <>
+                  <View style={styles.authChallengeBox}>
+                    <Text style={styles.authChallengeQuestion}>{humanChallenge?.question ?? '...'}</Text>
+                    <Pressable style={styles.authChallengeRefresh} disabled={authBusy} onPress={() => void loadHumanChallenge()}>
+                      <RefreshCw color={colors.primary} size={15} />
+                      <Text style={styles.authChallengeRefreshText}>{copy.humanCheckRefresh}</Text>
+                    </Pressable>
+                  </View>
+                  <Input
+                    label={copy.humanCheckTitle}
+                    value={humanAnswer}
+                    onChangeText={setHumanAnswer}
+                    placeholder={copy.humanCheckPlaceholder}
+                    keyboardType="number-pad"
+                    returnKeyType="go"
+                    onSubmitEditing={verifyHumanGate}
+                  />
+                  {localError || error ? <Text style={styles.errorText}>{localError ?? error}</Text> : null}
+                  <PrimaryAction
+                    icon={ShieldCheck}
+                    label={authBusy ? copy.processing : copy.humanCheckAction}
+                    disabled={authBusy}
+                    onPress={verifyHumanGate}
+                  />
+                </>
+              )}
             </View>
           </Animated.View>
         ) : null}
@@ -6581,6 +6780,22 @@ function createStyles(theme: StitchTheme) {
     color: colors.primary,
     fontSize: 12,
     fontWeight: '900',
+  },
+  turnstileWidgetShell: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 12,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 92,
+    overflow: 'hidden',
+    padding: 12,
+  },
+  turnstileWidgetHost: {
+    alignItems: 'center',
+    minHeight: 74,
+    width: '100%',
   },
   emailCodePanel: {
     backgroundColor: colors.surfaceLow,

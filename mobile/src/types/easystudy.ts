@@ -47,6 +47,8 @@ export type HumanChallengeVerifyResponse = {
   expires_at: string;
 };
 
+export type TurnstileVerifyResponse = HumanChallengeVerifyResponse;
+
 export type EmailCodeResponse = {
   email_code_id: string;
   expires_at: string;

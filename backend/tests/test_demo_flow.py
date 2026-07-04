@@ -136,6 +136,49 @@ def test_register_requires_human_and_email_verification(client: TestClient) -> N
     assert "人機驗證" in response.text
 
 
+def test_turnstile_verification_issues_human_token(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, Any] = {}
+
+    class FakeTurnstileResponse:
+        status_code = 200
+        text = '{"ok": true}'
+
+        def json(self) -> dict[str, Any]:
+            return {"ok": True}
+
+    def fake_post(url: str, **kwargs: Any) -> FakeTurnstileResponse:
+        captured["url"] = url
+        captured["json"] = kwargs.get("json")
+        captured["headers"] = kwargs.get("headers")
+        return FakeTurnstileResponse()
+
+    monkeypatch.setattr(main.httpx, "post", fake_post)
+    response = _json(
+        client.post(
+            "/api/auth/turnstile/verify",
+            json={"turnstile_token": "cf-turnstile-test-token"},
+            headers={"CF-Connecting-IP": "203.0.113.8"},
+        )
+    )
+
+    assert captured["url"] == main.AULAMA_REGISTER_INTENT_URL
+    assert captured["json"] == {"turnstileToken": "cf-turnstile-test-token"}
+    assert captured["headers"]["CF-Connecting-IP"] == "203.0.113.8"
+    assert response["human_verification_token"]
+
+    sent = _json(
+        client.post(
+            "/api/auth/email-code",
+            json={
+                "email": "turnstile.user@example.com",
+                "human_verification_token": response["human_verification_token"],
+                "purpose": "register",
+            },
+        )
+    )
+    assert sent["demo_code"]
+
+
 def test_firebase_email_password_token_creates_backend_user(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     def fake_lookup(id_token: str, required_provider: str | None = None) -> dict[str, Any]:
         assert id_token == "firebase-email-password-token"

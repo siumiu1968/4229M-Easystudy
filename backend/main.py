@@ -23,7 +23,7 @@ from typing import Any, Literal
 from uuid import uuid4
 
 import httpx
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 
@@ -130,6 +130,12 @@ DEMO_SEED_FIRESTORE_OVERRIDE_ENV = "EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET"
 TRUTHY_ENV_VALUES = {"1", "true", "yes", "on"}
 AUTH_HUMAN_CHALLENGE_TTL_SECONDS = int(os.getenv("EASYSTUDY_AUTH_HUMAN_CHALLENGE_TTL_SECONDS", "300"))
 AUTH_HUMAN_TOKEN_TTL_SECONDS = int(os.getenv("EASYSTUDY_AUTH_HUMAN_TOKEN_TTL_SECONDS", "900"))
+AULAMA_REGISTER_INTENT_URL = os.getenv(
+    "AULAMA_REGISTER_INTENT_URL",
+    "http://127.0.0.1:8651/auth/register-intent",
+).strip()
+AULAMA_REGISTER_INTENT_VERIFY_TLS = os.getenv("AULAMA_REGISTER_INTENT_VERIFY_TLS", "").strip().lower() in TRUTHY_ENV_VALUES
+AULAMA_REGISTER_INTENT_TIMEOUT_SECONDS = float(os.getenv("AULAMA_REGISTER_INTENT_TIMEOUT_SECONDS", "12"))
 EMAIL_CODE_TTL_SECONDS = int(os.getenv("EASYSTUDY_EMAIL_CODE_TTL_SECONDS", "600"))
 EMAIL_VERIFICATION_TOKEN_TTL_SECONDS = int(os.getenv("EASYSTUDY_EMAIL_VERIFICATION_TOKEN_TTL_SECONDS", "1800"))
 EMAIL_CODE_DEMO_MODE = os.getenv("EASYSTUDY_EMAIL_CODE_DEMO_MODE", "1").strip().lower() in TRUTHY_ENV_VALUES
@@ -767,6 +773,10 @@ class HumanChallengeVerifyResponse(BaseModel):
     expires_at: str
 
 
+class TurnstileVerifyRequest(BaseModel):
+    turnstile_token: str = Field(min_length=8, max_length=4096)
+
+
 class EmailCodeRequest(BaseModel):
     email: EmailStr
     human_verification_token: str = Field(min_length=12, max_length=200)
@@ -948,6 +958,52 @@ def validate_human_verification_token(token: str | None) -> None:
     record = human_verification_tokens.get(token)
     if not record:
         raise HTTPException(status_code=403, detail="人機驗證已過期，請重新驗證。")
+
+
+def issue_human_verification_token() -> HumanChallengeVerifyResponse:
+    cleanup_auth_challenges()
+    token = secrets.token_urlsafe(32)
+    expires_at = new_expiry(AUTH_HUMAN_TOKEN_TTL_SECONDS)
+    human_verification_tokens[token] = {"expires_at": expires_at}
+    return HumanChallengeVerifyResponse(human_verification_token=token, expires_at=iso(expires_at))
+
+
+def forwarded_client_ip(request: Request) -> str:
+    for header in ("CF-Connecting-IP", "X-Forwarded-For", "X-Real-IP"):
+        value = request.headers.get(header, "")
+        if value:
+            return value.split(",", 1)[0].strip()
+    return request.client.host if request.client else ""
+
+
+def verify_turnstile_with_aulama(request: Request, turnstile_token: str) -> None:
+    if not AULAMA_REGISTER_INTENT_URL:
+        raise HTTPException(status_code=503, detail="Cloudflare 人機驗證服務未設定。")
+
+    headers: dict[str, str] = {"Content-Type": "application/json"}
+    client_ip = forwarded_client_ip(request)
+    if client_ip:
+        headers["CF-Connecting-IP"] = client_ip
+
+    try:
+        response = httpx.post(
+            AULAMA_REGISTER_INTENT_URL,
+            json={"turnstileToken": turnstile_token},
+            headers=headers,
+            timeout=AULAMA_REGISTER_INTENT_TIMEOUT_SECONDS,
+            verify=AULAMA_REGISTER_INTENT_VERIFY_TLS,
+        )
+    except httpx.RequestError as err:
+        raise HTTPException(status_code=503, detail="Cloudflare 人機驗證暫時未能連線，請稍後再試。") from err
+
+    if response.status_code >= 400:
+        detail = ""
+        try:
+            body = response.json()
+            detail = str(body.get("error") or body.get("detail") or "")
+        except ValueError:
+            detail = response.text.strip()
+        raise HTTPException(status_code=403, detail=detail or "Cloudflare 人機驗證失敗，請重新嘗試。")
 
 
 def normalize_email_address(email: str) -> str:
@@ -3782,10 +3838,13 @@ def verify_human_challenge(request: HumanChallengeVerifyRequest) -> HumanChallen
         raise HTTPException(status_code=403, detail="答案不正確，請再試一次。")
 
     human_challenges.pop(request.challenge_id, None)
-    token = secrets.token_urlsafe(32)
-    expires_at = new_expiry(AUTH_HUMAN_TOKEN_TTL_SECONDS)
-    human_verification_tokens[token] = {"expires_at": expires_at}
-    return HumanChallengeVerifyResponse(human_verification_token=token, expires_at=iso(expires_at))
+    return issue_human_verification_token()
+
+
+@app.post("/api/auth/turnstile/verify")
+def verify_turnstile_challenge(request: Request, payload: TurnstileVerifyRequest) -> HumanChallengeVerifyResponse:
+    verify_turnstile_with_aulama(request, payload.turnstile_token)
+    return issue_human_verification_token()
 
 
 @app.post("/api/auth/email-code")

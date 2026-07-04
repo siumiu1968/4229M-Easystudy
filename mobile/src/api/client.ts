@@ -18,6 +18,7 @@ import {
   SeatMapResponse,
   SeatSession,
   StudentVerificationReview,
+  TurnstileVerifyResponse,
   UserReport,
   UserProfile,
   Verification,
@@ -134,6 +135,12 @@ export const api = {
   },
   verifyHumanChallenge(input: { challenge_id: string; answer: string }): Promise<HumanChallengeVerifyResponse> {
     return request<HumanChallengeVerifyResponse>('/auth/human-challenge/verify', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+  verifyTurnstile(input: { turnstile_token: string }): Promise<TurnstileVerifyResponse> {
+    return request<TurnstileVerifyResponse>('/auth/turnstile/verify', {
       method: 'POST',
       body: JSON.stringify(input),
     });
