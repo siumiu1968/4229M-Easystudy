@@ -26,6 +26,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import {
+  ArrowRight,
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
   BadgeCheck,
@@ -392,6 +393,17 @@ const APP_COPY = {
     english: 'English',
     homeHeroTitle: '尋找自修室',
     homeHeroSubtitle: '即時查看佔用情況，快速選擇合適地點。',
+    homeGreetingMorning: '早上好',
+    homeGreetingAfternoon: '午安',
+    homeGreetingEvening: '晚上好',
+    homeHeroHeadlines: [
+      ['尋找自修室，', '開啟高效學習之旅'],
+      ['查看附近空位，', '即刻進入專注狀態'],
+      ['避開人潮，', '把時間留給溫習'],
+      ['收藏常去地點，', '快速找到合適座位'],
+      ['先看佔用率，', '再決定出發方向'],
+      ['找到安靜角落，', '今日溫習更順暢'],
+    ],
     homeSearchSlogans: [
       '今晚想在哪裡專注？',
       '先選自修室，再開始高效學習。',
@@ -401,6 +413,8 @@ const APP_COPY = {
     ],
     homeSearchLocationLabel: '目前地區',
     homeSearchOtherAreas: '其他地區',
+    homeLocationDetecting: '定位中',
+    homeLocationUnavailable: '未能定位',
     flowRailTitle: '使用流程',
     flowRegisterTitle: '登記座位',
     flowRegisterBody: '選擇自修室和座位；普通用戶上傳座位相片，學生驗證用戶可豁免。',
@@ -414,13 +428,13 @@ const APP_COPY = {
     flowDisclosureBody: '登記、釋出、輪候和確認會在需要時逐步顯示。',
     flowDisclosureOpen: '展開',
     flowDisclosureClose: '收起',
-    quickStartTitle: '選擇流程',
-    quickStartSubtitle: '先找位或登記',
-    quickFindTitle: '尋找座位',
-    quickFindBody: '查看低佔用自修室與可輪候座位。',
+    quickStartTitle: '快速操作',
+    quickStartSubtitle: '查看全部',
+    quickFindTitle: '尋找自修室',
+    quickFindBody: '附近的自修室',
     quickFindAction: '尋找',
-    quickRegisterTitle: '我已入座',
-    quickRegisterBody: '私密登記目前座位。',
+    quickRegisterTitle: '我的自修室',
+    quickRegisterBody: '管理預訂',
     quickRegisterAction: '登記',
     quickBrowseTitle: '低佔用',
     quickBrowseBody: '按 App 用戶佔用率排序。',
@@ -823,6 +837,17 @@ const APP_COPY = {
     english: 'English',
     homeHeroTitle: 'Find a study room',
     homeHeroSubtitle: 'Check occupancy and choose a suitable study room quickly.',
+    homeGreetingMorning: 'Good morning',
+    homeGreetingAfternoon: 'Good afternoon',
+    homeGreetingEvening: 'Good evening',
+    homeHeroHeadlines: [
+      ['Find a study room,', 'start focused learning'],
+      ['Check nearby seats,', 'move into focus faster'],
+      ['Avoid the crowd,', 'keep more time for revision'],
+      ['Save frequent rooms,', 'choose your spot faster'],
+      ['Check occupancy first,', 'then decide where to go'],
+      ['Find a quiet corner,', 'make study flow smoother'],
+    ],
     homeSearchSlogans: [
       'Where will you focus today?',
       'Pick a study room before the rush.',
@@ -832,6 +857,8 @@ const APP_COPY = {
     ],
     homeSearchLocationLabel: 'Current area',
     homeSearchOtherAreas: 'Other areas',
+    homeLocationDetecting: 'Locating',
+    homeLocationUnavailable: 'Location unavailable',
     flowRailTitle: 'How it works',
     flowRegisterTitle: 'Register seat',
     flowRegisterBody: 'Pick a room and seat. Regular users upload a seat photo; verified students can skip it.',
@@ -845,13 +872,13 @@ const APP_COPY = {
     flowDisclosureBody: 'Registration, release, queueing, and confirmation appear progressively when needed.',
     flowDisclosureOpen: 'Expand',
     flowDisclosureClose: 'Collapse',
-    quickStartTitle: 'Start',
-    quickStartSubtitle: 'Choose one',
-    quickFindTitle: 'I need a seat',
-    quickFindBody: 'Check quieter rooms, report onsite occupancy, or queue for seats preparing to release.',
+    quickStartTitle: 'Quick actions',
+    quickStartSubtitle: 'View all',
+    quickFindTitle: 'Find study room',
+    quickFindBody: 'Nearby study rooms',
     quickFindAction: 'Find',
-    quickRegisterTitle: 'I am seated',
-    quickRegisterBody: 'Register your seat privately for occupancy stats. Regular users need a photo; verified students can skip it.',
+    quickRegisterTitle: 'My study room',
+    quickRegisterBody: 'Manage booking',
     quickRegisterAction: 'Register',
     quickBrowseTitle: 'Quiet rooms',
     quickBrowseBody: 'Sort by app-user occupancy and read low / medium / high levels. Guest mode can use this too.',
@@ -1626,6 +1653,59 @@ function areaLabel(filter: AreaFilter, groups: AreaGroup[], language: AppLanguag
   return item ? (language === 'en' ? item.value : item.label) : copy.allAreas;
 }
 
+function nearestRoomForLocation(rooms: Room[], userLocation: Coordinates | null) {
+  if (!userLocation) return null;
+  return rooms.reduce<{ room: Room; distance: number } | null>((nearest, room) => {
+    const distance = distanceForRoom(room, userLocation);
+    if (distance === null) return nearest;
+    if (!nearest || distance < nearest.distance) return { room, distance };
+    return nearest;
+  }, null)?.room ?? null;
+}
+
+function currentAreaLabel({
+  rooms,
+  areaFilter,
+  areaGroups,
+  userLocation,
+  locationBusy,
+  locationError,
+  language,
+  copy,
+}: {
+  rooms: Room[];
+  areaFilter: AreaFilter;
+  areaGroups: AreaGroup[];
+  userLocation: Coordinates | null;
+  locationBusy: boolean;
+  locationError: string | null;
+  language: AppLanguage;
+  copy: AppCopy;
+}) {
+  if (areaFilter !== 'all') return areaLabel(areaFilter, areaGroups, language);
+  if (locationBusy) return copy.homeLocationDetecting;
+  const nearestRoom = nearestRoomForLocation(rooms, userLocation);
+  if (nearestRoom) return language === 'en' ? nearestRoom.district : nearestRoom.district_zh;
+  if (locationError) return copy.homeLocationUnavailable;
+  return copy.allAreas;
+}
+
+function homeGreeting(copy: AppCopy) {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return copy.homeGreetingMorning;
+  if (hour >= 12 && hour < 18) return copy.homeGreetingAfternoon;
+  return copy.homeGreetingEvening;
+}
+
+function homeHeroHeadline(copy: AppCopy, index: number) {
+  return copy.homeHeroHeadlines[index % copy.homeHeroHeadlines.length] ?? [copy.homeHeroTitle, copy.homeHeroSubtitle];
+}
+
+function homeDisplayName(user: AppUser | null, guestMode: boolean, copy: AppCopy) {
+  if (guestMode || !user) return copy.guestModeValue;
+  return user.display_name?.trim() || user.email?.split('@')[0] || 'EasyStudy';
+}
+
 function distanceKm(from: Coordinates, to: Coordinates) {
   const earthRadiusKm = 6371;
   const toRadians = (value: number) => (value * Math.PI) / 180;
@@ -1730,6 +1810,7 @@ export default function App() {
   const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
   const [locationBusy, setLocationBusy] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [locationPrompted, setLocationPrompted] = useState(false);
   const [seatMap, setSeatMap] = useState<SeatChoice[]>([]);
   const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
   const [seatPhotoUri, setSeatPhotoUri] = useState<string | null>(null);
@@ -1974,6 +2055,40 @@ export default function App() {
     [currentUser],
   );
 
+  const requestUserLocation = useCallback(async () => {
+    if (userLocation) return true;
+
+    setLocationBusy(true);
+    setLocationError(null);
+    try {
+      const servicesEnabled = await Location.hasServicesEnabledAsync();
+      if (!servicesEnabled) {
+        setLocationError(copy.locationUnavailable);
+        return false;
+      }
+
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== 'granted') {
+        setLocationError(copy.locationDenied);
+        return false;
+      }
+
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      setUserLocation({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
+      return true;
+    } catch {
+      setLocationError(copy.locationUnavailable);
+      return false;
+    } finally {
+      setLocationBusy(false);
+    }
+  }, [copy.locationDenied, copy.locationUnavailable, userLocation]);
+
   const selectSortMode = useCallback(
     async (mode: SortMode) => {
       if (mode !== 'nearest') {
@@ -1983,37 +2098,9 @@ export default function App() {
       }
 
       setSortMode('nearest');
-      if (userLocation) return;
-
-      setLocationBusy(true);
-      setLocationError(null);
-      try {
-        const servicesEnabled = await Location.hasServicesEnabledAsync();
-        if (!servicesEnabled) {
-          setLocationError(copy.locationUnavailable);
-          return;
-        }
-
-        const permission = await Location.requestForegroundPermissionsAsync();
-        if (permission.status !== 'granted') {
-          setLocationError(copy.locationDenied);
-          return;
-        }
-
-        const position = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-        setUserLocation({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        });
-      } catch {
-        setLocationError(copy.locationUnavailable);
-      } finally {
-        setLocationBusy(false);
-      }
+      await requestUserLocation();
     },
-    [copy.locationDenied, copy.locationUnavailable, userLocation],
+    [requestUserLocation],
   );
 
   useEffect(() => {
@@ -2050,6 +2137,12 @@ export default function App() {
     }
     restore();
   }, []);
+
+  useEffect(() => {
+    if (!authReady || locationPrompted || (!currentUser && !guestMode)) return;
+    setLocationPrompted(true);
+    void requestUserLocation();
+  }, [authReady, currentUser, guestMode, locationPrompted, requestUserLocation]);
 
   useEffect(() => {
     if (selectedRoom && currentUser && tab === 'room') {
@@ -2697,6 +2790,16 @@ export default function App() {
 
   const activeTab = guestMode ? 'home' : tab;
   const displayedAvatarUri = guestMode ? null : avatarUri ?? currentUser?.photo_url ?? null;
+  const homeAreaLabel = currentAreaLabel({
+    rooms,
+    areaFilter,
+    areaGroups,
+    userLocation,
+    locationBusy,
+    locationError,
+    language,
+    copy,
+  });
   const appContent =
     activeTab === 'home' ? (
       <HomeScreen
@@ -2705,14 +2808,14 @@ export default function App() {
         totalRooms={rooms.length}
         search={search}
         areaFilter={areaFilter}
-        areaFilterLabel={areaLabel(areaFilter, areaGroups, language)}
+        areaFilterLabel={homeAreaLabel}
         areaGroups={areaGroups}
         areaDropdownOpen={areaDropdownOpen}
         sortMode={sortMode}
         userLocation={userLocation}
         locationBusy={locationBusy}
-        locationError={locationError}
         guestMode={guestMode}
+        currentUser={currentUser}
         profile={profile}
         notifications={notifications}
         showNotifications={showNotifications}
@@ -3626,6 +3729,7 @@ function Header({
   const initials = initialsForUser(user, copy.guestMode);
   const notificationDetail = unreadCount > 0 ? notificationBadgeText(unreadCount) : copy.noNotifications;
   const showMenuIcon = activeTab === 'profile';
+  const headerSubtitle = activeTab === 'home' ? '' : guestMode ? copy.guestMode : user?.display_name ?? '';
 
   useEffect(() => {
     setMenuOpen(false);
@@ -3642,7 +3746,7 @@ function Header({
         <Image source={logo} style={styles.logo} />
         <View>
           <Text style={styles.appTitle}>EasyStudy</Text>
-          <Text style={styles.headerSub}>{guestMode ? copy.guestMode : user?.display_name ?? ''}</Text>
+          {headerSubtitle ? <Text style={styles.headerSub}>{headerSubtitle}</Text> : null}
         </View>
       </View>
       <View style={styles.headerActions}>
@@ -4086,15 +4190,17 @@ function ActiveSeatHomeCard({
 }
 
 function HomeQuickStart({
-  guestMode,
+  hasActiveSeat,
   onStartFind,
   onStartRegister,
   onBrowseQuietRooms,
+  onManageCurrentSeat,
 }: {
-  guestMode: boolean;
+  hasActiveSeat: boolean;
   onStartFind: () => void | Promise<void>;
   onStartRegister: () => void | Promise<void>;
   onBrowseQuietRooms: () => void;
+  onManageCurrentSeat: () => void;
 }) {
   const { colors, styles } = useDesign();
   const { copy } = useI18n();
@@ -4102,50 +4208,59 @@ function HomeQuickStart({
     icon: typeof Home;
     title: string;
     body: string;
-    action: string;
-    color: string;
-    bg: string;
+    colors: readonly [string, string];
+    iconBg: string;
+    iconColor: string;
     onPress: () => void | Promise<void>;
   }> = [
     {
-      icon: UsersRound,
+      icon: Search,
       title: copy.quickFindTitle,
       body: copy.quickFindBody,
-      action: guestMode ? copy.readonlyGuest : copy.quickFindAction,
-      color: '#15956D',
-      bg: 'rgba(39, 174, 96, 0.15)',
+      colors: ['rgba(0, 104, 82, 0.96)', 'rgba(5, 53, 56, 0.86)'],
+      iconBg: 'rgba(47, 255, 190, 0.18)',
+      iconColor: '#55F0C1',
       onPress: onStartFind,
     },
     {
-      icon: CheckCircle2,
+      icon: UserRound,
       title: copy.quickRegisterTitle,
       body: copy.quickRegisterBody,
-      action: guestMode ? copy.readonlyGuest : copy.quickRegisterAction,
-      color: colors.primary,
-      bg: 'rgba(47, 128, 237, 0.15)',
-      onPress: onStartRegister,
+      colors: ['rgba(64, 29, 128, 0.96)', 'rgba(20, 33, 92, 0.88)'],
+      iconBg: 'rgba(171, 99, 255, 0.20)',
+      iconColor: '#B56DFF',
+      onPress: hasActiveSeat ? onManageCurrentSeat : onStartRegister,
     },
   ];
   return (
     <View style={styles.quickStartBlock}>
       <View style={styles.quickStartHeaderRow}>
         <Text style={styles.sectionTitle}>{copy.quickStartTitle}</Text>
-        <Text style={styles.quickStartSubtitle} numberOfLines={1}>{copy.quickStartSubtitle}</Text>
+        <Pressable style={styles.quickStartSeeAll} onPress={onBrowseQuietRooms}>
+          <Text style={styles.quickStartSubtitle} numberOfLines={1}>{copy.quickStartSubtitle}</Text>
+          <ArrowRight color={colors.muted} size={16} strokeWidth={2.5} />
+        </Pressable>
       </View>
-      <View style={styles.quickActionRail}>
+      <View style={styles.quickActionCards}>
         {items.map((item, index) => {
           const Icon = item.icon;
           return (
             <Pressable
-              accessibilityLabel={`${item.title}. ${item.body}. ${item.action}`}
+              accessibilityLabel={`${item.title}. ${item.body}`}
               key={item.title}
-              style={[styles.quickActionPill, index === 0 && styles.quickActionPillPrimary]}
+              style={styles.quickActionCardPressable}
               onPress={item.onPress}
             >
-              <View style={[styles.quickActionIcon, { backgroundColor: item.bg }]}>
-                <Icon color={item.color} size={20} strokeWidth={2.7} />
-              </View>
-              <Text style={styles.quickActionTitle} numberOfLines={1}>{item.title}</Text>
+              <LinearGradient colors={item.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.quickActionCard}>
+                <View style={[styles.quickActionGradientIcon, { backgroundColor: item.iconBg }]}>
+                  <Icon color={item.iconColor} size={23} strokeWidth={2.7} />
+                </View>
+                <View style={styles.quickActionTextBlock}>
+                  <Text style={styles.quickActionGradientTitle} numberOfLines={1}>{item.title}</Text>
+                  <Text style={styles.quickActionGradientBody} numberOfLines={1}>{item.body}</Text>
+                </View>
+                <ArrowRight color={index === 0 ? '#55F0C1' : '#C58BFF'} size={18} strokeWidth={2.7} />
+              </LinearGradient>
             </Pressable>
           );
         })}
@@ -4169,7 +4284,8 @@ function GuestReadOnlyBanner() {
 
 function HomeSearchHero({
   search,
-  slogan,
+  greeting,
+  headline,
   areaFilter,
   areaFilterLabel,
   areaDropdownOpen,
@@ -4177,7 +4293,8 @@ function HomeSearchHero({
   onToggleAreaDropdown,
 }: {
   search: string;
-  slogan: string;
+  greeting: string;
+  headline: readonly string[];
   areaFilter: AreaFilter;
   areaFilterLabel: string;
   areaDropdownOpen: boolean;
@@ -4200,11 +4317,13 @@ function HomeSearchHero({
       <LinearGradient colors={heroOverlay} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={styles.homeSearchHeroOverlay}>
         <View style={styles.homeSearchTextBlock}>
           <View style={styles.homeSearchSloganRow}>
-            <Sparkles color={theme.dark ? '#8FE7FF' : colors.primary} size={15} strokeWidth={2.5} />
-            <Text style={[styles.homeSearchSlogan, { color: mutedColor }]} numberOfLines={1}>{slogan}</Text>
+            <Text style={styles.homeSearchGreetingEmoji}>👋</Text>
+            <Text style={[styles.homeSearchSlogan, { color: mutedColor }]} numberOfLines={1}>{greeting}</Text>
           </View>
-          <Text style={[styles.homeSearchTitle, { color: titleColor }]}>{copy.homeHeroTitle}</Text>
-          <Text style={[styles.homeSearchSubtitle, { color: mutedColor }]}>{copy.homeHeroSubtitle}</Text>
+          <View>
+            <Text style={[styles.homeSearchTitle, { color: titleColor }]}>{headline[0]}</Text>
+            <Text style={[styles.homeSearchTitle, { color: titleColor }]}>{headline[1] ?? ''}</Text>
+          </View>
         </View>
 
         <View style={styles.homeSearchBox}>
@@ -4255,8 +4374,8 @@ function HomeScreen({
   sortMode,
   userLocation,
   locationBusy,
-  locationError,
   guestMode,
+  currentUser,
   profile,
   notifications,
   showNotifications,
@@ -4285,8 +4404,8 @@ function HomeScreen({
   sortMode: SortMode;
   userLocation: Coordinates | null;
   locationBusy: boolean;
-  locationError: string | null;
   guestMode: boolean;
+  currentUser: AppUser | null;
   profile: UserProfile | null;
   notifications: NotificationItem[];
   showNotifications: boolean;
@@ -4306,13 +4425,14 @@ function HomeScreen({
 }) {
   const { styles } = useDesign();
   const { copy, language } = useI18n();
-  const [flowOpen, setFlowOpen] = useState(false);
   const [sloganIndex] = useState(() => Math.floor(Math.random() * 1000));
   const [sortToastLabel, setSortToastLabel] = useState('');
   const sortToastAnim = useRef(new Animated.Value(0)).current;
   const hasSearch = search.trim().length > 0;
   const roomCountLabel = rooms.length === totalRooms ? `${totalRooms} ${copy.roomsUnit}` : `${rooms.length}/${totalRooms} ${copy.roomsUnit}`;
-  const heroSlogan = copy.homeSearchSlogans[sloganIndex % copy.homeSearchSlogans.length] ?? copy.homeHeroSubtitle;
+  const heroName = homeDisplayName(currentUser, guestMode, copy);
+  const heroGreeting = language === 'en' ? `${homeGreeting(copy)}, ${heroName}!` : `${homeGreeting(copy)}，${heroName}！`;
+  const heroHeadline = homeHeroHeadline(copy, sloganIndex);
   const showSortToast = useCallback(
     (mode: SortMode) => {
       const label =
@@ -4357,7 +4477,8 @@ function HomeScreen({
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       <HomeSearchHero
         search={search}
-        slogan={heroSlogan}
+        greeting={heroGreeting}
+        headline={heroHeadline}
         areaFilter={areaFilter}
         areaFilterLabel={areaFilterLabel}
         areaDropdownOpen={areaDropdownOpen}
@@ -4384,10 +4505,11 @@ function HomeScreen({
 
       {!hasSearch && !guestMode ? (
         <HomeQuickStart
-          guestMode={guestMode}
+          hasActiveSeat={Boolean(profile?.active_session)}
           onStartFind={onStartFind}
           onStartRegister={onStartRegister}
           onBrowseQuietRooms={onBrowseQuietRooms}
+          onManageCurrentSeat={onManageCurrentSeat}
         />
       ) : null}
 
@@ -4401,8 +4523,6 @@ function HomeScreen({
       ) : null}
 
       {guestMode ? <GuestReadOnlyBanner /> : null}
-
-      {guestMode || hasSearch ? null : <HomeFlowDisclosure open={flowOpen} onToggle={() => setFlowOpen((value) => !value)} />}
 
       {showNotifications ? <NotificationsPanel notifications={notifications} onClose={onCloseNotifications} /> : null}
 
@@ -7336,7 +7456,7 @@ function createStyles(theme: StitchTheme) {
     borderColor: theme.dark ? 'rgba(143, 215, 255, 0.20)' : 'rgba(6, 78, 140, 0.12)',
     borderRadius: 24,
     borderWidth: 1,
-    minHeight: 254,
+    minHeight: 294,
     overflow: 'hidden',
     position: 'relative',
     ...cardShadow,
@@ -7348,15 +7468,15 @@ function createStyles(theme: StitchTheme) {
     width: '100%',
   },
   homeSearchHeroOverlay: {
-    gap: 14,
+    gap: 15,
     justifyContent: 'flex-end',
-    minHeight: 254,
+    minHeight: 294,
     padding: 18,
     position: 'relative',
   },
   homeSearchTextBlock: {
-    gap: 5,
-    maxWidth: '72%',
+    gap: 8,
+    maxWidth: '76%',
   },
   homeSearchSloganRow: {
     alignItems: 'center',
@@ -7366,19 +7486,18 @@ function createStyles(theme: StitchTheme) {
   },
   homeSearchSlogan: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '800',
+  },
+  homeSearchGreetingEmoji: {
+    fontSize: 16,
+    lineHeight: 21,
   },
   homeSearchTitle: {
-    fontSize: 29,
+    fontSize: 31,
     fontWeight: '900',
     letterSpacing: -0.4,
-    lineHeight: 35,
-  },
-  homeSearchSubtitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    lineHeight: 18,
+    lineHeight: 38,
   },
   homeSearchBox: {
     alignItems: 'center',
@@ -7391,7 +7510,7 @@ function createStyles(theme: StitchTheme) {
     maxWidth: 350,
     minHeight: 52,
     paddingHorizontal: 14,
-    width: '72%',
+    width: '76%',
   },
   homeSearchInput: {
     flex: 1,
@@ -7808,58 +7927,63 @@ function createStyles(theme: StitchTheme) {
     gap: 10,
     justifyContent: 'space-between',
   },
-  quickStartSubtitle: {
-    color: colors.muted,
-    flex: 1,
-    fontSize: 11,
-    fontWeight: '700',
-    lineHeight: 15,
-    textAlign: 'right',
-  },
-  quickActionRail: {
+  quickStartSeeAll: {
+    alignItems: 'center',
     flexDirection: 'row',
-    gap: 8,
+    gap: 5,
+    minHeight: 32,
+    paddingLeft: 10,
   },
-  quickActionPill: {
-    alignItems: 'center',
-    backgroundColor: 'transparent',
-    borderRadius: 16,
-    flex: 1,
-    gap: 7,
-    justifyContent: 'center',
-    minHeight: 72,
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-  },
-  quickActionPillPrimary: {
-    backgroundColor: 'transparent',
-  },
-  quickActionIcon: {
-    alignItems: 'center',
-    borderRadius: 14,
-    height: 38,
-    justifyContent: 'center',
-    width: 38,
-  },
-  quickActionTitle: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  quickActionBody: {
-    color: colors.muted,
-    fontSize: 11,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  quickActionCta: {
+  quickStartSubtitle: {
     color: colors.muted,
     fontSize: 12,
     fontWeight: '900',
+    lineHeight: 15,
+    textAlign: 'right',
   },
-  quickActionCtaPrimary: {
-    color: activeAccentText,
+  quickActionCards: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  quickActionCardPressable: {
+    flex: 1,
+  },
+  quickActionCard: {
+    alignItems: 'center',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.16)' : 'rgba(255, 255, 255, 0.46)',
+    borderRadius: 18,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    minHeight: 84,
+    overflow: 'hidden',
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    ...cardShadow,
+  },
+  quickActionGradientIcon: {
+    alignItems: 'center',
+    borderRadius: 999,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
+  quickActionTextBlock: {
+    flex: 1,
+    minWidth: 0,
+  },
+  quickActionGradientTitle: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '900',
+    lineHeight: 20,
+  },
+  quickActionGradientBody: {
+    color: 'rgba(255, 255, 255, 0.70)',
+    fontSize: 12,
+    fontWeight: '800',
+    lineHeight: 17,
+    marginTop: 2,
   },
   guestReadOnlyBanner: {
     alignItems: 'center',
