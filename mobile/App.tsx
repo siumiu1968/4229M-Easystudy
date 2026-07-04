@@ -166,6 +166,10 @@ const LANGUAGE_STORAGE_KEY = 'easystudy.language.v1';
 const AVATAR_STORAGE_KEY = 'easystudy.avatar.v1';
 const ANDROID_APK_DOWNLOAD_URL = 'https://aulama.org/easystudy/downloads/EasyStudy-aulama-release.apk';
 const AULAMA_CHAT_URL = 'https://aulama.org/chat/';
+const AULAMA_ORIGIN = 'https://aulama.org';
+const ROOM_IMAGE_LIBRARY_URL =
+  process.env?.EXPO_PUBLIC_ROOM_IMAGE_LIBRARY_URL?.trim() ||
+  `${AULAMA_ORIGIN}/easystudy-room-images-api/api/library`;
 const ADMIN_EMAILS = new Set([
   '250345400@stu.vtc.edu.hk',
   '250047027@stu.vtc.edu.hk',
@@ -208,6 +212,18 @@ type AuthMode = 'signIn' | 'register';
 type AuthStep = 'welcome' | 'human' | 'form';
 type FocusMode = 'focus' | 'break';
 type FocusSound = 'silent' | 'forest' | 'rain' | 'whiteNoise';
+type RoomCoverResolver = (room: Pick<Room, 'room_id'>) => ImageSourcePropType;
+type RoomImageSelection = {
+  room_id?: string;
+  slot?: string;
+  url?: string;
+  selected_at?: string;
+  uploaded_at?: string;
+  upload_id?: string;
+};
+type RoomImageLibraryResponse = {
+  selections?: Record<string, RoomImageSelection>;
+};
 type StudentVerificationDialogState = {
   tone: 'loading' | 'success' | 'manual';
   title: string;
@@ -287,6 +303,10 @@ const ROOM_COORDINATES: Record<string, Coordinates> = {
 
 function roomCoverImage(room: Pick<Room, 'room_id'>): ImageSourcePropType {
   return roomCoverImages[room.room_id] ?? roomImage;
+}
+
+function roomCoverSource(room: Pick<Room, 'room_id'>, overrides: Record<string, ImageSourcePropType>): ImageSourcePropType {
+  return overrides[room.room_id] ?? roomCoverImage(room);
 }
 
 const APP_COPY = {
@@ -1161,6 +1181,39 @@ function openAulamaChat() {
   });
 }
 
+function normalizeRoomImageUrl(rawUrl: string | undefined, version: string | undefined) {
+  if (!rawUrl) return null;
+  try {
+    const url = new URL(rawUrl, AULAMA_ORIGIN);
+    if (url.protocol !== 'https:') return null;
+    if (version && !url.searchParams.has('selected')) {
+      url.searchParams.set('selected', version);
+    }
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+async function loadRoomCoverOverrides(): Promise<Record<string, ImageSourcePropType>> {
+  const response = await fetch(ROOM_IMAGE_LIBRARY_URL, {
+    cache: 'no-store',
+  });
+  if (!response.ok) throw new Error(`Room image library failed with ${response.status}`);
+  const library = (await response.json()) as RoomImageLibraryResponse;
+  const nextSources: Record<string, ImageSourcePropType> = {};
+
+  Object.values(library.selections ?? {}).forEach((selection) => {
+    if (selection.slot !== 'current' || !selection.room_id) return;
+    const url = normalizeRoomImageUrl(selection.url, selection.selected_at || selection.uploaded_at || selection.upload_id);
+    if (url) {
+      nextSources[selection.room_id] = { uri: url };
+    }
+  });
+
+  return nextSources;
+}
+
 function coordinatesForRoom(room: Room): Coordinates | null {
   if (typeof room.map_latitude === 'number' && typeof room.map_longitude === 'number') {
     return { latitude: room.map_latitude, longitude: room.map_longitude };
@@ -1649,6 +1702,7 @@ export default function App() {
   const [headerMenuCloseSignal, setHeaderMenuCloseSignal] = useState(0);
   const [roomMode, setRoomMode] = useState<RoomMode>('register');
   const [rooms, setRooms] = useState<Room[]>([]);
+  const [roomCoverOverrides, setRoomCoverOverrides] = useState<Record<string, ImageSourcePropType>>({});
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [areaFilter, setAreaFilter] = useState<AreaFilter>('all');
@@ -1691,6 +1745,10 @@ export default function App() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [studentVerificationDialog, setStudentVerificationDialog] = useState<StudentVerificationDialogState | null>(null);
+  const resolveRoomCover = useCallback<RoomCoverResolver>(
+    (room) => roomCoverSource(room, roomCoverOverrides),
+    [roomCoverOverrides],
+  );
 
   useEffect(() => {
     async function restorePreferences() {
@@ -1706,6 +1764,22 @@ export default function App() {
       }
     }
     restorePreferences().catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    loadRoomCoverOverrides()
+      .then((overrides) => {
+        if (!cancelled) setRoomCoverOverrides(overrides);
+      })
+      .catch((error) => {
+        console.warn('Failed to load room image overrides', error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -2623,6 +2697,7 @@ export default function App() {
         profile={profile}
         notifications={notifications}
         showNotifications={showNotifications}
+        roomCoverSource={resolveRoomCover}
         onSearch={setSearch}
         onToggleAreaDropdown={() => setAreaDropdownOpen((value) => !value)}
         onAreaFilter={(value) => {
@@ -3844,11 +3919,13 @@ function HomeFlowDisclosure({ open, onToggle }: { open: boolean; onToggle: () =>
 function HomeFavoriteRooms({
   rooms,
   userLocation,
+  roomCoverSource,
   onRoomPress,
   onBrowseQuietRooms,
 }: {
   rooms: Room[];
   userLocation: Coordinates | null;
+  roomCoverSource: RoomCoverResolver;
   onRoomPress: (room: Room) => void;
   onBrowseQuietRooms: () => void;
 }) {
@@ -3894,7 +3971,7 @@ function HomeFavoriteRooms({
               style={styles.favoriteCoverCard}
               onPress={() => onRoomPress(room)}
             >
-              <Image source={roomCoverImage(room)} style={styles.favoriteCoverImage} />
+              <Image source={roomCoverSource(room)} style={styles.favoriteCoverImage} />
               <LinearGradient
                 colors={['rgba(4, 9, 18, 0.04)', 'rgba(4, 9, 18, 0.54)', 'rgba(4, 9, 18, 0.92)']}
                 start={{ x: 0, y: 0 }}
@@ -4080,6 +4157,7 @@ function HomeScreen({
   profile,
   notifications,
   showNotifications,
+  roomCoverSource,
   onSearch,
   onToggleAreaDropdown,
   onAreaFilter,
@@ -4109,6 +4187,7 @@ function HomeScreen({
   profile: UserProfile | null;
   notifications: NotificationItem[];
   showNotifications: boolean;
+  roomCoverSource: RoomCoverResolver;
   onSearch: (value: string) => void;
   onToggleAreaDropdown: () => void;
   onAreaFilter: (value: AreaFilter) => void;
@@ -4129,7 +4208,9 @@ function HomeScreen({
   const sortToastAnim = useRef(new Animated.Value(0)).current;
   const hasSearch = search.trim().length > 0;
   const roomCountLabel = rooms.length === totalRooms ? `${totalRooms} ${copy.roomsUnit}` : `${rooms.length}/${totalRooms} ${copy.roomsUnit}`;
-  const heroCover = rooms[0] ? roomCoverImage(rooms[0]) : roomCoverImages['shek-tong-tsui-public-library-study-room'] ?? roomImage;
+  const heroCover = rooms[0]
+    ? roomCoverSource(rooms[0])
+    : roomCoverSource({ room_id: 'shek-tong-tsui-public-library-study-room' });
   const showSortToast = useCallback(
     (mode: SortMode) => {
       const label =
@@ -4200,6 +4281,7 @@ function HomeScreen({
         <HomeFavoriteRooms
           rooms={favoriteRooms}
           userLocation={userLocation}
+          roomCoverSource={roomCoverSource}
           onRoomPress={onRoomPress}
           onBrowseQuietRooms={onBrowseQuietRooms}
         />
@@ -4299,6 +4381,7 @@ function HomeScreen({
           room={room}
           distanceText={formatDistance(distanceForRoom(room, userLocation), language)}
           guestMode={guestMode}
+          roomCoverSource={roomCoverSource}
           onPress={() => onRoomPress(room)}
           onToggleFavorite={() => onToggleFavorite(room)}
         />
@@ -5680,12 +5763,14 @@ function RoomCard({
   room,
   distanceText,
   guestMode,
+  roomCoverSource,
   onPress,
   onToggleFavorite,
 }: {
   room: Room;
   distanceText: string | null;
   guestMode: boolean;
+  roomCoverSource: RoomCoverResolver;
   onPress: () => void;
   onToggleFavorite: () => void;
 }) {
@@ -5702,7 +5787,7 @@ function RoomCard({
   }
   return (
     <Pressable style={[styles.roomCard, guestMode && styles.roomCardReadonly]} onPress={guestMode ? undefined : onPress}>
-      <Image source={roomCoverImage(room)} style={styles.roomCoverImage} />
+      <Image source={roomCoverSource(room)} style={styles.roomCoverImage} />
       <LinearGradient
         colors={['rgba(3, 7, 16, 0.02)', 'rgba(3, 7, 16, 0.58)', 'rgba(3, 7, 16, 0.96)']}
         start={{ x: 0, y: 0 }}
