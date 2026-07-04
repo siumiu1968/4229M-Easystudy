@@ -566,7 +566,11 @@ const APP_COPY = {
     seat: '座位',
     status: '狀態',
     handoverConfirmLeave: '我已到場交接 / 已離開',
-    releaseMinutesLabel: '多少分鐘後離開（最少 10）',
+    releaseMinutesLabel: '多少分鐘後離開（最少 10 分鐘）',
+    releaseSeatHelp: '請至少預留 10 分鐘，讓正在尋找座位的用戶可以提早安排交接。',
+    releaseDecreaseFive: '減 5 分鐘',
+    releaseIncreaseFive: '加 5 分鐘',
+    releaseIncreaseTen: '加 10 分鐘',
     releaseSeatBusy: '設定中...',
     releaseSeat: '設定釋出座位',
     noCurrentSeat: '目前未登記座位。找到座位後，系統會將你視為正在使用座位的用戶。',
@@ -1019,6 +1023,10 @@ const APP_COPY = {
     status: 'Status',
     handoverConfirmLeave: 'I have arrived / left for handover',
     releaseMinutesLabel: 'Minutes before leaving (minimum 10)',
+    releaseSeatHelp: 'Please leave at least 10 minutes so seat seekers can arrange the handover in advance.',
+    releaseDecreaseFive: '-5 min',
+    releaseIncreaseFive: '+5 min',
+    releaseIncreaseTen: '+10 min',
     releaseSeatBusy: 'Setting...',
     releaseSeat: 'Set seat release',
     noCurrentSeat: 'You have not registered a seat yet. After you find a seat, the system will mark you as currently seated.',
@@ -4984,9 +4992,11 @@ function ProfileScreen({
   const { colors, styles } = useDesign();
   const { copy, language } = useI18n();
   const [studentVerificationExpanded, setStudentVerificationExpanded] = useState(false);
+  const [releaseControlExpanded, setReleaseControlExpanded] = useState(false);
 
   useEffect(() => {
     setStudentVerificationExpanded(false);
+    setReleaseControlExpanded(false);
   }, [currentUser?.user_id]);
 
   if (guestMode) return <GuestProfileScreen onExitGuest={onExitGuest} onDownloadApp={openAndroidAppDownload} />;
@@ -4994,6 +5004,28 @@ function ProfileScreen({
   const active = profile.active_session;
   const activeRelease = profile.active_release;
   const initials = initialsForUser(currentUser, 'ES');
+  const parsedReleaseMinutes = Number.parseInt(releaseMinutes, 10);
+  const normalizedReleaseMinutes = Number.isFinite(parsedReleaseMinutes) ? Math.max(10, parsedReleaseMinutes) : 10;
+  const adjustReleaseMinutes = (delta: number) => {
+    onReleaseMinutes(String(Math.max(10, normalizedReleaseMinutes + delta)));
+  };
+  const releaseControls = (
+    <>
+      <Text style={styles.cardText}>{copy.releaseSeatHelp}</Text>
+      <Input label={copy.releaseMinutesLabel} value={releaseMinutes} onChangeText={onReleaseMinutes} keyboardType="number-pad" />
+      <View style={styles.releaseTimeActions}>
+        <SmallAction label={copy.releaseDecreaseFive} tone="ghost" disabled={normalizedReleaseMinutes <= 10} onPress={() => adjustReleaseMinutes(-5)} />
+        <SmallAction label={copy.releaseIncreaseFive} tone="ghost" onPress={() => adjustReleaseMinutes(5)} />
+        <SmallAction label={copy.releaseIncreaseTen} tone="ghost" onPress={() => adjustReleaseMinutes(10)} />
+      </View>
+      <PrimaryAction
+        icon={Clock3}
+        label={busy === 'releaseSeat' ? copy.releaseSeatBusy : copy.releaseSeat}
+        disabled={busy === 'releaseSeat'}
+        onPress={onReleaseSeat}
+      />
+    </>
+  );
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
@@ -5059,8 +5091,39 @@ function ProfileScreen({
           value={activeRelease ? formatTime(activeRelease.expected_release_at, language) : `${releaseMinutes} min`}
           label={copy.releaseSeat}
           tone="tomato"
+          expanded={releaseControlExpanded}
+          onPress={() => setReleaseControlExpanded((expanded) => !expanded)}
         />
       </View>
+
+      {releaseControlExpanded ? (
+        <View style={styles.card}>
+          <CardTitleWithIcon icon={Clock3} title={copy.releaseSeat} />
+          {active ? (
+            activeRelease ? (
+              <>
+                <InfoStrip
+                  text={
+                    language === 'en'
+                      ? `Release set for ${formatTime(activeRelease.expected_release_at, language)}. Queue count: ${activeRelease.queue_count}.`
+                      : `已設定 ${formatTime(activeRelease.expected_release_at, language)} 釋出，輪候人數 ${activeRelease.queue_count}。`
+                  }
+                />
+                <PrimaryAction
+                  icon={CheckCircle2}
+                  label={copy.handoverConfirmLeave}
+                  disabled={busy === `confirm-${activeRelease.release_id}` || !releaseRoomIsOpen(activeRelease)}
+                  onPress={() => onConfirm(activeRelease)}
+                />
+              </>
+            ) : (
+              releaseControls
+            )
+          ) : (
+            <Text style={styles.cardText}>{copy.noCurrentSeat}</Text>
+          )}
+        </View>
+      ) : null}
 
       {studentVerificationExpanded ? (
         <View style={styles.card}>
@@ -5158,15 +5221,7 @@ function ProfileScreen({
                 />
               </>
             ) : (
-              <>
-                <Input label={copy.releaseMinutesLabel} value={releaseMinutes} onChangeText={onReleaseMinutes} keyboardType="number-pad" />
-                <PrimaryAction
-                  icon={Clock3}
-                  label={busy === 'releaseSeat' ? copy.releaseSeatBusy : copy.releaseSeat}
-                  disabled={busy === 'releaseSeat'}
-                  onPress={onReleaseSeat}
-                />
-              </>
+              releaseControlExpanded ? <Text style={styles.cardText}>{copy.releaseSeatHelp}</Text> : releaseControls
             )}
           </>
         ) : (
@@ -9969,6 +10024,11 @@ function createStyles(theme: StitchTheme) {
 	    gap: 8,
 	    marginTop: 10,
 	  },
+  releaseTimeActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
 		  profileStatRow: {
 		    flexDirection: 'row',
 		    gap: 10,
