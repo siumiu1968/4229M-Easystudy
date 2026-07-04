@@ -1805,6 +1805,7 @@ export default function App() {
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [areaFilter, setAreaFilter] = useState<AreaFilter>('all');
+  const [areaFilterManual, setAreaFilterManual] = useState(false);
   const [areaDropdownOpen, setAreaDropdownOpen] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>('default');
   const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
@@ -1989,9 +1990,13 @@ export default function App() {
       }),
     [rooms],
   );
+  const nearestLocatedRoom = useMemo(() => nearestRoomForLocation(rooms, userLocation), [rooms, userLocation]);
+  const effectiveAreaFilter: AreaFilter = !areaFilterManual && areaFilter === 'all' && nearestLocatedRoom
+    ? `district:${nearestLocatedRoom.district}` as AreaFilter
+    : areaFilter;
   const filteredRooms = useMemo(
-    () => sortRooms(rooms.filter((room) => matchesRoom(room, search) && matchesArea(room, areaFilter)), sortMode, userLocation),
-    [areaFilter, rooms, search, sortMode, userLocation],
+    () => sortRooms(rooms.filter((room) => matchesRoom(room, search) && matchesArea(room, effectiveAreaFilter)), sortMode, userLocation),
+    [effectiveAreaFilter, rooms, search, sortMode, userLocation],
   );
 
   const setUserAndPersist = useCallback(async (user: AppUser | null) => {
@@ -2807,7 +2812,7 @@ export default function App() {
         favoriteRooms={favoriteRooms}
         totalRooms={rooms.length}
         search={search}
-        areaFilter={areaFilter}
+        areaFilter={effectiveAreaFilter}
         areaFilterLabel={homeAreaLabel}
         areaGroups={areaGroups}
         areaDropdownOpen={areaDropdownOpen}
@@ -2823,6 +2828,7 @@ export default function App() {
         onSearch={setSearch}
         onToggleAreaDropdown={() => setAreaDropdownOpen((value) => !value)}
         onAreaFilter={(value) => {
+          setAreaFilterManual(true);
           setAreaFilter(value);
           setAreaDropdownOpen(false);
         }}
@@ -4202,7 +4208,7 @@ function HomeQuickStart({
   onBrowseQuietRooms: () => void;
   onManageCurrentSeat: () => void;
 }) {
-  const { colors, styles } = useDesign();
+  const { colors, styles, theme } = useDesign();
   const { copy } = useI18n();
   const items: Array<{
     icon: typeof Home;
@@ -4211,24 +4217,37 @@ function HomeQuickStart({
     colors: readonly [string, string];
     iconBg: string;
     iconColor: string;
+    titleColor: string;
+    bodyColor: string;
+    arrowColor: string;
     onPress: () => void | Promise<void>;
   }> = [
     {
       icon: Search,
       title: copy.quickFindTitle,
       body: copy.quickFindBody,
-      colors: ['rgba(0, 104, 82, 0.96)', 'rgba(5, 53, 56, 0.86)'],
-      iconBg: 'rgba(47, 255, 190, 0.18)',
-      iconColor: '#55F0C1',
+      colors: theme.dark
+        ? ['rgba(0, 104, 82, 0.96)', 'rgba(5, 53, 56, 0.86)']
+        : ['rgba(218, 250, 241, 0.98)', 'rgba(174, 232, 216, 0.96)'],
+      iconBg: theme.dark ? 'rgba(47, 255, 190, 0.18)' : 'rgba(13, 148, 136, 0.14)',
+      iconColor: theme.dark ? '#55F0C1' : '#0F766E',
+      titleColor: theme.dark ? '#FFFFFF' : '#064E3B',
+      bodyColor: theme.dark ? 'rgba(255, 255, 255, 0.70)' : 'rgba(6, 78, 59, 0.70)',
+      arrowColor: theme.dark ? '#55F0C1' : '#0F9F8F',
       onPress: onStartFind,
     },
     {
       icon: UserRound,
       title: copy.quickRegisterTitle,
       body: copy.quickRegisterBody,
-      colors: ['rgba(64, 29, 128, 0.96)', 'rgba(20, 33, 92, 0.88)'],
-      iconBg: 'rgba(171, 99, 255, 0.20)',
-      iconColor: '#B56DFF',
+      colors: theme.dark
+        ? ['rgba(64, 29, 128, 0.96)', 'rgba(20, 33, 92, 0.88)']
+        : ['rgba(239, 233, 255, 0.98)', 'rgba(220, 211, 255, 0.96)'],
+      iconBg: theme.dark ? 'rgba(171, 99, 255, 0.20)' : 'rgba(124, 58, 237, 0.14)',
+      iconColor: theme.dark ? '#B56DFF' : '#7C3AED',
+      titleColor: theme.dark ? '#FFFFFF' : '#3B2372',
+      bodyColor: theme.dark ? 'rgba(255, 255, 255, 0.70)' : 'rgba(69, 49, 119, 0.70)',
+      arrowColor: theme.dark ? '#C58BFF' : '#8B5CF6',
       onPress: hasActiveSeat ? onManageCurrentSeat : onStartRegister,
     },
   ];
@@ -4242,7 +4261,7 @@ function HomeQuickStart({
         </Pressable>
       </View>
       <View style={styles.quickActionCards}>
-        {items.map((item, index) => {
+        {items.map((item) => {
           const Icon = item.icon;
           return (
             <Pressable
@@ -4256,10 +4275,10 @@ function HomeQuickStart({
                   <Icon color={item.iconColor} size={23} strokeWidth={2.7} />
                 </View>
                 <View style={styles.quickActionTextBlock}>
-                  <Text style={styles.quickActionGradientTitle} numberOfLines={1}>{item.title}</Text>
-                  <Text style={styles.quickActionGradientBody} numberOfLines={1}>{item.body}</Text>
+                  <Text style={[styles.quickActionGradientTitle, { color: item.titleColor }]} numberOfLines={1}>{item.title}</Text>
+                  <Text style={[styles.quickActionGradientBody, { color: item.bodyColor }]} numberOfLines={1}>{item.body}</Text>
                 </View>
-                <ArrowRight color={index === 0 ? '#55F0C1' : '#C58BFF'} size={18} strokeWidth={2.7} />
+                <ArrowRight color={item.arrowColor} size={18} strokeWidth={2.7} />
               </LinearGradient>
             </Pressable>
           );
@@ -5962,10 +5981,13 @@ function RoomCard({
   onPress: () => void;
   onToggleFavorite: () => void;
 }) {
-  const { colors, levelCopy, styles } = useDesign();
+  const { colors, levelCopy, styles, theme } = useDesign();
   const { copy, language } = useI18n();
   const occupancyMeta = levelCopy[room.summary.app_occupancy_level];
   const reportedMeta = levelCopy[room.summary.reported_occupancy_level];
+  const roomOverlayColors = theme.dark
+    ? ['rgba(3, 7, 16, 0.02)', 'rgba(3, 7, 16, 0.58)', 'rgba(3, 7, 16, 0.96)'] as const
+    : ['rgba(255, 255, 255, 0.00)', 'rgba(14, 58, 83, 0.16)', 'rgba(10, 39, 58, 0.62)'] as const;
   const roomName = language === 'en' ? room.name : room.name_zh;
   const secondaryName = language === 'en' ? room.name_zh : room.name;
   const districtLabel = language === 'en' ? room.district : room.district_zh;
@@ -5977,7 +5999,7 @@ function RoomCard({
     <Pressable style={[styles.roomCard, guestMode && styles.roomCardReadonly]} onPress={guestMode ? undefined : onPress}>
       <Image source={roomCoverSource(room)} style={styles.roomCoverImage} />
       <LinearGradient
-        colors={['rgba(3, 7, 16, 0.02)', 'rgba(3, 7, 16, 0.58)', 'rgba(3, 7, 16, 0.96)']}
+        colors={roomOverlayColors}
         start={{ x: 0, y: 0 }}
         end={{ x: 0, y: 1 }}
         style={styles.roomCoverOverlay}
@@ -6019,17 +6041,17 @@ function RoomCard({
           </Pressable>
         </View>
         <View style={styles.roomCoverChipRow}>
-          <View style={styles.roomCoverChip}>
+          <View style={[styles.roomCoverChip, !theme.dark && styles.roomCoverChipLight]}>
             <ChartLine color={occupancyMeta.color} size={17} strokeWidth={2.7} />
             <View>
-              <Text style={styles.roomCoverChipLabel}>{copy.appUserOccupancy}</Text>
+              <Text style={[styles.roomCoverChipLabel, !theme.dark && styles.roomCoverChipLabelLight]}>{copy.appUserOccupancy}</Text>
               <Text style={[styles.roomCoverChipValue, { color: occupancyMeta.color }]}>{occupancyMeta.zh}</Text>
             </View>
           </View>
-          <View style={styles.roomCoverChip}>
+          <View style={[styles.roomCoverChip, !theme.dark && styles.roomCoverChipLight]}>
             <UsersRound color={reportedMeta.color} size={17} strokeWidth={2.7} />
             <View>
-              <Text style={styles.roomCoverChipLabel}>{copy.reportedOccupancy}</Text>
+              <Text style={[styles.roomCoverChipLabel, !theme.dark && styles.roomCoverChipLabelLight]}>{copy.reportedOccupancy}</Text>
               <Text style={[styles.roomCoverChipValue, { color: reportedMeta.color }]}>{reportedMeta.zh}</Text>
             </View>
           </View>
@@ -8518,6 +8540,10 @@ function createStyles(theme: StitchTheme) {
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  roomCoverChipLight: {
+    backgroundColor: 'rgba(255, 255, 255, 0.58)',
+    borderColor: 'rgba(255, 255, 255, 0.46)',
+  },
   roomCoverChipPrimary: {
     backgroundColor: 'rgba(20, 49, 72, 0.46)',
     borderColor: 'rgba(143, 215, 255, 0.14)',
@@ -8526,6 +8552,9 @@ function createStyles(theme: StitchTheme) {
     color: 'rgba(255, 255, 255, 0.72)',
     fontSize: 11,
     fontWeight: '800',
+  },
+  roomCoverChipLabelLight: {
+    color: 'rgba(20, 46, 65, 0.74)',
   },
   roomCoverChipValue: {
     fontSize: 16,
