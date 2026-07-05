@@ -5446,18 +5446,31 @@ function ReleasesScreen({
 }) {
   const { styles } = useDesign();
   const { copy } = useI18n();
+  const [notificationPanelOpen, setNotificationPanelOpen] = useState(false);
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-      <Text style={styles.screenTitle}>{copy.releasesTitle}</Text>
-      <Text style={styles.screenSubtitle} numberOfLines={2}>{copy.releasesSubtitle}</Text>
+      <View style={styles.releaseHeaderRow}>
+        <View style={styles.releaseHeaderText}>
+          <Text style={styles.screenTitle}>{copy.releasesTitle}</Text>
+          <Text style={styles.screenSubtitle} numberOfLines={2}>{copy.releasesSubtitle}</Text>
+        </View>
+        <ReleaseNotificationTrigger
+          enabled={notificationSettings.enabled}
+          open={notificationPanelOpen}
+          onPress={() => setNotificationPanelOpen((value) => !value)}
+        />
+      </View>
       <InfoStrip text={copy.releaseFavoriteOnlyHint} />
-      <ReleaseNotificationSettingsCard
-        settings={notificationSettings}
-        permissionState={notificationPermissionState}
-        favoriteRoomCount={favoriteRoomCount}
-        saving={busy === 'notification-settings'}
-        onSave={onNotificationSettings}
-      />
+      <AnimatedReveal visible={notificationPanelOpen}>
+        <ReleaseNotificationSettingsCard
+          settings={notificationSettings}
+          permissionState={notificationPermissionState}
+          favoriteRoomCount={favoriteRoomCount}
+          saving={busy === 'notification-settings'}
+          onClose={() => setNotificationPanelOpen(false)}
+          onSave={onNotificationSettings}
+        />
+      </AnimatedReveal>
       {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
       {releases.length === 0 ? <ReleaseEmptyState /> : null}
       {releases.map((release) => (
@@ -5476,17 +5489,48 @@ function ReleasesScreen({
   );
 }
 
+function ReleaseNotificationTrigger({
+  enabled,
+  open,
+  onPress,
+}: {
+  enabled: boolean;
+  open: boolean;
+  onPress: () => void;
+}) {
+  const { colors, styles } = useDesign();
+  const { copy } = useI18n();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open, checked: enabled }}
+      accessibilityLabel={copy.releaseNotifyTitle}
+      style={[
+        styles.releaseNotifyTrigger,
+        enabled ? styles.releaseNotifyTriggerEnabled : styles.releaseNotifyTriggerDisabled,
+        open && styles.releaseNotifyTriggerOpen,
+      ]}
+      onPress={onPress}
+    >
+      <Bell color={enabled ? colors.success : colors.error} size={24} strokeWidth={2.8} />
+      <View style={[styles.releaseNotifyTriggerDot, enabled ? styles.releaseNotifyTriggerDotEnabled : styles.releaseNotifyTriggerDotDisabled]} />
+    </Pressable>
+  );
+}
+
 function ReleaseNotificationSettingsCard({
   settings,
   permissionState,
   favoriteRoomCount,
   saving,
+  onClose,
   onSave,
 }: {
   settings: ReleaseNotificationSettings;
   permissionState: NotificationPermissionState;
   favoriteRoomCount: number;
   saving: boolean;
+  onClose: () => void;
   onSave: (settings: ReleaseNotificationSettings) => void;
 }) {
   const { colors, surfaceGradient, styles } = useDesign();
@@ -5524,22 +5568,27 @@ function ReleaseNotificationSettingsCard({
 
   return (
     <LinearGradient colors={surfaceGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.notificationSettingsCard}>
-      <Pressable
-        accessibilityRole="switch"
-        accessibilityState={{ checked: draft.enabled }}
-        accessibilityLabel={copy.releaseNotifyTitle}
-        style={styles.notificationSettingsHeader}
-        onPress={() => updateDraft({ enabled: !draft.enabled })}
-      >
-        <View style={styles.notificationSettingsIcon}>
-          <Bell color={draft.enabled ? colors.error : colors.muted} size={22} strokeWidth={2.6} />
-        </View>
-        <View style={styles.flex}>
-          <Text style={styles.cardTitle}>{copy.releaseNotifyTitle}</Text>
-          <Text style={styles.cardText} numberOfLines={2}>{copy.releaseNotifyBody}</Text>
-        </View>
-        <NotificationToggleSwitch enabled={draft.enabled} />
-      </Pressable>
+      <View style={styles.notificationSettingsHeaderRow}>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: draft.enabled }}
+          accessibilityLabel={copy.releaseNotifyTitle}
+          style={styles.notificationSettingsHeader}
+          onPress={() => updateDraft({ enabled: !draft.enabled })}
+        >
+          <View style={[styles.notificationSettingsIcon, draft.enabled ? styles.notificationSettingsIconEnabled : styles.notificationSettingsIconDisabled]}>
+            <Bell color={draft.enabled ? colors.success : colors.error} size={22} strokeWidth={2.6} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.cardTitle}>{copy.releaseNotifyTitle}</Text>
+            <Text style={styles.cardText} numberOfLines={2}>{copy.releaseNotifyBody}</Text>
+          </View>
+          <NotificationToggleSwitch enabled={draft.enabled} />
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.hideNotifications} style={styles.notificationSettingsClose} onPress={onClose}>
+          <XCircle color={colors.muted} size={21} strokeWidth={2.4} />
+        </Pressable>
+      </View>
 
       <View style={styles.notificationMetaGrid}>
         <View style={styles.notificationMetaChip}>
@@ -10977,6 +11026,52 @@ function createStyles(theme: StitchTheme) {
     top: 0,
     width: 5,
   },
+  releaseHeaderRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: 14,
+  },
+  releaseHeaderText: {
+    flex: 1,
+  },
+  releaseNotifyTrigger: {
+    alignItems: 'center',
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 54,
+    justifyContent: 'center',
+    marginTop: 4,
+    position: 'relative',
+    width: 54,
+    ...cardShadow,
+  },
+  releaseNotifyTriggerEnabled: {
+    backgroundColor: colors.successContainer,
+    borderColor: colors.success,
+  },
+  releaseNotifyTriggerDisabled: {
+    backgroundColor: colors.errorContainer,
+    borderColor: colors.error,
+  },
+  releaseNotifyTriggerOpen: {
+    transform: [{ scale: 1.04 }],
+  },
+  releaseNotifyTriggerDot: {
+    borderColor: colors.surface,
+    borderRadius: 999,
+    borderWidth: 2,
+    height: 13,
+    position: 'absolute',
+    right: 4,
+    top: 4,
+    width: 13,
+  },
+  releaseNotifyTriggerDotEnabled: {
+    backgroundColor: colors.success,
+  },
+  releaseNotifyTriggerDotDisabled: {
+    backgroundColor: colors.error,
+  },
   notificationSettingsCard: {
     borderColor: colors.outlineSoft,
     borderRadius: 18,
@@ -10986,20 +11081,42 @@ function createStyles(theme: StitchTheme) {
     padding: 16,
     ...cardShadow,
   },
+  notificationSettingsHeaderRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: 8,
+  },
   notificationSettingsHeader: {
     alignItems: 'center',
+    flex: 1,
     flexDirection: 'row',
     gap: 12,
   },
   notificationSettingsIcon: {
     alignItems: 'center',
-    backgroundColor: 'rgba(239, 68, 68, 0.14)',
-    borderColor: 'rgba(239, 68, 68, 0.2)',
     borderRadius: 18,
     borderWidth: 1,
     height: 48,
     justifyContent: 'center',
     width: 48,
+  },
+  notificationSettingsIconEnabled: {
+    backgroundColor: colors.successContainer,
+    borderColor: colors.success,
+  },
+  notificationSettingsIconDisabled: {
+    backgroundColor: colors.errorContainer,
+    borderColor: colors.error,
+  },
+  notificationSettingsClose: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 32,
+    justifyContent: 'center',
+    width: 32,
   },
   notificationMetaGrid: {
     flexDirection: 'row',
