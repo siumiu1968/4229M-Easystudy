@@ -17,6 +17,8 @@ const state = {
   me: null,
   aulamaUsers: [],
   easyStudy: null,
+  easyStudyRooms: [],
+  roomImageLibrary: null,
   models: [],
   modelPolicies: null,
   codex: null,
@@ -102,6 +104,30 @@ function easyApi(path, options = {}) {
   return api(`/easystudy-api/api${path}`, options);
 }
 
+async function roomImageApi(path, options = {}) {
+  const response = await fetch(`/easystudy-room-images-api/api${path}`, {
+    ...options,
+    credentials: "include",
+    headers: {
+      ...(options.headers || {}),
+    },
+  });
+  const text = await response.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = { raw: text };
+  }
+  if (!response.ok) {
+    const error = new Error(data?.detail || data?.error || data?.message || `HTTP ${response.status}`);
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+  return data;
+}
+
 function setPanel(name) {
   document.querySelectorAll(".nav-item").forEach((item) => {
     item.classList.toggle("is-active", item.dataset.panel === name);
@@ -159,6 +185,7 @@ function renderOverview() {
     ["EasyStudy 用戶", summary.total_users ?? "-"],
     ["學生待審", summary.pending_student_reviews ?? "-"],
     ["投訴 / 申訴", state.easyStudy ? (summary.open_reports || 0) + (summary.open_appeals || 0) : "-"],
+    ["自訂封面", state.easyStudyRooms.length ? `${selectedRoomImageCount()}/${state.easyStudyRooms.length}` : "-"],
     ["Codex", codexStatus],
   ].map(([label, value]) => `<article class="kpi"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span></article>`).join("");
 }
@@ -411,6 +438,7 @@ async function loadEasyStudy() {
 function renderEasyStudyError(error) {
   const message = escapeHtml(error?.message || "無法載入 EasyStudy 後台資料。");
   $("#easystudy-kpis").innerHTML = `<article class="kpi"><strong>!</strong><span>${message}</span></article>`;
+  $("#room-image-manager").innerHTML = `<div class="case-item"><strong>自修室圖片無法載入。</strong><span>${message}</span></div>`;
   $("#student-reviews").innerHTML = `<div class="case-item"><strong>學生身份審核無法載入。</strong><span>${message}</span></div>`;
   $("#easy-cases").innerHTML = `<div class="case-item"><strong>投訴與申訴無法載入。</strong><span>${message}</span></div>`;
   $("#easy-trends").innerHTML = `<div class="trend-item"><strong>繁忙趨勢無法載入。</strong><span>${message}</span></div>`;
@@ -430,6 +458,125 @@ function renderEasyStudy() {
   renderEasyCases(data.user_reports || [], data.appeals || []);
   renderEasyTrends(data.occupancy_trends || []);
   renderEasyUsers(data.users || []);
+}
+
+function roomImageSelection(roomId) {
+  return state.roomImageLibrary?.selections?.[`${roomId}:current`] || null;
+}
+
+function selectedRoomImageCount() {
+  return state.easyStudyRooms.filter((room) => roomImageSelection(room.room_id)).length;
+}
+
+function roomImagePreviewUrl(roomId) {
+  const selection = roomImageSelection(roomId);
+  const rawUrl = selection?.url || `/easystudy/room-image-audit/current/${roomId}.jpg`;
+  try {
+    const url = new URL(rawUrl, location.origin);
+    const version = selection?.selected_at || selection?.uploaded_at || selection?.upload_id;
+    if (version && !url.searchParams.has("selected")) {
+      url.searchParams.set("selected", version);
+    }
+    return url.toString();
+  } catch {
+    return `/easystudy/room-image-audit/current/${encodeURIComponent(roomId)}.jpg`;
+  }
+}
+
+function renderRoomImageManager() {
+  const target = $("#room-image-manager");
+  const rooms = state.easyStudyRooms || [];
+  if (!rooms.length) {
+    target.innerHTML = '<div class="case-item"><strong>未能取得自修室清單。</strong><span>請先刷新 EasyStudy 資料。</span></div>';
+    return;
+  }
+
+  target.innerHTML = rooms.map((room) => {
+    const selection = roomImageSelection(room.room_id);
+    const previewUrl = roomImagePreviewUrl(room.room_id);
+    const selectedText = selection
+      ? `現用自訂圖 · ${escapeHtml(selection.uploaded_at || selection.selected_at || "")}`
+      : "目前使用內置圖；上傳後會改用自訂圖。";
+    return `
+      <article class="room-image-item" data-room-image-card="${escapeHtml(room.room_id)}">
+        <img src="${escapeHtml(previewUrl)}" alt="${escapeHtml(room.name_zh || room.name)} 封面預覽" loading="lazy">
+        <div class="room-image-meta">
+          <strong>${escapeHtml(room.name_zh || room.name)}</strong>
+          <span>${escapeHtml(room.name || "")}</span>
+          <small>${selectedText}</small>
+        </div>
+        <label class="room-image-upload-button">
+          <input type="file" accept="image/jpeg,image/png,image/webp" data-room-upload="${escapeHtml(room.room_id)}">
+          上傳圖片
+        </label>
+      </article>
+    `;
+  }).join("");
+
+  target.querySelectorAll("[data-room-upload]").forEach((input) => {
+    input.addEventListener("change", () => uploadRoomImage(input.dataset.roomUpload, input.files?.[0], input));
+  });
+}
+
+async function loadRoomImageManager() {
+  const [rooms, library] = await Promise.all([
+    easyApi("/rooms"),
+    roomImageApi("/library"),
+  ]);
+  state.easyStudyRooms = Array.isArray(rooms) ? rooms : rooms?.rooms || [];
+  state.roomImageLibrary = library;
+  renderRoomImageManager();
+}
+
+async function uploadRoomImage(roomId, file, input) {
+  if (!roomId || !file) return;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    setStatus("只支援 JPEG、PNG 或 WebP 圖片。");
+    input.value = "";
+    return;
+  }
+  const maxBytes = Number(state.roomImageLibrary?.limits?.max_bytes || 8 * 1024 * 1024);
+  if (file.size > maxBytes) {
+    setStatus(`圖片太大，請上傳 ${Math.round(maxBytes / 1024 / 1024)}MB 以下的圖片。`);
+    input.value = "";
+    return;
+  }
+
+  const card = input?.closest?.("[data-room-image-card]");
+  card?.classList.add("is-saving");
+  setStatus(`正在上傳 ${file.name}...`, "info");
+  try {
+    const uploader = state.me?.email || "Aulama Admin";
+    const uploaded = await roomImageApi(`/rooms/${encodeURIComponent(roomId)}/uploads`, {
+      method: "POST",
+      body: file,
+      headers: {
+        "Content-Type": file.type || "application/octet-stream",
+        "X-Original-Filename": encodeURIComponent(file.name || "room-cover"),
+        "X-Uploader-Name": encodeURIComponent(uploader),
+        "X-Upload-Note": "Uploaded from Aulama Admin room cover manager",
+      },
+    });
+    const uploadId = uploaded?.image?.upload_id;
+    if (!uploadId) throw new Error("Upload succeeded but no upload_id was returned");
+    const selected = await roomImageApi(`/rooms/${encodeURIComponent(roomId)}/select`, {
+      method: "POST",
+      body: JSON.stringify({ upload_id: uploadId, slot: "current" }),
+      headers: {
+        "Content-Type": "application/json",
+        "X-Uploader-Name": encodeURIComponent(uploader),
+      },
+    });
+    state.roomImageLibrary = selected?.library || uploaded?.library || state.roomImageLibrary;
+    renderRoomImageManager();
+    renderOverview();
+    setStatus("自修室封面已上傳並設為現用圖片。首頁會在重新載入或下一次自動刷新後顯示。", "good");
+  } catch (error) {
+    setStatus(`上傳失敗：${error.message}`);
+  } finally {
+    card?.classList.remove("is-saving");
+    input.value = "";
+  }
 }
 
 function renderStudentReviews(reviews) {
@@ -616,6 +763,7 @@ async function refreshAll() {
     ["Codex 狀態", loadCodex()],
     ["Terminal 狀態", loadTerminalInfo()],
     ["EasyStudy", loadEasyStudy()],
+    ["自修室圖片", loadRoomImageManager()],
   ];
   const results = await Promise.allSettled(tasks.map(([, task]) => task));
   const failed = results
@@ -643,6 +791,7 @@ function bindActions() {
   $("#reload-models")?.addEventListener("click", () => loadModels().then(renderOverview).catch((error) => setStatus(error.message)));
   $("#save-model-policies")?.addEventListener("click", saveModelPolicies);
   $("#reload-codex")?.addEventListener("click", () => loadCodex().then(renderOverview).catch((error) => setStatus(error.message)));
+  $("#reload-room-images")?.addEventListener("click", () => loadRoomImageManager().then(renderOverview).catch((error) => setStatus(error.message)));
   $("#terminal-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
     runTerminal($("#terminal-command").value, $("#terminal-cwd").value);

@@ -193,6 +193,7 @@ const AULAMA_ORIGIN = 'https://aulama.org';
 const ROOM_IMAGE_LIBRARY_URL =
   process.env?.EXPO_PUBLIC_ROOM_IMAGE_LIBRARY_URL?.trim() ||
   `${AULAMA_ORIGIN}/easystudy-room-images-api/api/library`;
+const ROOM_IMAGE_REFRESH_MS = 60_000;
 const ADMIN_EMAILS = new Set([
   '250345400@stu.vtc.edu.hk',
   '250047027@stu.vtc.edu.hk',
@@ -2245,16 +2246,22 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
 
-    loadRoomCoverOverrides()
-      .then((overrides) => {
-        if (!cancelled) setRoomCoverOverrides(overrides);
-      })
-      .catch((error) => {
-        console.warn('Failed to load room image overrides', error);
-      });
+    const refreshRoomCovers = () => {
+      loadRoomCoverOverrides()
+        .then((overrides) => {
+          if (!cancelled) setRoomCoverOverrides(overrides);
+        })
+        .catch((error) => {
+          console.warn('Failed to load room image overrides', error);
+        });
+    };
+
+    refreshRoomCovers();
+    const interval = setInterval(refreshRoomCovers, ROOM_IMAGE_REFRESH_MS);
 
     return () => {
       cancelled = true;
+      clearInterval(interval);
     };
   }, []);
 
