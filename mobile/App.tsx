@@ -95,7 +95,7 @@ import Svg, { Circle, Polyline } from 'react-native-svg';
 
 import { api } from './src/api/client';
 import { verifyImageLocally } from './src/ai/localVerifier';
-import { signInWithGoogle } from './src/firebase/googleAuth';
+import { signInWithFirebaseEmail, signInWithGoogle } from './src/firebase/googleAuth';
 import {
   AdminCaseStatus,
   AdminDashboard,
@@ -2975,6 +2975,12 @@ export default function App() {
   }
 
   async function logout() {
+    if (IS_WEB) {
+      await fetch(`${AULAMA_ORIGIN}/hermes-auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      }).catch(() => undefined);
+    }
     setGuestMode(false);
     setProfile(null);
     setReleases([]);
@@ -3882,6 +3888,7 @@ function AuthScreen({
   const [emailCode, setEmailCode] = useState('');
   const [emailCodeSentTo, setEmailCodeSentTo] = useState('');
   const [emailCodeDemo, setEmailCodeDemo] = useState<string | null>(null);
+  const [emailVerificationToken, setEmailVerificationToken] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
   const [localNotice, setLocalNotice] = useState<string | null>(null);
   const [authStep, setAuthStep] = useState<AuthStep>('welcome');
@@ -3982,6 +3989,7 @@ function AuthScreen({
     setEmailCode('');
     setEmailCodeSentTo('');
     setEmailCodeDemo(null);
+    setEmailVerificationToken('');
   }, [normalizedEmail]);
 
   useEffect(() => {
@@ -4118,6 +4126,7 @@ function AuthScreen({
     setEmailCodeId('');
     setEmailCodeSentTo('');
     setEmailCodeDemo(null);
+    setEmailVerificationToken('');
     if (humanToken) {
       setAuthStep('form');
       return;
@@ -4181,6 +4190,7 @@ function AuthScreen({
       setEmailCodeId(response.email_code_id);
       setEmailCodeSentTo(normalizedEmail);
       setEmailCode('');
+      setEmailVerificationToken('');
       setEmailCodeDemo(response.demo_code ?? null);
       setLocalNotice(response.message || copy.emailCodeSent);
       return true;
@@ -4191,6 +4201,22 @@ function AuthScreen({
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function verifyRegistrationCode() {
+    if (!emailCodeReady || !emailCode.trim()) {
+      setLocalError(copy.emailCodeRequired);
+      setLocalNotice(null);
+      return '';
+    }
+    if (emailVerificationToken) return emailVerificationToken;
+    const response = await api.verifyEmailCode({
+      email: normalizedEmail,
+      email_code_id: emailCodeId,
+      email_code: emailCode.trim(),
+    });
+    setEmailVerificationToken(response.email_verification_token);
+    return response.email_verification_token;
   }
 
   async function submitEmailPassword() {
@@ -4225,20 +4251,12 @@ function AuthScreen({
 
     setSubmitting(true);
     try {
-      const authResult = creatingAccount
-        ? await api.register({
-            display_name: normalizedEmail.split('@')[0] || 'EasyStudy User',
-            student_id: 'pending',
-            email: normalizedEmail,
-            password,
-            human_verification_token: humanToken,
-            email_code_id: emailCodeId,
-            email_code: emailCode.trim(),
-          })
-        : await api.login({
-            email: normalizedEmail,
-            password,
-          });
+      const verifiedEmailToken = creatingAccount ? await verifyRegistrationCode() : undefined;
+      const result = await signInWithFirebaseEmail(email, password, creatingAccount);
+      const authResult = await api.loginWithAulamaToken({
+        id_token: result.idToken,
+        email_verification_token: verifiedEmailToken || undefined,
+      });
       await onAuth(authResult.user);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : '登入失敗，請稍後再試。');
