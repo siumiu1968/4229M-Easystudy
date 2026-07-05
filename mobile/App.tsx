@@ -5062,6 +5062,8 @@ function ReleaseEmptyState() {
   );
 }
 
+type ProfilePanelKey = 'student' | 'seat' | 'release';
+
 function ProfileScreen({
   profile,
   currentUser,
@@ -5125,13 +5127,40 @@ function ProfileScreen({
 }) {
   const { colors, styles } = useDesign();
   const { copy, language } = useI18n();
-  const [activeProfilePanel, setActiveProfilePanel] = useState<'student' | 'seat' | 'release' | null>(null);
-  const toggleProfilePanel = (panel: 'student' | 'seat' | 'release') => {
-    setActiveProfilePanel((current) => (current === panel ? null : panel));
+  const [activeProfilePanel, setActiveProfilePanel] = useState<ProfilePanelKey | null>(null);
+  const [pendingProfilePanel, setPendingProfilePanel] = useState<ProfilePanelKey | null>(null);
+  const [profilePanelSwitching, setProfilePanelSwitching] = useState(false);
+  const toggleProfilePanel = (panel: ProfilePanelKey) => {
+    if (profilePanelSwitching) {
+      setPendingProfilePanel((current) => (current === panel ? null : panel));
+      return;
+    }
+    if (activeProfilePanel === panel) {
+      setPendingProfilePanel(null);
+      setActiveProfilePanel(null);
+      return;
+    }
+    if (activeProfilePanel) {
+      setPendingProfilePanel(panel);
+      setProfilePanelSwitching(true);
+      setActiveProfilePanel(null);
+      return;
+    }
+    setPendingProfilePanel(null);
+    setActiveProfilePanel(panel);
+  };
+  const handleProfilePanelExitComplete = () => {
+    if (!profilePanelSwitching) return;
+    const nextPanel = pendingProfilePanel;
+    setPendingProfilePanel(null);
+    setProfilePanelSwitching(false);
+    if (nextPanel) setActiveProfilePanel(nextPanel);
   };
 
   useEffect(() => {
     setActiveProfilePanel(null);
+    setPendingProfilePanel(null);
+    setProfilePanelSwitching(false);
   }, [currentUser?.user_id]);
 
   if (guestMode) return <GuestProfileScreen onExitGuest={onExitGuest} onDownloadApp={openAndroidAppDownload} />;
@@ -5243,7 +5272,7 @@ function ProfileScreen({
         />
       </View>
 
-      <AnimatedReveal visible={studentVerificationExpanded}>
+      <AnimatedReveal visible={studentVerificationExpanded} onExitComplete={handleProfilePanelExitComplete}>
         <View style={styles.card}>
           <CardTitleWithIcon icon={ShieldCheck} title={copy.studentVerificationTitle} />
           <Text style={styles.cardText}>{copy.studentVerificationBody}</Text>
@@ -5309,7 +5338,7 @@ function ProfileScreen({
         </View>
       </AnimatedReveal>
 
-      <AnimatedReveal visible={currentSeatExpanded}>
+      <AnimatedReveal visible={currentSeatExpanded} onExitComplete={handleProfilePanelExitComplete}>
         <View style={styles.card}>
           <CardTitleWithIcon icon={Library} title={copy.currentSeatTitle} />
           {active ? (
@@ -5345,7 +5374,7 @@ function ProfileScreen({
         </View>
       </AnimatedReveal>
 
-      <AnimatedReveal visible={releaseControlExpanded}>
+      <AnimatedReveal visible={releaseControlExpanded} onExitComplete={handleProfilePanelExitComplete}>
         <View style={styles.card}>
           <CardTitleWithIcon icon={Clock3} title={copy.releaseSeat} />
           {active ? (
@@ -5684,7 +5713,7 @@ function ProfileStatCard({
           </View>
         ) : null}
       </View>
-      <Text style={styles.profileStatValue} numberOfLines={1}>{value}</Text>
+      <Text style={styles.profileStatValue} numberOfLines={2}>{value}</Text>
       <Text style={styles.profileStatLabel} numberOfLines={2}>{label}</Text>
     </>
   );
@@ -5709,35 +5738,52 @@ function ProfileStatCard({
   );
 }
 
-function AnimatedReveal({ visible, children }: { visible: boolean; children: ReactNode }) {
+function AnimatedReveal({
+  visible,
+  children,
+  onExitComplete,
+}: {
+  visible: boolean;
+  children: ReactNode;
+  onExitComplete?: () => void;
+}) {
   const opacity = useRef(new Animated.Value(visible ? 1 : 0)).current;
-  const translateY = useRef(new Animated.Value(visible ? 0 : -8)).current;
-  const scale = useRef(new Animated.Value(visible ? 1 : 0.985)).current;
+  const translateY = useRef(new Animated.Value(visible ? 0 : -12)).current;
+  const scale = useRef(new Animated.Value(visible ? 1 : 0.96)).current;
   const [mounted, setMounted] = useState(visible);
+  const onExitCompleteRef = useRef(onExitComplete);
 
   useEffect(() => {
+    onExitCompleteRef.current = onExitComplete;
+  }, [onExitComplete]);
+
+  useEffect(() => {
+    const shouldNotifyExit = mounted;
     if (visible) setMounted(true);
     Animated.parallel([
       Animated.timing(opacity, {
         toValue: visible ? 1 : 0,
-        duration: visible ? 220 : 150,
+        duration: visible ? 240 : 180,
         easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(translateY, {
-        toValue: visible ? 0 : -6,
-        duration: visible ? 220 : 150,
+        toValue: visible ? 0 : -12,
+        duration: visible ? 240 : 180,
         easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(scale, {
-        toValue: visible ? 1 : 0.985,
-        duration: visible ? 220 : 150,
+        toValue: visible ? 1 : 0.96,
+        duration: visible ? 240 : 180,
         easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
         useNativeDriver: true,
       }),
     ]).start(({ finished }) => {
-      if (finished && !visible) setMounted(false);
+      if (finished && !visible) {
+        setMounted(false);
+        if (shouldNotifyExit) onExitCompleteRef.current?.();
+      }
     });
 
     return () => {
