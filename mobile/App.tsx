@@ -187,6 +187,7 @@ const LANGUAGE_STORAGE_KEY = 'easystudy.language.v1';
 const AVATAR_STORAGE_KEY = 'easystudy.avatar.v1';
 const RELEASE_NOTIFICATION_SETTINGS_STORAGE_KEY = 'easystudy.release-notifications.v1';
 const RELEASE_NOTIFICATION_CHANNEL_ID = 'seat-releases';
+const CHAT_NOTIFICATION_CHANNEL_ID = 'handover-chat';
 const ANDROID_APK_DOWNLOAD_URL = 'https://aulama.org/easystudy/downloads/EasyStudy-aulama-release.apk';
 const AULAMA_CHAT_URL = 'https://aulama.org/chat/';
 const AULAMA_ORIGIN = 'https://aulama.org';
@@ -238,7 +239,7 @@ LogBox.ignoreLogs([
 ]);
 
 type AppLanguage = 'zh-Hant' | 'en';
-type MainTab = 'home' | 'room' | 'releases' | 'focus' | 'profile' | 'settings' | 'admin' | 'guide';
+type MainTab = 'home' | 'room' | 'releases' | 'focus' | 'profile' | 'settings' | 'admin' | 'guide' | 'notifications';
 type RoomMode = 'register' | 'find';
 type Level = Exclude<OccupancyLevel, 'no_data'>;
 type AreaFilter = 'all' | `region:${string}` | `district:${string}`;
@@ -249,6 +250,11 @@ type AuthStep = 'welcome' | 'human' | 'form';
 type FocusMode = 'focus' | 'break';
 type FocusSound = 'silent' | 'forest' | 'rain' | 'whiteNoise';
 type NotificationPermissionState = 'unknown' | 'granted' | 'denied' | 'web';
+type BrowserNotificationConstructor = {
+  permission: string;
+  requestPermission?: () => Promise<string>;
+  new(title: string, options?: { body?: string; tag?: string; silent?: boolean }): unknown;
+};
 type RoomCoverResolver = (room: Pick<Room, 'room_id'>) => ImageSourcePropType;
 type RoomImageSelection = {
   room_id?: string;
@@ -683,6 +689,13 @@ const APP_COPY = {
     demoLoadedMessage: '已載入 Demo 資料，並以接位學生登入。',
     demoCompletedMessage: 'Demo 交接已完成。個人頁會顯示新座位、成功領取次數和交接紀錄，可用作最終截圖。',
     notificationsTitle: '通知',
+    notificationsSubtitle: '交接聊天室、接位和系統提示都會集中在這裡。',
+    notificationsUnread: '未讀',
+    notificationsHistory: '通知紀錄',
+    notificationsMarkRead: '全部標記為已讀',
+    notificationUnreadBadge: '新',
+    notificationEmptyTitle: '暫時未有通知',
+    notificationEmptyBody: '當有人傳送交接訊息、座位狀態更新或後台完成審核時，通知會顯示在這裡。',
     noNotifications: '暫時未有通知。',
     avatarTitle: '個人頭像',
     avatarBody: 'Google 帳戶相片會自動顯示；你亦可在本機選擇自訂頭像覆蓋顯示。',
@@ -1192,6 +1205,13 @@ const APP_COPY = {
     demoLoadedMessage: 'Demo data loaded and signed in as the claiming student.',
     demoCompletedMessage: 'Demo handover completed. The profile page now shows the claimed seat, successful claims, and handover record for screenshots.',
     notificationsTitle: 'Notifications',
+    notificationsSubtitle: 'Handover chat, seat updates, and system notices are collected here.',
+    notificationsUnread: 'Unread',
+    notificationsHistory: 'Notification history',
+    notificationsMarkRead: 'Mark all as read',
+    notificationUnreadBadge: 'New',
+    notificationEmptyTitle: 'No notifications yet',
+    notificationEmptyBody: 'Handover messages, seat updates, and review results will appear here.',
     noNotifications: 'No notifications yet.',
     avatarTitle: 'Profile avatar',
     avatarBody: 'Your Google account photo appears automatically. You can override it on this device with a custom avatar.',
@@ -1749,6 +1769,14 @@ function notificationBadgeText(count: number) {
   return count > 99 ? '99+' : String(count);
 }
 
+function shouldShowLocalNotification(item: NotificationItem) {
+  return !item.read_at && item.type === 'handover_chat_message';
+}
+
+function browserNotificationConstructor() {
+  return (globalThis as unknown as { Notification?: BrowserNotificationConstructor }).Notification;
+}
+
 function initialsForUser(user: AppUser | null, fallback: string) {
   const raw = (user?.display_name || user?.email || fallback || 'ES').trim();
   const parts = raw.split(/\s+/).filter(Boolean);
@@ -2197,7 +2225,6 @@ export default function App() {
   const [adminDashboard, setAdminDashboard] = useState<AdminDashboard | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [showNotifications, setShowNotifications] = useState(false);
   const [releaseNotificationSettings, setReleaseNotificationSettings] = useState<ReleaseNotificationSettings>(DEFAULT_RELEASE_NOTIFICATION_SETTINGS);
   const [notificationPermissionState, setNotificationPermissionState] = useState<NotificationPermissionState>(IS_WEB ? 'web' : 'unknown');
   const [releaseMinutes, setReleaseMinutes] = useState('10');
@@ -2218,10 +2245,16 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [studentVerificationDialog, setStudentVerificationDialog] = useState<StudentVerificationDialogState | null>(null);
   const scheduledReleaseNotificationIds = useRef<string[]>([]);
+  const knownNotificationIds = useRef<Set<string>>(new Set());
+  const localNotificationsPrimed = useRef(false);
 
   useEffect(() => {
     currentUserRef.current = currentUser;
   }, [currentUser]);
+  useEffect(() => {
+    knownNotificationIds.current = new Set();
+    localNotificationsPrimed.current = false;
+  }, [currentUser?.user_id]);
   const resolveRoomCover = useCallback<RoomCoverResolver>(
     (room) => roomCoverSource(room, roomCoverOverrides),
     [roomCoverOverrides],
@@ -2524,6 +2557,12 @@ export default function App() {
           vibrationPattern: [0, 250, 250, 250],
           lightColor: '#8FD7FF',
         });
+        await Notifications.setNotificationChannelAsync(CHAT_NOTIFICATION_CHANNEL_ID, {
+          name: 'Handover chat',
+          importance: Notifications.AndroidImportance.HIGH,
+          vibrationPattern: [0, 200, 120, 200],
+          lightColor: '#34D399',
+        });
       }
       const existing = await Notifications.getPermissionsAsync();
       const finalStatus = existing.status === 'granted'
@@ -2542,6 +2581,94 @@ export default function App() {
     if (!currentUser || guestMode) return;
     requestReleaseNotificationPermission().catch(() => undefined);
   }, [currentUser?.user_id, guestMode, requestReleaseNotificationPermission]);
+
+  const refreshNotificationsOnly = useCallback(
+    async (user = currentUser) => {
+      if (!user) return;
+      const response = await api.getNotifications(user.user_id);
+      setNotifications(response.items);
+      setUnreadCount(response.unread_count);
+    },
+    [currentUser],
+  );
+
+  useEffect(() => {
+    const userId = currentUser?.user_id;
+    if (!userId || guestMode) return undefined;
+    const timer = setInterval(() => {
+      const user = currentUserRef.current;
+      if (!user || user.user_id !== userId) return;
+      void refreshNotificationsOnly(user).catch(() => undefined);
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [currentUser?.user_id, guestMode, refreshNotificationsOnly]);
+
+  const presentLocalNotification = useCallback(
+    async (item: NotificationItem) => {
+      const body = formatNotificationBody(item.body, language);
+      if (IS_WEB) {
+        const BrowserNotification = browserNotificationConstructor();
+        if (!BrowserNotification) return;
+        let permission = BrowserNotification.permission;
+        if (permission === 'default' && BrowserNotification.requestPermission) {
+          permission = await BrowserNotification.requestPermission();
+        }
+        if (permission === 'granted') {
+          new BrowserNotification(item.title || copy.notificationsTitle, {
+            body,
+            tag: item.notification_id,
+            silent: false,
+          });
+        }
+        return;
+      }
+
+      const permission = notificationPermissionState === 'unknown'
+        ? await requestReleaseNotificationPermission()
+        : notificationPermissionState;
+      if (permission !== 'granted') return;
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: item.title || copy.notificationsTitle,
+          body,
+          data: {
+            notification_id: item.notification_id,
+            release_id: item.release_id ?? '',
+            handover_id: item.handover_id ?? '',
+            type: item.type,
+          },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: 1,
+          channelId: CHAT_NOTIFICATION_CHANNEL_ID,
+        },
+      });
+    },
+    [copy.notificationsTitle, language, notificationPermissionState, requestReleaseNotificationPermission],
+  );
+
+  useEffect(() => {
+    if (!currentUser || guestMode) {
+      knownNotificationIds.current = new Set();
+      localNotificationsPrimed.current = false;
+      return;
+    }
+
+    if (!localNotificationsPrimed.current) {
+      knownNotificationIds.current = new Set(notifications.map((item) => item.notification_id));
+      localNotificationsPrimed.current = true;
+      return;
+    }
+
+    for (const item of [...notifications].reverse()) {
+      if (knownNotificationIds.current.has(item.notification_id)) continue;
+      knownNotificationIds.current.add(item.notification_id);
+      if (shouldShowLocalNotification(item)) {
+        void presentLocalNotification(item).catch(() => undefined);
+      }
+    }
+  }, [currentUser?.user_id, guestMode, notifications, presentLocalNotification]);
 
   const requestUserLocation = useCallback(async () => {
     if (userLocation) return true;
@@ -3026,17 +3153,17 @@ export default function App() {
     });
   }
 
-  async function openNotifications(forceOpen = false) {
+  async function markNotificationsRead() {
     if (!currentUser) return;
-    setShowNotifications((value) => (forceOpen ? true : !value));
     const response = await api.markNotificationsRead(currentUser.user_id);
     setNotifications(response.items);
     setUnreadCount(response.unread_count);
   }
 
   async function openNotificationsFromHeader() {
-    setTab('home');
-    await openNotifications(true);
+    if (!currentUser) return;
+    setTab('notifications');
+    await markNotificationsRead();
   }
 
   async function registerSeat() {
@@ -3447,8 +3574,6 @@ export default function App() {
         guestMode={guestMode}
         currentUser={currentUser}
         profile={profile}
-        notifications={notifications}
-        showNotifications={showNotifications}
         roomCoverSource={resolveRoomCover}
         onSearch={setSearch}
         onToggleAreaDropdown={() => setAreaDropdownOpen((value) => !value)}
@@ -3464,7 +3589,6 @@ export default function App() {
         onBrowseQuietRooms={browseQuietRooms}
         onOpenCurrentSeatRoom={openCurrentSeatRoom}
         onManageCurrentSeat={() => setTab('profile')}
-        onCloseNotifications={() => setShowNotifications(false)}
       />
     ) : activeTab === 'room' && selectedRoom ? (
       <RoomScreen
@@ -3543,6 +3667,12 @@ export default function App() {
         onLanguage={selectLanguage}
         onThemePreference={selectThemePreference}
         onLogout={logout}
+      />
+    ) : activeTab === 'notifications' ? (
+      <NotificationsScreen
+        notifications={notifications}
+        unreadCount={unreadCount}
+        onMarkRead={markNotificationsRead}
       />
     ) : (
       <ProfileScreen
@@ -5071,8 +5201,6 @@ function HomeScreen({
   guestMode,
   currentUser,
   profile,
-  notifications,
-  showNotifications,
   roomCoverSource,
   onSearch,
   onToggleAreaDropdown,
@@ -5084,7 +5212,6 @@ function HomeScreen({
   onBrowseQuietRooms,
   onOpenCurrentSeatRoom,
   onManageCurrentSeat,
-  onCloseNotifications,
 }: {
   rooms: Room[];
   favoriteRooms: Room[];
@@ -5100,8 +5227,6 @@ function HomeScreen({
   guestMode: boolean;
   currentUser: AppUser | null;
   profile: UserProfile | null;
-  notifications: NotificationItem[];
-  showNotifications: boolean;
   roomCoverSource: RoomCoverResolver;
   onSearch: (value: string) => void;
   onToggleAreaDropdown: () => void;
@@ -5113,7 +5238,6 @@ function HomeScreen({
   onBrowseQuietRooms: () => void;
   onOpenCurrentSeatRoom: () => void | Promise<void>;
   onManageCurrentSeat: () => void;
-  onCloseNotifications: () => void;
 }) {
   const { styles } = useDesign();
   const { copy, language } = useI18n();
@@ -5226,8 +5350,6 @@ function HomeScreen({
       ) : null}
 
       {guestMode ? <GuestReadOnlyBanner /> : null}
-
-      {showNotifications ? <NotificationsPanel notifications={notifications} onClose={onCloseNotifications} /> : null}
 
       <View
         style={styles.sectionHeader}
@@ -7906,29 +8028,79 @@ function SeatGrid({
   );
 }
 
-function NotificationsPanel({
+function NotificationsScreen({
   notifications,
-  onClose,
+  unreadCount,
+  onMarkRead,
 }: {
   notifications: NotificationItem[];
-  onClose: () => void;
+  unreadCount: number;
+  onMarkRead: () => void | Promise<void>;
 }) {
-  const { styles } = useDesign();
+  const { brandGradient, colors, surfaceGradient, styles } = useDesign();
   const { copy, language } = useI18n();
   return (
-    <View style={styles.card}>
-      <View style={styles.panelHeader}>
-        <Text style={styles.cardTitle}>{copy.notificationsTitle}</Text>
-        <SmallAction label={copy.hideNotifications} tone="ghost" onPress={onClose} />
-      </View>
-      {notifications.length === 0 ? <Text style={styles.cardText}>{copy.noNotifications}</Text> : null}
-      {notifications.slice(0, 6).map((item) => (
-        <View key={item.notification_id} style={styles.notificationRow}>
-          <Text style={styles.recordTitle}>{item.title}</Text>
-          <Text style={styles.mutedText}>{formatNotificationBody(item.body, language)}</Text>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <LinearGradient colors={surfaceGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.notificationsHeroCard}>
+        <View style={styles.notificationsHeroTop}>
+          <View style={styles.notificationsHeroIcon}>
+            <Bell color={colors.primary} size={22} strokeWidth={2.6} />
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.sectionTitle}>{copy.notificationsTitle}</Text>
+            <Text style={styles.cardText}>{copy.notificationsSubtitle}</Text>
+          </View>
         </View>
-      ))}
-    </View>
+        <View style={styles.notificationsSummaryRow}>
+          <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.notificationsUnreadPill}>
+            <Text style={styles.notificationsUnreadNumber}>{notificationBadgeText(unreadCount)}</Text>
+            <Text style={styles.notificationsUnreadLabel}>{copy.notificationsUnread}</Text>
+          </LinearGradient>
+          <SmallAction icon={CheckCircle2} label={copy.notificationsMarkRead} tone="ghost" disabled={unreadCount === 0} onPress={() => void onMarkRead()} />
+        </View>
+      </LinearGradient>
+
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>{copy.notificationsHistory}</Text>
+      </View>
+
+      {notifications.length === 0 ? (
+        <LinearGradient colors={surfaceGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.notificationEmptyCard}>
+          <View style={styles.notificationsHeroIcon}>
+            <Bell color={colors.muted} size={22} strokeWidth={2.5} />
+          </View>
+          <Text style={styles.cardTitle}>{copy.notificationEmptyTitle}</Text>
+          <Text style={styles.cardText}>{copy.notificationEmptyBody}</Text>
+        </LinearGradient>
+      ) : null}
+
+      {notifications.map((item) => {
+        const unread = !item.read_at;
+        return (
+          <LinearGradient
+            key={item.notification_id}
+            colors={surfaceGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.notificationHistoryCard, unread && styles.notificationHistoryCardUnread]}
+          >
+            <View style={styles.notificationHistoryHeader}>
+              <View style={styles.notificationHistoryIcon}>
+                <Bell color={unread ? colors.primary : colors.muted} size={17} strokeWidth={2.6} />
+              </View>
+              <View style={styles.flex}>
+                <View style={styles.notificationTitleRow}>
+                  <Text style={styles.recordTitle}>{item.title}</Text>
+                  {unread ? <Text style={styles.notificationUnreadBadge}>{copy.notificationUnreadBadge}</Text> : null}
+                </View>
+                <Text style={styles.notificationTimeText}>{formatTime(item.created_at, language)}</Text>
+              </View>
+            </View>
+            <Text style={styles.cardText}>{formatNotificationBody(item.body, language)}</Text>
+          </LinearGradient>
+        );
+      })}
+    </ScrollView>
   );
 }
 
@@ -12041,6 +12213,106 @@ function createStyles(theme: StitchTheme) {
     flexDirection: 'row',
     gap: 10,
     justifyContent: 'space-between',
+  },
+  notificationsHeroCard: {
+    borderColor: colors.outlineSoft,
+    borderRadius: 26,
+    borderWidth: 1,
+    gap: 18,
+    padding: 18,
+    ...cardShadow,
+  },
+  notificationsHeroTop: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+  },
+  notificationsHeroIcon: {
+    alignItems: 'center',
+    backgroundColor: softPrimaryBg,
+    borderColor: activeAccentBorder,
+    borderRadius: 18,
+    borderWidth: 1,
+    height: 46,
+    justifyContent: 'center',
+    width: 46,
+  },
+  notificationsSummaryRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+    justifyContent: 'space-between',
+  },
+  notificationsUnreadPill: {
+    alignItems: 'center',
+    borderRadius: 22,
+    flexDirection: 'row',
+    gap: 8,
+    minHeight: 42,
+    paddingHorizontal: 14,
+  },
+  notificationsUnreadNumber: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  notificationsUnreadLabel: {
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  notificationEmptyCard: {
+    alignItems: 'flex-start',
+    borderColor: colors.outlineSoft,
+    borderRadius: 22,
+    borderWidth: 1,
+    gap: 10,
+    padding: 18,
+  },
+  notificationHistoryCard: {
+    borderColor: colors.outlineSoft,
+    borderRadius: 20,
+    borderWidth: 1,
+    gap: 10,
+    padding: 15,
+  },
+  notificationHistoryCardUnread: {
+    borderColor: activeAccentBorder,
+  },
+  notificationHistoryHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+  },
+  notificationHistoryIcon: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderRadius: 999,
+    height: 34,
+    justifyContent: 'center',
+    width: 34,
+  },
+  notificationTitleRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  notificationUnreadBadge: {
+    backgroundColor: colors.primaryContainer,
+    borderRadius: 999,
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '900',
+    overflow: 'hidden',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  notificationTimeText: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 2,
   },
   uploadBox: {
     alignItems: 'center',

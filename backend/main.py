@@ -2860,6 +2860,27 @@ def add_notification(
     )
 
 
+def notify_handover_chat_message(release: ReleaseOffer, message: ChatMessage, sender: User) -> None:
+    recipient_id = next((user_id for user_id in release_participants(release) if user_id != sender.user_id), None)
+    if not recipient_id:
+        return
+    room_item = require_room(release.room_id)
+    sender_name = sender.display_name or sender.email
+    preview = message.body.replace("\n", " ").strip()
+    if len(preview) > 80:
+        preview = f"{preview[:77]}..."
+    add_notification(
+        recipient_id,
+        "handover_chat_message",
+        "交接聊天室有新訊息",
+        f"{sender_name}：{preview}",
+        room_id=release.room_id,
+        release_id=release.release_id,
+        handover_id=release.handover_id,
+        dedupe_key=f"chat:{message.message_id}:{recipient_id}",
+    )
+
+
 def user_admin_summary(user: User) -> dict[str, Any]:
     active = active_session_for_user(user.user_id)
     return user.model_dump() | {
@@ -4621,13 +4642,17 @@ def send_release_chat_message(release_id: str, request: ChatMessageRequest) -> d
         raise HTTPException(status_code=403, detail="Only handover participants can send chat messages")
     if release.chat_closed_at:
         raise HTTPException(status_code=409, detail="This handover chat is closed")
+    body = request.body.strip()
+    if not body:
+        raise HTTPException(status_code=422, detail="Message cannot be empty")
     message = ChatMessage(
         message_id=f"chat_{uuid4().hex[:10]}",
         user_id=user.user_id,
-        body=request.body.strip(),
+        body=body,
         created_at=iso(now()),
     )
     release.chat_messages.append(message)
+    notify_handover_chat_message(release, message, user)
     save_state()
     return chat_messages_payload(release, user.user_id)
 

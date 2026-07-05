@@ -1043,6 +1043,28 @@ def test_manual_full_seat_handover_flow(client: TestClient, monkeypatch: pytest.
     handover_id = queued["handover_id"]
     assert handover_id
 
+    chat = _json(
+        client.post(
+            f"/api/releases/{release['release_id']}/chat",
+            json={"user_id": occupant["user_id"], "body": "我會準時離開，請到 42 號附近。"},
+        )
+    )
+    assert chat["handover_id"] == handover_id
+    assert chat["messages"][-1]["body"] == "我會準時離開，請到 42 號附近。"
+    seeker_notifications = _json(client.get(f"/api/users/{seeker['user_id']}/notifications"))
+    chat_notifications = [
+        item for item in seeker_notifications["items"]
+        if item["type"] == "handover_chat_message" and item["handover_id"] == handover_id
+    ]
+    assert len(chat_notifications) == 1
+    assert chat_notifications[0]["release_id"] == release["release_id"]
+    assert "Seat Owner" in chat_notifications[0]["body"]
+    occupant_notifications = _json(client.get(f"/api/users/{occupant['user_id']}/notifications"))
+    assert not [
+        item for item in occupant_notifications["items"]
+        if item["type"] == "handover_chat_message" and item["handover_id"] == handover_id
+    ]
+
     current_time = base_time + timedelta(minutes=10, seconds=1)
     owner_confirmed = _json(
         client.post(f"/api/handovers/{release['release_id']}/confirm", json={"user_id": occupant["user_id"]})
