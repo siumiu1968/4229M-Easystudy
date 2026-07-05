@@ -5125,14 +5125,13 @@ function ProfileScreen({
 }) {
   const { colors, styles } = useDesign();
   const { copy, language } = useI18n();
-  const [studentVerificationExpanded, setStudentVerificationExpanded] = useState(false);
-  const [currentSeatExpanded, setCurrentSeatExpanded] = useState(false);
-  const [releaseControlExpanded, setReleaseControlExpanded] = useState(false);
+  const [activeProfilePanel, setActiveProfilePanel] = useState<'student' | 'seat' | 'release' | null>(null);
+  const toggleProfilePanel = (panel: 'student' | 'seat' | 'release') => {
+    setActiveProfilePanel((current) => (current === panel ? null : panel));
+  };
 
   useEffect(() => {
-    setStudentVerificationExpanded(false);
-    setCurrentSeatExpanded(false);
-    setReleaseControlExpanded(false);
+    setActiveProfilePanel(null);
   }, [currentUser?.user_id]);
 
   if (guestMode) return <GuestProfileScreen onExitGuest={onExitGuest} onDownloadApp={openAndroidAppDownload} />;
@@ -5141,6 +5140,9 @@ function ProfileScreen({
   const activeRelease = profile.active_release;
   const initials = initialsForUser(currentUser, 'ES');
   const currentSeatSummary = active ? `${copy.seat} ${active.seat_number}` : language === 'en' ? 'Not registered' : '未登記座位';
+  const studentVerificationExpanded = activeProfilePanel === 'student';
+  const currentSeatExpanded = activeProfilePanel === 'seat';
+  const releaseControlExpanded = activeProfilePanel === 'release';
   const parsedReleaseMinutes = Number.parseInt(releaseMinutes, 10);
   const normalizedReleaseMinutes = Number.isFinite(parsedReleaseMinutes) ? Math.max(10, parsedReleaseMinutes) : 10;
   const adjustReleaseMinutes = (delta: number) => {
@@ -5221,7 +5223,7 @@ function ProfileScreen({
           label={copy.studentVerificationTitle}
           tone="green"
           expanded={studentVerificationExpanded}
-          onPress={() => setStudentVerificationExpanded((expanded) => !expanded)}
+          onPress={() => toggleProfilePanel('student')}
         />
         <ProfileStatCard
           icon={Library}
@@ -5229,7 +5231,7 @@ function ProfileScreen({
           label={copy.currentSeatTitle}
           tone="blue"
           expanded={currentSeatExpanded}
-          onPress={() => setCurrentSeatExpanded((expanded) => !expanded)}
+          onPress={() => toggleProfilePanel('seat')}
         />
         <ProfileStatCard
           icon={Clock3}
@@ -5237,7 +5239,7 @@ function ProfileScreen({
           label={copy.releaseSeat}
           tone="tomato"
           expanded={releaseControlExpanded}
-          onPress={() => setReleaseControlExpanded((expanded) => !expanded)}
+          onPress={() => toggleProfilePanel('release')}
         />
       </View>
 
