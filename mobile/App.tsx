@@ -616,11 +616,11 @@ const APP_COPY = {
     avatarPermissionError: '需要相簿權限才可選擇頭像。',
     cameraPermissionError: '需要相機權限才可拍照驗證。',
     avatarUpdated: '頭像已更新。',
-    avatarReadyToSave: '請在方形裁切框內調整頭像，儲存後套用。',
+    avatarReadyToSave: '請在圓形裁切框內調整頭像，儲存後套用。',
     avatarRemoved: '頭像已移除。',
     avatarEditorTitle: '調整頭像',
-    avatarEditorBody: '在方框內直接拖動相片；手機可用雙指縮放，也可用下方按鈕微調大小。方框內會成為頭像。',
-    avatarCropInstruction: '方形裁切框',
+    avatarEditorBody: '在圓形框內直接拖動相片；手機可用雙指縮放，電腦亦可用下方按鈕微調大小。圓形範圍會成為頭像。',
+    avatarCropInstruction: '圓形裁切框',
     avatarZoomOutAction: '縮小',
     avatarZoomInAction: '放大',
     avatarCropResetAction: '置中',
@@ -1077,11 +1077,11 @@ const APP_COPY = {
     avatarPermissionError: 'Photo library permission is required to choose an avatar.',
     cameraPermissionError: 'Camera permission is required for photo verification.',
     avatarUpdated: 'Avatar updated.',
-    avatarReadyToSave: 'Adjust the avatar inside the square crop frame, then save.',
+    avatarReadyToSave: 'Adjust the avatar inside the circular crop frame, then save.',
     avatarRemoved: 'Avatar removed.',
     avatarEditorTitle: 'Adjust avatar',
-    avatarEditorBody: 'Drag the image inside the frame. On mobile, pinch to zoom, or use the buttons below for size adjustment. The square frame becomes your avatar.',
-    avatarCropInstruction: 'Square crop frame',
+    avatarEditorBody: 'Drag the image inside the circular frame. On mobile, pinch to zoom; on desktop, the buttons below can fine-tune size. The circle becomes your avatar.',
+    avatarCropInstruction: 'Circular crop frame',
     avatarZoomOutAction: 'Zoom out',
     avatarZoomInAction: 'Zoom in',
     avatarCropResetAction: 'Center',
@@ -5816,13 +5816,80 @@ function AvatarCropBox({
   const { colors, styles } = useDesign();
   const { copy } = useI18n();
   const gestureStart = useRef({ offsetX: 0, offsetY: 0, pinchDistance: 0, scale: 1 });
+  const webPointers = useRef(new Map<number, { x: number; y: number }>());
+  const webGestureStart = useRef({ offsetX: 0, offsetY: 0, pinchDistance: 0, scale: 1, startX: 0, startY: 0 });
   const safeCrop = clampAvatarCrop(crop, size);
   const layout = size ? avatarCropImageLayout(size, safeCrop) : null;
   const canEdit = Boolean(size);
+  const isTouchCropDevice =
+    !IS_WEB ||
+    (typeof navigator !== 'undefined' && (navigator.maxTouchPoints ?? 0) > 0) ||
+    (typeof window !== 'undefined' && 'ontouchstart' in window);
   const updateCrop = (next: AvatarCropState) => onCropChange(clampAvatarCrop(next, size));
   const zoomCrop = (delta: number) => {
     updateCrop({ ...safeCrop, scale: safeCrop.scale + delta });
   };
+  const pointerPoint = (event: any) => {
+    const nativeEvent = event?.nativeEvent ?? event ?? {};
+    return {
+      id: Number(nativeEvent.pointerId ?? 1),
+      x: Number(nativeEvent.clientX ?? nativeEvent.pageX ?? 0),
+      y: Number(nativeEvent.clientY ?? nativeEvent.pageY ?? 0),
+    };
+  };
+  const webPointerHandlers = useMemo(() => {
+    if (!IS_WEB) return {};
+    const resetWebGesture = () => {
+      webPointers.current.clear();
+    };
+    return {
+      onDragStart: (event: any) => event.preventDefault?.(),
+      onPointerDown: (event: any) => {
+        if (!canEdit) return;
+        const point = pointerPoint(event);
+        webPointers.current.set(point.id, { x: point.x, y: point.y });
+        const pointers = Array.from(webPointers.current.values());
+        webGestureStart.current = {
+          offsetX: safeCrop.offsetX,
+          offsetY: safeCrop.offsetY,
+          pinchDistance: pointers.length >= 2 ? touchDistance(pointers.map((item) => ({ pageX: item.x, pageY: item.y }))) : 0,
+          scale: safeCrop.scale,
+          startX: point.x,
+          startY: point.y,
+        };
+        event.preventDefault?.();
+        event.currentTarget?.setPointerCapture?.(point.id);
+      },
+      onPointerMove: (event: any) => {
+        if (!canEdit) return;
+        const point = pointerPoint(event);
+        if (!webPointers.current.has(point.id)) return;
+        webPointers.current.set(point.id, { x: point.x, y: point.y });
+        const pointers = Array.from(webPointers.current.values());
+        if (pointers.length >= 2 && webGestureStart.current.pinchDistance > 0) {
+          updateCrop({
+            ...safeCrop,
+            scale:
+              webGestureStart.current.scale *
+              (touchDistance(pointers.map((item) => ({ pageX: item.x, pageY: item.y }))) / webGestureStart.current.pinchDistance),
+          });
+          return;
+        }
+        updateCrop({
+          ...safeCrop,
+          offsetX: webGestureStart.current.offsetX + point.x - webGestureStart.current.startX,
+          offsetY: webGestureStart.current.offsetY + point.y - webGestureStart.current.startY,
+        });
+      },
+      onPointerUp: (event: any) => {
+        const point = pointerPoint(event);
+        webPointers.current.delete(point.id);
+        event.currentTarget?.releasePointerCapture?.(point.id);
+      },
+      onPointerCancel: resetWebGesture,
+      onPointerLeave: resetWebGesture,
+    };
+  }, [canEdit, safeCrop.offsetX, safeCrop.offsetY, safeCrop.scale, size]);
   const panResponder = useMemo(
     () =>
       PanResponder.create({
@@ -5855,9 +5922,10 @@ function AvatarCropBox({
             offsetY: gestureStart.current.offsetY + gesture.dy,
           });
         },
-      }),
+    }),
     [canEdit, onCropChange, safeCrop.offsetX, safeCrop.offsetY, safeCrop.scale, size],
   );
+  const cropFrameHandlers = IS_WEB ? webPointerHandlers : panResponder.panHandlers;
 
   return (
     <View style={styles.avatarCropWrap}>
@@ -5865,7 +5933,7 @@ function AvatarCropBox({
         <Crop color={colors.primary} size={16} strokeWidth={2.6} />
         <Text style={styles.avatarCropHintText}>{copy.avatarCropInstruction}</Text>
       </View>
-      <View style={styles.avatarCropFrame} {...panResponder.panHandlers}>
+      <View style={styles.avatarCropFrame} {...cropFrameHandlers}>
         <Image
           source={{ uri }}
           resizeMode="cover"
@@ -5884,6 +5952,7 @@ function AvatarCropBox({
                 }
               : styles.avatarCropImageFallback,
           ]}
+          {...(IS_WEB ? ({ draggable: false } as any) : null)}
         />
         <View pointerEvents="none" style={[styles.avatarCropGridLineVertical, { left: AVATAR_CROP_FRAME_SIZE / 3 }]} />
         <View pointerEvents="none" style={[styles.avatarCropGridLineVertical, { left: (AVATAR_CROP_FRAME_SIZE / 3) * 2 }]} />
@@ -5895,11 +5964,13 @@ function AvatarCropBox({
           </View>
         )}
       </View>
-      <View style={styles.avatarCropControls}>
-        <SmallAction label={copy.avatarZoomOutAction} tone="ghost" disabled={!canEdit || safeCrop.scale <= AVATAR_MIN_SCALE} onPress={() => zoomCrop(-0.12)} />
-        <SmallAction label={copy.avatarCropResetAction} tone="ghost" disabled={!canEdit} onPress={() => updateCrop(DEFAULT_AVATAR_CROP)} />
-        <SmallAction label={copy.avatarZoomInAction} tone="ghost" disabled={!canEdit || safeCrop.scale >= AVATAR_MAX_SCALE} onPress={() => zoomCrop(0.12)} />
-      </View>
+      {!isTouchCropDevice ? (
+        <View style={styles.avatarCropControls}>
+          <SmallAction label={copy.avatarZoomOutAction} tone="ghost" disabled={!canEdit || safeCrop.scale <= AVATAR_MIN_SCALE} onPress={() => zoomCrop(-0.12)} />
+          <SmallAction label={copy.avatarCropResetAction} tone="ghost" disabled={!canEdit} onPress={() => updateCrop(DEFAULT_AVATAR_CROP)} />
+          <SmallAction label={copy.avatarZoomInAction} tone="ghost" disabled={!canEdit || safeCrop.scale >= AVATAR_MAX_SCALE} onPress={() => zoomCrop(0.12)} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -10348,12 +10419,13 @@ function createStyles(theme: StitchTheme) {
 	    alignSelf: 'center',
 	    backgroundColor: colors.surfaceLow,
 	    borderColor: activeAccentBorder,
-	    borderRadius: 20,
+	    borderRadius: AVATAR_CROP_FRAME_SIZE / 2,
 	    borderWidth: 1,
 	    height: AVATAR_CROP_FRAME_SIZE,
 	    overflow: 'hidden',
 	    position: 'relative',
 	    width: AVATAR_CROP_FRAME_SIZE,
+	    ...(IS_WEB ? ({ cursor: 'grab', touchAction: 'none', userSelect: 'none' } as unknown as ViewStyle) : null),
 	  },
 	  avatarCropImage: {
 	    position: 'absolute',
