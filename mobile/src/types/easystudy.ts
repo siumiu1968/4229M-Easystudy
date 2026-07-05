@@ -258,6 +258,22 @@ export type ReleaseOffer = {
   can_confirm_handover: boolean;
 };
 
+export type ChatMessage = {
+  message_id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+  status: 'active' | 'sealed' | 'deleted';
+};
+
+export type ReleaseChat = {
+  release_id: string;
+  handover_id?: string | null;
+  closed: boolean;
+  sealed: boolean;
+  messages: ChatMessage[];
+};
+
 export type AvailabilityReport = {
   report_id: string;
   room_id: string;
@@ -295,7 +311,9 @@ export type HandoverRecord = {
   seat_number: number;
   from_user_id: string;
   to_user_id: string;
-  status: 'pending' | 'completed' | 'disputed';
+  status: 'pending' | 'completed' | 'disputed' | 'cancelled';
+  expected_handover_at?: string | null;
+  report_available_at?: string | null;
   occupant_confirmed_at?: string | null;
   seeker_confirmed_at?: string | null;
   completed_at?: string | null;
@@ -323,6 +341,7 @@ export type UserReport = {
   reporter?: AdminDashboardUser | null;
   reported_user?: AdminDashboardUser | null;
   handover?: HandoverRecord | null;
+  chat_messages?: ChatMessage[];
 };
 
 export type Appeal = {

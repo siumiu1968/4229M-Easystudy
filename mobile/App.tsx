@@ -107,6 +107,7 @@ import {
   NotificationItem,
   OccupancyLevel,
   ReleaseNotificationSettings,
+  ReleaseChat,
   ReleaseOffer,
   Room,
   SeatChoice,
@@ -236,7 +237,7 @@ LogBox.ignoreLogs([
 ]);
 
 type AppLanguage = 'zh-Hant' | 'en';
-type MainTab = 'home' | 'room' | 'releases' | 'focus' | 'profile' | 'settings' | 'admin';
+type MainTab = 'home' | 'room' | 'releases' | 'focus' | 'profile' | 'settings' | 'admin' | 'guide';
 type RoomMode = 'register' | 'find';
 type Level = Exclude<OccupancyLevel, 'no_data'>;
 type AreaFilter = 'all' | `region:${string}` | `district:${string}`;
@@ -356,6 +357,20 @@ const APP_COPY = {
     loading: '載入 EasyStudy...',
     guestMode: '訪客模式',
     settings: '設定',
+    guideTitle: '流程教學',
+    guideSubtitle: '了解登記、釋出、接位和交接規則。',
+    guideStepRegister: '到場後登記座位',
+    guideStepRegisterBody: '選擇自修室及座位號碼。系統只用作統計 App 用戶佔用率，不會公開你的座位位置。',
+    guideStepReport: '登記時回報現場',
+    guideStepReportBody: '根據現場觀察選擇低 / 中 / 高。系統會綜合最近多位用戶的回報，而不是只取最後一個人。',
+    guideStepRelease: '準備離開時設定釋出',
+    guideStepReleaseBody: '最少提前 10 分鐘設定預計離開時間。到達時間仍無人接位，原座位登記會自動結束。',
+    guideStepClaim: '先到先得接位',
+    guideStepClaimBody: '學生驗證用戶可早約 1 分鐘看到釋出；第一個按接位的人會鎖定交接，其他人即時看不到該座位。',
+    guideStepConfirm: '雙方確認交接',
+    guideStepConfirmBody: '原用戶按確認交出，接位用戶按確認接收；雙方都確認後，新用戶會成為座位使用者。',
+    guideStepReportIssue: '交接失敗可舉報',
+    guideStepReportIssueBody: '預計時間後 2 分鐘才可舉報。需要原因及圖片證據，AI 先判斷，再由後台處理人工審查和申訴。',
     openSettings: '開啟設定',
     headerMenuTitle: '快速操作',
     openAccountMenu: '開啟帳戶選單',
@@ -460,8 +475,8 @@ const APP_COPY = {
     flowRegisterBody: '選擇自修室和座位；普通用戶上傳座位相片，學生驗證用戶可豁免。',
     flowReleaseTitle: '提前釋出',
     flowReleaseBody: '至少 10 分鐘前設定離開時間，收藏此自修室的用戶會收到通知。',
-    flowQueueTitle: '輪候交接',
-    flowQueueBody: '尋找座位的用戶加入隊列，輪到時接受預訂並按時到場。',
+    flowQueueTitle: '接位交接',
+    flowQueueBody: '尋找座位的用戶先到先得接位，成功後只有雙方可見交接資料。',
     flowTrustTitle: '雙方確認',
     flowTrustBody: '交接要雙方確認；如未到場可舉報，亦可提交申訴。',
     flowDisclosureTitle: '完整流程',
@@ -518,10 +533,14 @@ const APP_COPY = {
     locationUnavailable: '暫時未能取得定位，會先保留原本排序。',
     bottomHome: '首頁',
     bottomRoom: '自修室',
-    bottomReleases: '釋出',
+    bottomReleases: '找位',
     bottomAskAi: 'ASK AI',
     bottomFocus: '專注',
     bottomProfile: '我的',
+    profileMore: '更多',
+    profileMoreBody: 'AI 助手與其他工具集中在這裡。',
+    aulamaChatMoreTitle: 'Aulama Chat',
+    aulamaChatMoreBody: '用同一個 Aulama ID 開啟 AI 助手。',
     appOccupancy: 'App 佔用',
     appUserOccupancy: 'App 用戶佔用',
     reportedOccupancy: '現場回報',
@@ -544,14 +563,14 @@ const APP_COPY = {
     modeGuideRegisterTitle: '登記座位',
     modeGuideRegisterBody: '座位號碼只供後台統計，不會公開給其他用戶。',
     modeGuideFindTitle: '尋找座位',
-    modeGuideFindBody: '查看釋出列表，必要時回報現場佔用率。',
+    modeGuideFindBody: '查看即將釋出的座位；成功接位後按時到場完成交接。',
     modeChecklistPrivacy: '座位號碼不公開',
     modeChecklistPhoto: '相片 / 學生驗證',
     modeChecklistTenMinutes: '最少 10 分鐘前釋出',
-    modeChecklistReport: '現場低中高回報',
-    modeChecklistQueue: '輪候即將釋出',
+    modeChecklistReport: '登記時回報現場',
+    modeChecklistQueue: '先到先得接位',
     modeChecklistConfirm: '雙方確認交接',
-    findShortcutTitle: '可輪候座位',
+    findShortcutTitle: '可接位座位',
     findShortcutBody: '直接跳到此自修室的釋出列表。',
     findShortcutAction: '查看列表',
     privateSeatRegistration: '私人座位登記',
@@ -566,11 +585,11 @@ const APP_COPY = {
     fieldOccupancyDescription: '請根據現場觀察回報低/中/高狀態；系統不會公開任何人的座位位置。',
     roomReleasesTitle: '此自修室釋出座位',
     noSeatReleases: '暫時無座位準備釋出。',
-    releasesTitle: '釋出座位',
-    releasesSubtitle: '收藏常用自修室後，才會收到相關釋出通知；學生驗證用戶會較早看到。',
+    releasesTitle: '找位',
+    releasesSubtitle: '查看可接位座位；收藏常用自修室後才會收到相關通知，學生驗證用戶會較早看到。',
     releaseFavoriteOnlyHint: '此頁只顯示你已收藏自修室的釋出座位。',
     releaseNotifyTitle: '釋出通知',
-    releaseNotifyBody: '只通知已收藏自修室；頁面仍會照常顯示可輪候座位。',
+    releaseNotifyBody: '只通知已收藏自修室；頁面仍會照常顯示可接位座位。',
     releaseNotifyEnabled: '接收通知',
     releaseNotifyDisabled: '暫停通知',
     releaseNotifyDays: '通知日子',
@@ -584,14 +603,14 @@ const APP_COPY = {
     releaseNotifySaved: '通知設定已更新。',
     releaseNotifyInvalid: '請使用 24 小時格式，例如 15:00。',
     releaseNotifyOffSummary: '通知已關閉',
-    releaseEmptyTitle: '暫時未有可輪候座位',
+    releaseEmptyTitle: '暫時未有可接位座位',
     releaseEmptyBody: '有人提前釋出時才會出現卡片。收藏常去自修室後，只會收到相關自修室通知。',
     releaseEmptyFavorite: '收藏後接收通知',
     releaseEmptyStudent: '學生驗證優先顯示',
-    releaseEmptyQueue: '有人釋出後加入隊列',
+    releaseEmptyQueue: '有人釋出後先到先得接位',
     profileLoading: '載入個人資料中...',
     guestProfileTitle: '訪客瀏覽中',
-    guestProfileBody: '你可以繼續查看各自修室佔用情況。登入後可收藏自修室、登記座位、輪候釋出座位和完成學生驗證。',
+    guestProfileBody: '你可以繼續查看各自修室佔用情況。登入後可收藏自修室、登記座位、接位和完成學生驗證。',
     guestProfileSignIn: '返回登入頁',
     downloadAppTitle: '下載 Android App',
     downloadAppBody: '',
@@ -639,6 +658,7 @@ const APP_COPY = {
     handoverRecords: '交接紀錄',
     noHandoverRecords: '暫時未有交接紀錄。',
     report: '舉報',
+    reportNotReady: '未開放',
     reportedAlready: '已舉報',
     reportDialogTitle: '提交舉報',
     reportDialogBody: '每次交接只可舉報一次。請拍攝現場情況，最好清楚看到座位號碼；AI 會先判斷是否合理。',
@@ -649,7 +669,7 @@ const APP_COPY = {
     reportReasonRequired: '請簡單輸入舉報情況。',
     reportSubmit: '提交舉報',
     reportCancel: '取消',
-    reportAiAcceptedMessage: 'AI 初步確認舉報合理，已扣除對方 10 分信用分。',
+    reportAiAcceptedMessage: 'AI 初步確認舉報合理，已扣除對方 20 分信用分。',
     reportManualReviewMessage: '舉報已提交人工審核，暫時不扣分。',
     reportAiRejectedMessage: 'AI 未能確認舉報合理，已轉交人工審核，暫時不扣分。',
     appealTitle: '申訴渠道',
@@ -658,10 +678,10 @@ const APP_COPY = {
     submitting: '提交中...',
     submitAppeal: '提交申訴',
     demoAssistantTitle: 'Demo 截圖助手',
-    demoAssistantBody: '使用單一模擬器截圖時，可直接完成座位主人和輪候學生的雙方確認；正式流程仍然需要兩位用戶各自確認。',
+    demoAssistantBody: '使用單一模擬器截圖時，可直接完成座位主人和接位學生的雙方確認；正式流程仍然需要兩位用戶各自確認。',
     demoCompleting: '完成 Demo 中...',
     demoCompleteAction: '完成交接並跳到個人頁',
-    demoLoadedMessage: '已載入 Demo 資料，並以輪候學生登入。',
+    demoLoadedMessage: '已載入 Demo 資料，並以接位學生登入。',
     demoCompletedMessage: 'Demo 交接已完成。個人頁會顯示新座位、成功領取次數和交接紀錄，可用作最終截圖。',
     notificationsTitle: '通知',
     noNotifications: '暫時未有通知。',
@@ -691,13 +711,18 @@ const APP_COPY = {
     opening: '開啟中',
     reselect: '重選',
     upload: '上傳',
-    queueAction: '輪候',
-    acceptAction: '接受',
+    queueAction: '接位',
+    acceptAction: '確認接位',
     cancelAction: '取消',
     confirmHandoverAction: '確認交接',
+    handoverChatTitle: '交接聊天室',
+    handoverChatPlaceholder: '輸入簡短訊息，例如會否遲到或現場位置',
+    handoverChatSend: '發送',
+    handoverChatClosed: '聊天室已關閉',
+    noChatMessages: '暫時未有訊息。',
     peopleUnit: '人',
     releaseStatusPrefix: '釋出狀態',
-    seatHiddenBeforeAccepting: '座位資料於接受後顯示',
+    seatHiddenBeforeAccepting: '座位資料於接位後顯示',
     focusTitle: '專注工具',
     focusSubtitle: '使用番茄鐘和專注聲音，管理自修室溫習節奏。',
     pomodoroTitle: '番茄鐘',
@@ -762,6 +787,7 @@ const APP_COPY = {
     adminReportAi: 'AI 判斷',
     adminReportConfidence: '信心分',
     adminReportPenalty: '扣分',
+    adminChatEvidence: '交接聊天證據',
     adminNoAppeals: '暫時沒有申訴紀錄。',
     adminNoTrends: '暫時未有足夠趨勢資料。',
     adminGeneratedAt: '更新',
@@ -802,9 +828,9 @@ const APP_COPY = {
     guestModeValue: '訪客',
     signOut: '登出',
     queueStatus: {
-      waiting: '輪候中',
-      active_claim: '輪到你接受',
-      accepted: '已接受，等待交接',
+      waiting: '等待接位',
+      active_claim: '可接位',
+      accepted: '已接位，等待交接',
       completed: '交接完成',
       cancelled: '已取消',
       expired: '已逾時',
@@ -812,8 +838,8 @@ const APP_COPY = {
       none: '未加入',
     },
     releaseStatus: {
-      open: '開放輪候',
-      claimed: '已接受，等待雙方確認',
+      open: '可接位',
+      claimed: '已有人接位，等待雙方確認',
       completed: '交接完成',
       cancelled: '已取消',
       expired: '已逾時',
@@ -822,6 +848,7 @@ const APP_COPY = {
       pending: '等待雙方確認',
       completed: '已完成',
       disputed: '有爭議',
+      cancelled: '已取消',
     },
     seatSessionStatus: {
       active: '使用中',
@@ -841,6 +868,20 @@ const APP_COPY = {
     loading: 'Loading EasyStudy...',
     guestMode: 'Guest mode',
     settings: 'Settings',
+    guideTitle: 'Flow guide',
+    guideSubtitle: 'Learn registration, release, claiming, and handover rules.',
+    guideStepRegister: 'Register after you sit down',
+    guideStepRegisterBody: 'Choose the study room and seat number. It is used for app occupancy only and is not shown publicly.',
+    guideStepReport: 'Report onsite level while registering',
+    guideStepReportBody: 'Choose low / medium / high based on what you see. The app aggregates recent reports from multiple users.',
+    guideStepRelease: 'Schedule release before leaving',
+    guideStepReleaseBody: 'Set the expected leaving time at least 10 minutes ahead. If no one claims by then, your seat session ends automatically.',
+    guideStepClaim: 'First-come claim',
+    guideStepClaimBody: 'Verified students see releases about 1 minute earlier. The first claimant locks the handover and hides it from others.',
+    guideStepConfirm: 'Both sides confirm',
+    guideStepConfirmBody: 'The owner confirms leaving and the claimant confirms receiving. When both confirm, the claimant becomes the active user.',
+    guideStepReportIssue: 'Report failed handover',
+    guideStepReportIssueBody: 'Reports open 2 minutes after the expected time. Reason and image evidence are required for AI review and admin follow-up.',
     openSettings: 'Open settings',
     headerMenuTitle: 'Quick actions',
     openAccountMenu: 'Open account menu',
@@ -1003,10 +1044,14 @@ const APP_COPY = {
     locationUnavailable: 'Current location is unavailable, so the current order is kept.',
     bottomHome: 'Home',
     bottomRoom: 'Study room',
-    bottomReleases: 'Release',
+    bottomReleases: 'Find',
     bottomAskAi: 'ASK AI',
     bottomFocus: 'Focus',
     bottomProfile: 'Me',
+    profileMore: 'More',
+    profileMoreBody: 'AI assistant and extra tools live here.',
+    aulamaChatMoreTitle: 'Aulama Chat',
+    aulamaChatMoreBody: 'Open the AI assistant with the same Aulama ID.',
     appOccupancy: 'App occupancy',
     appUserOccupancy: 'App user occupancy',
     reportedOccupancy: 'Field report',
@@ -1021,7 +1066,7 @@ const APP_COPY = {
     roomOpenUntil: 'Open until',
     roomNextOpen: 'Next opening',
     roomClosedActionTitle: 'Study room is currently closed',
-    roomClosedActionBody: 'Please register, release, queue, or confirm handover during opening hours.',
+    roomClosedActionBody: 'Please register, release, claim, or confirm handover during opening hours.',
     roomOpeningUnknown: 'Please check the latest Hong Kong Public Libraries announcement.',
     switchRoom: 'Switch study room',
     registerSeat: 'Register seat',
@@ -1029,14 +1074,14 @@ const APP_COPY = {
     modeGuideRegisterTitle: 'You are registering a seat',
     modeGuideRegisterBody: 'The backend records your seat privately. Other users only see occupancy level, not your seat number.',
     modeGuideFindTitle: 'You are finding a seat',
-    modeGuideFindBody: 'Report onsite occupancy as low / medium / high, or queue for seats preparing to release.',
+    modeGuideFindBody: 'View seats preparing to release; after claiming, arrive on time and confirm the handover.',
     modeChecklistPrivacy: 'Seat number stays private',
     modeChecklistPhoto: 'Photo / student verification',
     modeChecklistTenMinutes: 'Release at least 10 min ahead',
-    modeChecklistReport: 'Report onsite low / medium / high',
-    modeChecklistQueue: 'Queue for releasing seats',
+    modeChecklistReport: 'Report onsite level when registering',
+    modeChecklistQueue: 'First-come claim',
     modeChecklistConfirm: 'Both sides confirm',
-    findShortcutTitle: 'Queueable seats',
+    findShortcutTitle: 'Claimable seats',
     findShortcutBody: 'Jump to releases for this study room.',
     findShortcutAction: 'View list',
     privateSeatRegistration: 'Private seat registration',
@@ -1051,7 +1096,7 @@ const APP_COPY = {
     fieldOccupancyDescription: 'Report low / medium / high based on what you see onsite. Exact seat positions are never public.',
     roomReleasesTitle: 'Seats releasing in this study room',
     noSeatReleases: 'No seats are preparing to release yet.',
-    releasesTitle: 'Seat releases',
+    releasesTitle: 'Find seats',
     releasesSubtitle: 'Shows seat releases visible to you. Favourite study rooms receive notifications, and verified students can see releases about 1 minute earlier.',
     releaseFavoriteOnlyHint: 'This page only shows releases from your favourite study rooms.',
     releaseNotifyTitle: 'Release notifications',
@@ -1069,14 +1114,14 @@ const APP_COPY = {
     releaseNotifySaved: 'Notification settings updated.',
     releaseNotifyInvalid: 'Use 24-hour time, for example 15:00.',
     releaseNotifyOffSummary: 'Notifications are off',
-    releaseEmptyTitle: 'No seats are available to queue yet',
+    releaseEmptyTitle: 'No seats are available to claim yet',
     releaseEmptyBody: 'Cards appear only when someone schedules a release. Favourite your regular study rooms to receive relevant notifications only.',
     releaseEmptyFavorite: 'Favourite rooms for alerts',
     releaseEmptyStudent: 'Verified students see earlier',
-    releaseEmptyQueue: 'Queue appears after release',
+    releaseEmptyQueue: 'Claiming appears after release',
     profileLoading: 'Loading profile...',
     guestProfileTitle: 'Browsing as guest',
-    guestProfileBody: 'You can keep checking study-room occupancy. Sign in to favourite rooms, register seats, queue for releases, and verify student status.',
+    guestProfileBody: 'You can keep checking study-room occupancy. Sign in to favourite rooms, register seats, claim releases, and verify student status.',
     guestProfileSignIn: 'Back to sign in',
     downloadAppTitle: 'Download Android App',
     downloadAppBody: '',
@@ -1124,6 +1169,7 @@ const APP_COPY = {
     handoverRecords: 'Handover records',
     noHandoverRecords: 'No handover records yet.',
     report: 'Report',
+    reportNotReady: 'Not yet',
     reportedAlready: 'Reported',
     reportDialogTitle: 'Submit report',
     reportDialogBody: 'Each handover can be reported once. Upload an onsite photo, ideally with the seat number visible. AI reviews it first.',
@@ -1134,7 +1180,7 @@ const APP_COPY = {
     reportReasonRequired: 'Please briefly describe the situation.',
     reportSubmit: 'Submit report',
     reportCancel: 'Cancel',
-    reportAiAcceptedMessage: 'AI considers the report reasonable. 10 trust points were deducted.',
+    reportAiAcceptedMessage: 'AI considers the report reasonable. 20 trust points were deducted.',
     reportManualReviewMessage: 'Report sent for manual review. No points deducted yet.',
     reportAiRejectedMessage: 'AI could not validate the report. It is sent for manual review with no deduction.',
     appealTitle: 'Appeal channel',
@@ -1143,10 +1189,10 @@ const APP_COPY = {
     submitting: 'Submitting...',
     submitAppeal: 'Submit appeal',
     demoAssistantTitle: 'Demo screenshot helper',
-    demoAssistantBody: 'For one-emulator screenshots, this completes both the owner and queue-student confirmations. The production flow still requires each user to confirm separately.',
+    demoAssistantBody: 'For one-emulator screenshots, this completes both the owner and claiming-student confirmations. The production flow still requires each user to confirm separately.',
     demoCompleting: 'Completing demo...',
     demoCompleteAction: 'Complete handover and open profile',
-    demoLoadedMessage: 'Demo data loaded and signed in as the queue student.',
+    demoLoadedMessage: 'Demo data loaded and signed in as the claiming student.',
     demoCompletedMessage: 'Demo handover completed. The profile page now shows the claimed seat, successful claims, and handover record for screenshots.',
     notificationsTitle: 'Notifications',
     noNotifications: 'No notifications yet.',
@@ -1176,13 +1222,18 @@ const APP_COPY = {
     opening: 'Opening',
     reselect: 'Change',
     upload: 'Upload',
-    queueAction: 'Queue',
-    acceptAction: 'Accept',
+    queueAction: 'Claim',
+    acceptAction: 'Confirm claim',
     cancelAction: 'Cancel',
     confirmHandoverAction: 'Confirm handover',
+    handoverChatTitle: 'Handover chat',
+    handoverChatPlaceholder: 'Send a short update, such as arrival time or onsite location',
+    handoverChatSend: 'Send',
+    handoverChatClosed: 'Chat closed',
+    noChatMessages: 'No messages yet.',
     peopleUnit: 'people',
     releaseStatusPrefix: 'Release status',
-    seatHiddenBeforeAccepting: 'Seat details show after accepting',
+    seatHiddenBeforeAccepting: 'Seat details show after claiming',
     focusTitle: 'Focus tools',
     focusSubtitle: 'Use a Pomodoro timer and focus sound modes to manage study-room sessions.',
     pomodoroTitle: 'Pomodoro timer',
@@ -1247,6 +1298,7 @@ const APP_COPY = {
     adminReportAi: 'AI verdict',
     adminReportConfidence: 'Confidence',
     adminReportPenalty: 'Penalty',
+    adminChatEvidence: 'Handover chat evidence',
     adminNoAppeals: 'No appeal records yet.',
     adminNoTrends: 'Not enough trend data yet.',
     adminGeneratedAt: 'Updated',
@@ -1287,9 +1339,9 @@ const APP_COPY = {
     guestModeValue: 'Guest',
     signOut: 'Sign out',
     queueStatus: {
-      waiting: 'Waiting',
-      active_claim: 'Your turn to accept',
-      accepted: 'Accepted, waiting for handover',
+      waiting: 'Waiting to claim',
+      active_claim: 'Ready to claim',
+      accepted: 'Claimed, waiting for handover',
       completed: 'Handover completed',
       cancelled: 'Cancelled',
       expired: 'Expired',
@@ -1297,8 +1349,8 @@ const APP_COPY = {
       none: 'Not joined',
     },
     releaseStatus: {
-      open: 'Open queue',
-      claimed: 'Accepted, waiting for both confirmations',
+      open: 'Available to claim',
+      claimed: 'Claimed, waiting for both confirmations',
       completed: 'Handover completed',
       cancelled: 'Cancelled',
       expired: 'Expired',
@@ -1307,6 +1359,7 @@ const APP_COPY = {
       pending: 'Waiting for both confirmations',
       completed: 'Completed',
       disputed: 'Disputed',
+      cancelled: 'Cancelled',
     },
     seatSessionStatus: {
       active: 'Active',
@@ -1785,6 +1838,8 @@ function handoverStatusLabel(status: HandoverRecord['status'], copy: AppCopy = A
       return copy.handoverStatus.completed;
     case 'disputed':
       return copy.handoverStatus.disputed;
+    case 'cancelled':
+      return copy.handoverStatus.cancelled;
     default:
       return status;
   }
@@ -3052,7 +3107,7 @@ export default function App() {
       const user = requireUser();
       if (!releaseRoomIsOpen(release)) throw new Error(openingStatusDetail(release.room_open_status, language, copy));
       await api.joinReleaseQueue(release.release_id, user.user_id);
-      setMessage('已加入輪候；如果你是第一位，會收到接受預訂提示。');
+      setMessage('已成功接位；請準時到場，並與原用戶完成交接。');
       await refreshUserData(user);
     });
   }
@@ -3071,7 +3126,7 @@ export default function App() {
     await run(`cancel-${release.release_id}`, async () => {
       const user = requireUser();
       await api.cancelReleaseQueue(release.release_id, user.user_id);
-      setMessage('已取消輪候，下一位會自動補上。');
+      setMessage('已取消接位或釋出設定。');
       await refreshUserData(user);
     });
   }
@@ -3474,6 +3529,8 @@ export default function App() {
         onUpdateAppeal={updateAppealCase}
         onSetDemoRobot={setDemoRobot}
       />
+    ) : activeTab === 'guide' ? (
+      <GuideScreen />
     ) : activeTab === 'settings' ? (
       <SettingsScreen
         currentUser={currentUser}
@@ -3514,6 +3571,7 @@ export default function App() {
         onAppealReason={setAppealReason}
         onSubmitAppeal={submitAppeal}
         onCompleteDemo={completeDemoHandoverForScreenshot}
+        onOpenAulamaChat={launchAulamaChat}
         onExitGuest={logout}
       />
     );
@@ -3535,6 +3593,7 @@ export default function App() {
               themePreference={themePreference}
               onLogout={logout}
               onOpenProfile={() => selectMainTab('profile')}
+              onOpenGuide={() => selectMainTab('guide')}
               onOpenAdmin={openAdminPanel}
               onOpenNotifications={openNotificationsFromHeader}
               onLanguage={selectLanguage}
@@ -3546,7 +3605,7 @@ export default function App() {
             {guestMode ? null : (
               <>
                 <BottomNavBackdrop />
-                <BottomNav active={activeTab} onSelect={selectMainTab} onAskAi={launchAulamaChat} />
+                <BottomNav active={activeTab} onSelect={selectMainTab} />
               </>
             )}
             <AulamaChatLaunchOverlay visible={showAulamaChatLaunch} />
@@ -4283,6 +4342,7 @@ function Header({
   themePreference,
   onLogout,
   onOpenProfile,
+  onOpenGuide,
   onOpenAdmin,
   onOpenNotifications,
   onLanguage,
@@ -4298,6 +4358,7 @@ function Header({
   themePreference: ThemePreference;
   onLogout: () => void;
   onOpenProfile: () => void;
+  onOpenGuide: () => void;
   onOpenAdmin: () => void;
   onOpenNotifications: () => void;
   onLanguage: (language: AppLanguage) => void | Promise<void>;
@@ -4365,6 +4426,7 @@ function Header({
                   onPress={() => closeAndRun(onOpenNotifications)}
                 />
                 <HeaderMenuRow icon={UserRound} label={copy.openProfile} detail={user?.display_name ?? user?.email ?? ''} onPress={() => closeAndRun(onOpenProfile)} />
+                <HeaderMenuRow icon={BookOpen} label={copy.guideTitle} detail={copy.guideSubtitle} onPress={() => closeAndRun(onOpenGuide)} />
               </>
             )}
             <View style={styles.headerLanguageBlock}>
@@ -5284,6 +5346,24 @@ function RoomScreen({
   const scrollToReleases = () => {
     scrollRef.current?.scrollTo({ y: Math.max(0, releaseSectionY.current - 14), animated: true });
   };
+  const occupancyReportCard = (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{copy.fieldOccupancyReport}</Text>
+      <Text style={styles.cardText}>{copy.fieldOccupancyDescription}</Text>
+      <View style={styles.levelRow}>
+        {(['low', 'medium', 'high'] as Level[]).map((level) => (
+          <Pressable
+            key={level}
+            disabled={!currentRoomOpen}
+            style={[styles.levelButton, { backgroundColor: levelCopy[level].bg }, !currentRoomOpen && styles.disabledButton]}
+            onPress={() => onReportOccupancy(level)}
+          >
+            <Text style={[styles.levelText, { color: levelCopy[level].color }]}>{levelCopy[level].zh}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
 
   return (
     <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
@@ -5332,30 +5412,33 @@ function RoomScreen({
       ) : null}
 
       {mode === 'register' ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{copy.privateSeatRegistration}</Text>
-          <Text style={styles.cardText}>{copy.privateSeatDescription}</Text>
-          {currentUser?.is_student_verified ? (
-            <InfoStrip text={copy.verifiedSeatExempt} />
-          ) : (
-            <InfoStrip text={copy.seatPhotoRequired} />
-          )}
-          <SeatGrid seats={seatMap} selectedSeat={selectedSeat} onSelectSeat={onSelectSeat} />
-          {!currentUser?.is_student_verified ? (
-            <UploadBox
-              title={copy.seatPhoto}
-              value={seatPhotoUri}
-              busy={busy === 'pick-seat' || busy === 'capture-seat'}
-              onPick={onPickSeatPhoto}
-              onCapture={onCaptureSeatPhoto}
+        <View style={styles.stack}>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{copy.privateSeatRegistration}</Text>
+            <Text style={styles.cardText}>{copy.privateSeatDescription}</Text>
+            {currentUser?.is_student_verified ? (
+              <InfoStrip text={copy.verifiedSeatExempt} />
+            ) : (
+              <InfoStrip text={copy.seatPhotoRequired} />
+            )}
+            <SeatGrid seats={seatMap} selectedSeat={selectedSeat} onSelectSeat={onSelectSeat} />
+            {!currentUser?.is_student_verified ? (
+              <UploadBox
+                title={copy.seatPhoto}
+                value={seatPhotoUri}
+                busy={busy === 'pick-seat' || busy === 'capture-seat'}
+                onPick={onPickSeatPhoto}
+                onCapture={onCaptureSeatPhoto}
+              />
+            ) : null}
+            <PrimaryAction
+              icon={CheckCircle2}
+              label={registerSeatLabel}
+              disabled={!currentRoomOpen || !selectedSeat || busy === 'registerSeat' || (!currentUser?.is_student_verified && !seatPhotoUri)}
+              onPress={onRegisterSeat}
             />
-          ) : null}
-          <PrimaryAction
-            icon={CheckCircle2}
-            label={registerSeatLabel}
-            disabled={!currentRoomOpen || !selectedSeat || busy === 'registerSeat' || (!currentUser?.is_student_verified && !seatPhotoUri)}
-            onPress={onRegisterSeat}
-          />
+          </View>
+          {occupancyReportCard}
         </View>
       ) : (
         <View style={styles.stack}>
@@ -5379,23 +5462,6 @@ function RoomScreen({
               onConfirm={() => onConfirm(release)}
             />
           ))}
-
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{copy.fieldOccupancyReport}</Text>
-            <Text style={styles.cardText}>{copy.fieldOccupancyDescription}</Text>
-            <View style={styles.levelRow}>
-              {(['low', 'medium', 'high'] as Level[]).map((level) => (
-                <Pressable
-                  key={level}
-                  disabled={!currentRoomOpen}
-                  style={[styles.levelButton, { backgroundColor: levelCopy[level].bg }, !currentRoomOpen && styles.disabledButton]}
-                  onPress={() => onReportOccupancy(level)}
-                >
-                  <Text style={[styles.levelText, { color: levelCopy[level].color }]}>{levelCopy[level].zh}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
         </View>
       )}
     </ScrollView>
@@ -5725,7 +5791,7 @@ function ReleaseEmptyState() {
   );
 }
 
-type ProfilePanelKey = 'student' | 'seat' | 'release';
+type ProfilePanelKey = 'student' | 'seat' | 'release' | 'more';
 
 function ProfileScreen({
   profile,
@@ -5756,6 +5822,7 @@ function ProfileScreen({
   onAppealReason,
   onSubmitAppeal,
   onCompleteDemo,
+  onOpenAulamaChat,
   onExitGuest,
 }: {
   profile: UserProfile | null;
@@ -5786,6 +5853,7 @@ function ProfileScreen({
   onAppealReason: (value: string) => void;
   onSubmitAppeal: () => void;
   onCompleteDemo: () => void;
+  onOpenAulamaChat: () => void;
   onExitGuest: () => void | Promise<void>;
 }) {
   const { colors, styles } = useDesign();
@@ -5835,6 +5903,7 @@ function ProfileScreen({
   const studentVerificationExpanded = activeProfilePanel === 'student';
   const currentSeatExpanded = activeProfilePanel === 'seat';
   const releaseControlExpanded = activeProfilePanel === 'release';
+  const moreExpanded = activeProfilePanel === 'more';
   const parsedReleaseMinutes = Number.parseInt(releaseMinutes, 10);
   const normalizedReleaseMinutes = Number.isFinite(parsedReleaseMinutes) ? Math.max(10, parsedReleaseMinutes) : 10;
   const adjustReleaseMinutes = (delta: number) => {
@@ -5932,6 +6001,14 @@ function ProfileScreen({
           tone="tomato"
           expanded={releaseControlExpanded}
           onPress={() => toggleProfilePanel('release')}
+        />
+        <ProfileStatCard
+          icon={Menu}
+          value={copy.profileMore}
+          label={copy.profileMoreBody}
+          tone="blue"
+          expanded={moreExpanded}
+          onPress={() => toggleProfilePanel('more')}
         />
       </View>
 
@@ -6046,8 +6123,8 @@ function ProfileScreen({
                 <InfoStrip
                   text={
                     language === 'en'
-                      ? `Release set for ${formatTime(activeRelease.expected_release_at, language)}. Queue count: ${activeRelease.queue_count}.`
-                      : `已設定 ${formatTime(activeRelease.expected_release_at, language)} 釋出，輪候人數 ${activeRelease.queue_count}。`
+                      ? `Release set for ${formatTime(activeRelease.expected_release_at, language)}. Status: ${releaseStatusLabel(activeRelease.status, copy)}.`
+                      : `已設定 ${formatTime(activeRelease.expected_release_at, language)} 釋出，狀態：${releaseStatusLabel(activeRelease.status, copy)}。`
                   }
                 />
                 <PrimaryAction
@@ -6066,6 +6143,20 @@ function ProfileScreen({
         </View>
       </AnimatedReveal>
 
+      <AnimatedReveal visible={moreExpanded} onExitComplete={handleProfilePanelExitComplete}>
+        <View style={styles.card}>
+          <CardTitleWithIcon icon={Menu} title={copy.profileMore} />
+          <Pressable style={styles.profileMoreAction} onPress={onOpenAulamaChat}>
+            <Image source={askAiIcon} style={styles.profileMoreActionIcon} accessibilityLabel={copy.bottomAskAi} />
+            <View style={styles.flex}>
+              <Text style={styles.recordTitle}>{copy.aulamaChatMoreTitle}</Text>
+              <Text style={styles.mutedText}>{copy.aulamaChatMoreBody}</Text>
+            </View>
+            <ArrowRight color={colors.primary} size={18} strokeWidth={2.6} />
+          </Pressable>
+        </View>
+      </AnimatedReveal>
+
       <DownloadAppCard onDownload={openAndroidAppDownload} />
 
       {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
@@ -6076,18 +6167,25 @@ function ProfileScreen({
         {profile.handover_records.map((record) => {
           const target = record.from_user_id === currentUser.user_id ? record.to_user_id : record.from_user_id;
           const submittedReport = profile.reports_made_by_me?.find((item) => item.handover_id === record.handover_id);
+          const reportAgainstMe = profile.reports_against_me?.find((item) => item.handover_id === record.handover_id);
+          const reportAvailable = !record.report_available_at || new Date(record.report_available_at).getTime() <= Date.now();
+          const recordStatusText = submittedReport
+            ? `${copy.reportedAlready} · ID ${submittedReport.report_id}`
+            : reportAgainstMe
+              ? `${language === 'en' ? 'Reported against you' : '被舉報'} · ID ${reportAgainstMe.report_id}`
+              : handoverStatusLabel(record.status, copy);
           return (
             <View key={record.handover_id} style={styles.recordRow}>
               <View style={styles.flex}>
                 <Text style={styles.recordTitle}>{copy.seat}: {record.seat_number}</Text>
-                <Text style={styles.mutedText}>{handoverStatusLabel(record.status, copy)} · {formatTime(record.completed_at, language)}</Text>
+                <Text style={styles.mutedText}>{recordStatusText} · {formatTime(record.completed_at, language)}</Text>
               </View>
               <Pressable
-                style={[styles.smallDangerButton, submittedReport && styles.disabledButton]}
-                disabled={Boolean(submittedReport)}
+                style={[styles.smallDangerButton, (submittedReport || !reportAvailable) && styles.disabledButton]}
+                disabled={Boolean(submittedReport) || !reportAvailable}
                 onPress={() => onReportRecord(record, target)}
               >
-                <Text style={styles.smallDangerText}>{submittedReport ? copy.reportedAlready : copy.report}</Text>
+                <Text style={styles.smallDangerText}>{submittedReport ? copy.reportedAlready : reportAvailable ? copy.report : copy.reportNotReady}</Text>
               </Pressable>
             </View>
           );
@@ -6716,6 +6814,43 @@ function GuestProfileScreen({
   );
 }
 
+function GuideScreen() {
+  const { colors, styles } = useDesign();
+  const { copy } = useI18n();
+  const steps: Array<{ icon: HeaderIcon; title: string; body: string; tone: string }> = [
+    { icon: CheckCircle2, title: copy.guideStepRegister, body: copy.guideStepRegisterBody, tone: colors.primary },
+    { icon: CircleGauge, title: copy.guideStepReport, body: copy.guideStepReportBody, tone: colors.warning },
+    { icon: Clock3, title: copy.guideStepRelease, body: copy.guideStepReleaseBody, tone: '#E04435' },
+    { icon: UsersRound, title: copy.guideStepClaim, body: copy.guideStepClaimBody, tone: '#15956D' },
+    { icon: BadgeCheck, title: copy.guideStepConfirm, body: copy.guideStepConfirmBody, tone: colors.success },
+    { icon: ShieldAlert, title: copy.guideStepReportIssue, body: copy.guideStepReportIssueBody, tone: colors.error },
+  ];
+  return (
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <Text style={styles.screenTitle}>{copy.guideTitle}</Text>
+      <Text style={styles.screenSubtitle}>{copy.guideSubtitle}</Text>
+      <View style={styles.stack}>
+        {steps.map((step, index) => {
+          const Icon = step.icon;
+          return (
+            <View key={step.title} style={styles.card}>
+              <View style={styles.roomCardTop}>
+                <View style={[styles.releaseIconBadge, { backgroundColor: `${step.tone}22` }]}>
+                  <Icon color={step.tone} size={22} strokeWidth={2.6} />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.cardTitle}>{index + 1}. {step.title}</Text>
+                  <Text style={styles.cardText}>{step.body}</Text>
+                </View>
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </ScrollView>
+  );
+}
+
 function SettingsScreen({
   currentUser,
   guestMode,
@@ -6943,6 +7078,16 @@ function AdminScreen({
             </View>
             {report.ai_reason ? <Text style={styles.cardText}>{report.ai_reason}</Text> : null}
             {report.evidence_image_url ? <Image source={{ uri: report.evidence_image_url }} style={styles.adminEvidenceImage} /> : null}
+            {report.chat_messages?.length ? (
+              <View style={styles.adminChatEvidenceBox}>
+                <Text style={styles.mutedText}>{copy.adminChatEvidence}</Text>
+                {report.chat_messages.slice(-4).map((message) => (
+                  <Text key={message.message_id} style={styles.cardText}>
+                    {formatTime(message.created_at, language)} · {message.user_id}: {message.body}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
             <View style={styles.profileAvatarActions}>
               <SmallAction label={copy.adminReviewing} tone="ghost" onPress={() => onUpdateReport(report.report_id, 'reviewing')} />
               <SmallAction label={copy.adminResolved} onPress={() => onUpdateReport(report.report_id, 'resolved')} />
@@ -7512,6 +7657,7 @@ function ReleaseCard({
   const isMine = Boolean(release.is_mine || (currentUser?.user_id && currentUser.user_id === release.occupant_user_id));
   const isAcceptedByMe = Boolean(release.is_accepted_by_me || (currentUser?.user_id && currentUser.user_id === release.accepted_user_id));
   const releaseOpen = releaseRoomIsOpen(release);
+  const canUseChat = Boolean(currentUser && release.status === 'claimed' && release.handover_id && (isMine || isAcceptedByMe));
   const seatLabel = release.seat_number ? `${copy.seat} ${release.seat_number}` : copy.seatHiddenBeforeAccepting;
   const statusColor = release.status === 'open' ? colors.success : release.status === 'claimed' ? colors.warning : colors.primary;
   const statusBg =
@@ -7542,11 +7688,11 @@ function ReleaseCard({
       <Text style={styles.cardText}>
         {release.my_queue_status
           ? language === 'en'
-            ? `Your queue status: ${queueStatusLabel(release.my_queue_status, copy)}, position ${release.my_queue_position ?? '-'}`
-            : `你的輪候狀態：${queueStatusLabel(release.my_queue_status, copy)}，位置 ${release.my_queue_position ?? '-'}`
+            ? `Your claim status: ${queueStatusLabel(release.my_queue_status, copy)}`
+            : `你的接位狀態：${queueStatusLabel(release.my_queue_status, copy)}`
           : isMine
             ? language === 'en' ? 'You are the user releasing this seat.' : '你是釋出座位的用戶。'
-            : language === 'en' ? 'Join the queue; the first user receives the accept prompt first.' : '可加入輪候；第一位會先收到接受提示。'}
+            : language === 'en' ? 'First come, first served. Claiming locks this handover to you.' : '先到先得；成功接位後，此交接只會保留給你。'}
       </Text>
       <InfoStrip text={`${copy.releaseStatusPrefix}: ${releaseStatusLabel(release.status, copy)}`} />
       {!releaseOpen ? <InfoStrip tone="warning" text={openingStatusDetail(release.room_open_status, language, copy)} /> : null}
@@ -7560,11 +7706,99 @@ function ReleaseCard({
         {release.my_queue_status && release.my_queue_status !== 'completed' ? (
           <SmallAction label={copy.cancelAction} tone="ghost" onPress={onCancel} />
         ) : null}
-        {(release.can_confirm_handover || isAcceptedByMe || isMine) && release.status === 'claimed' ? (
+        {release.can_confirm_handover && release.status === 'claimed' ? (
           <SmallAction label={copy.confirmHandoverAction} disabled={!releaseOpen} onPress={onConfirm} />
         ) : null}
       </View>
+      {canUseChat && currentUser ? (
+        <HandoverChatPanel release={release} currentUser={currentUser} />
+      ) : null}
       </LinearGradient>
+    </View>
+  );
+}
+
+function HandoverChatPanel({ release, currentUser }: { release: ReleaseOffer; currentUser: AppUser }) {
+  const { colors, styles } = useDesign();
+  const { copy, language } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [chat, setChat] = useState<ReleaseChat | null>(null);
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    let cancelled = false;
+    async function loadChat() {
+      try {
+        const next = await api.getReleaseChat(release.release_id, currentUser.user_id);
+        if (!cancelled) setChat(next);
+      } catch {
+        if (!cancelled) setChat(null);
+      }
+    }
+    loadChat();
+    const timer = setInterval(loadChat, 10000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [currentUser.user_id, open, release.release_id]);
+
+  async function sendMessage() {
+    const value = body.trim();
+    if (!value || busy) return;
+    setBusy(true);
+    try {
+      const next = await api.sendReleaseChatMessage(release.release_id, {
+        user_id: currentUser.user_id,
+        body: value,
+      });
+      setChat(next);
+      setBody('');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={styles.handoverChatBox}>
+      <Pressable style={styles.handoverChatHeader} onPress={() => setOpen((value) => !value)}>
+        <MessageSquareWarning color={colors.primary} size={17} strokeWidth={2.6} />
+        <Text style={styles.handoverChatTitle}>{copy.handoverChatTitle}</Text>
+        {open ? <ChevronUp color={colors.muted} size={16} /> : <ChevronDown color={colors.muted} size={16} />}
+      </Pressable>
+      <AnimatedReveal visible={open}>
+        <View style={styles.handoverChatMessages}>
+          {chat?.closed ? <InfoStrip tone="warning" text={copy.handoverChatClosed} /> : null}
+          {chat && chat.messages.length === 0 ? <Text style={styles.mutedText}>{copy.noChatMessages}</Text> : null}
+          {chat?.messages.slice(-6).map((message) => {
+            const mine = message.user_id === currentUser.user_id;
+            return (
+              <View key={message.message_id} style={[styles.chatBubble, mine ? styles.chatBubbleMine : styles.chatBubbleOther]}>
+                <Text style={styles.chatBubbleText}>{message.body}</Text>
+                <Text style={styles.chatBubbleTime}>{formatTime(message.created_at, language)}</Text>
+              </View>
+            );
+          })}
+          {!chat?.closed ? (
+            <View style={styles.chatComposer}>
+              <TextInput
+                value={body}
+                onChangeText={setBody}
+                placeholder={copy.handoverChatPlaceholder}
+                placeholderTextColor={colors.muted}
+                style={styles.chatInput}
+                multiline
+              />
+              <Pressable style={[styles.chatSendButton, (!body.trim() || busy) && styles.disabledButton]} disabled={!body.trim() || busy} onPress={sendMessage}>
+                <Send color="#FFFFFF" size={16} strokeWidth={2.6} />
+                <Text style={styles.chatSendText}>{busy ? copy.processing : copy.handoverChatSend}</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      </AnimatedReveal>
     </View>
   );
 }
@@ -7763,15 +7997,12 @@ function BottomNavBackdrop() {
   );
 }
 
-function BottomNav({ active, onSelect, onAskAi }: { active: MainTab; onSelect: (tab: MainTab) => void; onAskAi: () => void }) {
+function BottomNav({ active, onSelect }: { active: MainTab; onSelect: (tab: MainTab) => void }) {
   const { colors, navGradient, styles } = useDesign();
   const { copy } = useI18n();
-  const [askAiActive, setAskAiActive] = useState(false);
-  const leftItems: Array<{ key: MainTab; label: string; icon: typeof Home }> = [
+  const items: Array<{ key: MainTab; label: string; icon: typeof Home }> = [
     { key: 'home', label: copy.bottomHome, icon: Home },
     { key: 'releases', label: copy.bottomReleases, icon: UsersRound },
-  ];
-  const rightItems: Array<{ key: MainTab; label: string; icon: typeof Home }> = [
     { key: 'focus', label: copy.bottomFocus, icon: Timer },
     { key: 'profile', label: copy.bottomProfile, icon: UserRound },
   ];
@@ -7794,22 +8025,7 @@ function BottomNav({ active, onSelect, onAskAi }: { active: MainTab; onSelect: (
 
   return (
     <LinearGradient colors={navGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bottomNav}>
-      {leftItems.map(renderItem)}
-      <View style={styles.navAskAiSlot}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={copy.aulamaChatAction}
-          style={[styles.navAskAiButton, askAiActive && styles.navAskAiButtonHover]}
-          onHoverIn={() => setAskAiActive(true)}
-          onHoverOut={() => setAskAiActive(false)}
-          onPressIn={() => setAskAiActive(true)}
-          onPressOut={() => setAskAiActive(false)}
-          onPress={onAskAi}
-        >
-          <Image source={askAiIcon} style={styles.navAskAiIcon} accessibilityLabel={copy.bottomAskAi} />
-        </Pressable>
-      </View>
-      {rightItems.map(renderItem)}
+      {items.map(renderItem)}
     </LinearGradient>
   );
 }
@@ -10129,6 +10345,22 @@ function createStyles(theme: StitchTheme) {
     fontSize: 13,
     fontWeight: '900',
   },
+  profileMoreAction: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 12,
+    minHeight: 78,
+    padding: 12,
+  },
+  profileMoreActionIcon: {
+    borderRadius: 18,
+    height: 46,
+    width: 46,
+  },
   demoAssistCard: {
     backgroundColor: theme.dark ? 'rgba(47, 58, 16, 0.74)' : '#E3F4EE',
     borderColor: theme.dark ? 'rgba(187, 218, 98, 0.34)' : 'rgba(15, 122, 91, 0.22)',
@@ -10335,6 +10567,14 @@ function createStyles(theme: StitchTheme) {
     height: 150,
     resizeMode: 'cover',
     width: '100%',
+  },
+  adminChatEvidenceBox: {
+    backgroundColor: colors.surface,
+    borderColor: colors.outlineSoft,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 6,
+    padding: 10,
   },
   adminEvidenceMissing: {
     alignItems: 'center',
@@ -11347,6 +11587,84 @@ function createStyles(theme: StitchTheme) {
     flexWrap: 'wrap',
     gap: 8,
   },
+  handoverChatBox: {
+    backgroundColor: theme.dark ? 'rgba(9, 30, 44, 0.72)' : 'rgba(255, 255, 255, 0.74)',
+    borderColor: colors.outlineSoft,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 8,
+    padding: 10,
+  },
+  handoverChatHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  handoverChatTitle: {
+    color: colors.text,
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  handoverChatMessages: {
+    gap: 8,
+    paddingTop: 4,
+  },
+  chatBubble: {
+    borderRadius: 10,
+    maxWidth: '92%',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  chatBubbleMine: {
+    alignSelf: 'flex-end',
+    backgroundColor: colors.primary,
+  },
+  chatBubbleOther: {
+    alignSelf: 'flex-start',
+    backgroundColor: theme.dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 47, 74, 0.08)',
+  },
+  chatBubbleText: {
+    color: theme.dark ? '#FFFFFF' : colors.text,
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 18,
+  },
+  chatBubbleTime: {
+    color: theme.dark ? 'rgba(255,255,255,0.68)' : colors.muted,
+    fontSize: 10,
+    fontWeight: '700',
+    marginTop: 3,
+  },
+  chatComposer: {
+    gap: 8,
+  },
+  chatInput: {
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 8,
+    borderWidth: 1,
+    color: colors.text,
+    fontSize: 13,
+    minHeight: 46,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  chatSendButton: {
+    alignItems: 'center',
+    alignSelf: 'flex-end',
+    backgroundColor: colors.primary,
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  chatSendText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '900',
+  },
   smallAction: {
     alignItems: 'center',
     backgroundColor: colors.primaryContainer,
@@ -11534,10 +11852,11 @@ function createStyles(theme: StitchTheme) {
     flexWrap: 'wrap',
     gap: 8,
   },
-		  profileStatRow: {
-		    flexDirection: 'row',
-		    gap: 10,
-		  },
+  profileStatRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
   studentIdentityCard: {
     alignItems: 'center',
     backgroundColor: colors.successContainer,
@@ -11584,8 +11903,10 @@ function createStyles(theme: StitchTheme) {
     borderRadius: 12,
     borderWidth: 1,
     flex: 1,
+    flexBasis: IS_WEB ? '22%' : '46%',
     gap: 5,
     minHeight: 104,
+    minWidth: 148,
     padding: 10,
     ...cardShadow,
   },
@@ -11925,34 +12246,6 @@ function createStyles(theme: StitchTheme) {
     backgroundColor: activeNavBg,
     borderColor: theme.dark ? 'rgba(111, 229, 208, 0.16)' : 'rgba(8, 122, 141, 0.14)',
     borderWidth: 1,
-  },
-  navAskAiSlot: {
-    alignItems: 'center',
-    flex: 1,
-    justifyContent: 'center',
-    minHeight: 58,
-    overflow: 'visible',
-  },
-  navAskAiButton: {
-    backgroundColor: 'transparent',
-    borderRadius: 999,
-    height: 68,
-    marginTop: -35,
-    overflow: 'hidden',
-    shadowColor: theme.dark ? '#22D3EE' : '#0EA5E9',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.32,
-    shadowRadius: 18,
-    width: 68,
-  },
-  navAskAiButtonHover: {
-    shadowOpacity: 0.52,
-    shadowRadius: 26,
-    transform: [{ translateY: -4 }, { scale: 1.07 }],
-  },
-  navAskAiIcon: {
-    height: '100%',
-    width: '100%',
   },
   navText: {
     color: colors.muted,

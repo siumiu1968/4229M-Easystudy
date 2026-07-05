@@ -13,6 +13,7 @@ import re
 import secrets
 import smtplib
 import subprocess
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -65,6 +66,7 @@ SCHEMA_VERSION = 3
 DATA_FILE = Path(__file__).with_name("data").joinpath("easystudy_state.json")
 HK_TZ = timezone(timedelta(hours=8))
 DEMO_BOT_PREFIX = "demo_bot_"
+release_claim_lock = threading.Lock()
 FIREBASE_CLI_CLIENT_ID = os.getenv("FIREBASE_CLIENT_ID", "")
 FIREBASE_CLI_CLIENT_SECRET = os.getenv("FIREBASE_CLIENT_SECRET", "")
 FIRESTORE_SCOPES = [
@@ -178,6 +180,7 @@ AdminReviewStatus = Literal["pending", "approved", "rejected"]
 AdminCaseStatus = Literal["open", "reviewing", "resolved", "rejected", "closed"]
 ReportAiVerdict = Literal["reasonable", "unreasonable", "manual_review"]
 ReportEvidenceStatus = Literal["missing", "accepted", "manual_review", "rejected"]
+ChatMessageStatus = Literal["active", "sealed", "deleted"]
 OpeningStatus = Literal["open", "closed", "between_sessions"]
 OpeningPeriod = Literal["normal", "exam_priority", "exam_fcfs"]
 WeekdayKey = Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
@@ -702,6 +705,14 @@ class QueueEntry(BaseModel):
     arrival_expires_at: str | None = None
 
 
+class ChatMessage(BaseModel):
+    message_id: str
+    user_id: str
+    body: str
+    created_at: str
+    status: ChatMessageStatus = "active"
+
+
 class ReleaseOffer(BaseModel):
     release_id: str
     session_id: str
@@ -717,6 +728,9 @@ class ReleaseOffer(BaseModel):
     occupant_confirmed_at: str | None = None
     seeker_confirmed_at: str | None = None
     handover_id: str | None = None
+    chat_messages: list[ChatMessage] = Field(default_factory=list)
+    chat_closed_at: str | None = None
+    chat_sealed: bool = False
 
 
 class AvailabilityReport(BaseModel):
@@ -749,7 +763,9 @@ class HandoverRecord(BaseModel):
     seat_number: int
     from_user_id: str
     to_user_id: str
-    status: Literal["pending", "completed", "disputed"]
+    status: Literal["pending", "completed", "disputed", "cancelled"]
+    expected_handover_at: str | None = None
+    report_available_at: str | None = None
     occupant_confirmed_at: str | None = None
     seeker_confirmed_at: str | None = None
     completed_at: str | None = None
@@ -762,7 +778,7 @@ class UserReport(BaseModel):
     reported_user_id: str
     reason: str
     created_at: str
-    score_delta: int = -10
+    score_delta: int = -20
     score_applied: bool = False
     status: AdminCaseStatus = "open"
     evidence_status: ReportEvidenceStatus = "missing"
@@ -911,6 +927,11 @@ class ReleaseNotificationSettingsRequest(BaseModel):
 
 class UserActionRequest(BaseModel):
     user_id: str
+
+
+class ChatMessageRequest(BaseModel):
+    user_id: str
+    body: str = Field(min_length=1, max_length=500)
 
 
 class AvailabilityReportRequest(BaseModel):
@@ -1964,10 +1985,12 @@ def review_handover_report_evidence(
             confidence = 0
             reason = f"AI report review is temporarily unavailable: {err}"
 
-    if verdict == "reasonable" and confidence >= 60:
-        return verdict, confidence, reason, "accepted", evidence_base64, evidence_mime_type, -10, True, "open"
-    if verdict == "unreasonable":
-        return verdict, confidence, reason, "rejected", evidence_base64, evidence_mime_type, 0, False, "reviewing"
+    if verdict == "reasonable" and confidence >= 80:
+        return verdict, confidence, reason, "accepted", evidence_base64, evidence_mime_type, -20, True, "open"
+    if verdict == "reasonable" and confidence >= 50:
+        return verdict, confidence, reason, "manual_review", evidence_base64, evidence_mime_type, 0, False, "reviewing"
+    if verdict == "unreasonable" or confidence < 50:
+        return verdict, confidence, reason, "rejected", evidence_base64, evidence_mime_type, 0, False, "rejected"
     return verdict, confidence, reason, "manual_review", evidence_base64, evidence_mime_type, 0, False, "reviewing"
 
 
@@ -2740,6 +2763,32 @@ def latest_report_for_room(room_id: str) -> AvailabilityReport | None:
     return next((item for item in reversed(availability_reports) if item.room_id == room_id), None)
 
 
+def aggregated_report_for_room(room_id: str) -> tuple[OccupancyLevel, str | None, AvailabilityReport | None]:
+    latest = latest_report_for_room(room_id)
+    cutoff = now() - timedelta(hours=6)
+    latest_by_user: dict[str, AvailabilityReport] = {}
+    for report in reversed(availability_reports):
+        if report.room_id != room_id:
+            continue
+        try:
+            if parse_dt(report.submitted_at) < cutoff:
+                continue
+        except ValueError:
+            continue
+        if report.user_id not in latest_by_user:
+            latest_by_user[report.user_id] = report
+        if len(latest_by_user) >= 30:
+            break
+    if not latest_by_user:
+        return "no_data", latest.submitted_at if latest else None, latest
+    values = {"low": 0, "medium": 1, "high": 2}
+    reverse_values = {0: "low", 1: "medium", 2: "high"}
+    average = sum(values[item.level] for item in latest_by_user.values()) / max(len(latest_by_user), 1)
+    level = reverse_values[int(round(average))]
+    latest_at = max((item.submitted_at for item in latest_by_user.values()), default=None)
+    return level, latest_at, latest
+
+
 def open_releases_for_room(room_id: str) -> list[ReleaseOffer]:
     return [
         release
@@ -2750,7 +2799,7 @@ def open_releases_for_room(room_id: str) -> list[ReleaseOffer]:
 
 def room_summary(room_item: RoomCatalogItem, user_id: str | None = None) -> dict[str, Any]:
     app_count = len(active_sessions_for_room(room_item.room_id))
-    latest = latest_report_for_room(room_item.room_id)
+    reported_level, latest_reported_at, latest = aggregated_report_for_room(room_item.room_id)
     user = users.get(user_id) if user_id else None
     map_details = ROOM_MAP_DETAILS.get(room_item.room_id, {})
     opening_status = study_room_open_status(room_item.room_id)
@@ -2771,8 +2820,8 @@ def room_summary(room_item: RoomCatalogItem, user_id: str | None = None) -> dict
             "capacity": room_item.capacity,
             "app_occupied_count": app_count,
             "app_occupancy_level": occupancy_level(app_count, room_item.capacity),
-            "reported_occupancy_level": latest.level if latest else "no_data",
-            "latest_reported_at": latest.submitted_at if latest else None,
+            "reported_occupancy_level": reported_level,
+            "latest_reported_at": latest_reported_at,
             "release_count": len(open_releases_for_room(room_item.room_id)),
             "last_updated": iso(now()),
             "taken": app_count,
@@ -2840,9 +2889,12 @@ def report_payload(report: UserReport) -> dict[str, Any]:
     reporter = users.get(report.reporter_user_id)
     reported = users.get(report.reported_user_id)
     handover = handover_records.get(report.handover_id)
+    release = release_offers.get(handover.release_id) if handover else None
     payload = public_report_payload(report)
     if report.evidence_image_base64:
         payload["evidence_image_url"] = f"data:{report.evidence_mime_type or 'image/jpeg'};base64,{report.evidence_image_base64}"
+    if release and release.chat_messages and release.chat_sealed:
+        payload["chat_messages"] = [message.model_dump() for message in release.chat_messages]
     return payload | {
         "reporter": user_admin_summary(reporter) if reporter else None,
         "reported_user": user_admin_summary(reported) if reported else None,
@@ -3146,30 +3198,24 @@ def seed_demo_robot_history(current: datetime, rng: random.Random) -> list[str]:
     release_created = 0
     for session in active_demo_sessions[:release_target]:
         owner = users[session.user_id]
-        queue_size = rng.choices([0, 1, 2, 3, 4, 5], weights=[1, 4, 6, 5, 3, 1])[0]
         queue_entries: list[QueueEntry] = []
         accepted_user_id: str | None = None
         release_status: ReleaseStatus = "open"
-        for queue_index in range(queue_size):
-            seeker = random_demo_user(rng, demo_users, exclude={owner.user_id, accepted_user_id or ""})
-            status: QueueStatus = "waiting"
-            if queue_index == 0:
-                status = "accepted" if rng.random() < 0.28 else "active_claim"
-                if status == "accepted":
-                    accepted_user_id = seeker.user_id
-                    release_status = "claimed"
-            queue_entries.append(
-                QueueEntry(
-                    queue_id=f"{DEMO_BOT_PREFIX}queue_{release_created:04d}_{queue_index}",
-                    user_id=seeker.user_id,
-                    status=status,
-                    joined_at=iso(current - timedelta(minutes=rng.randint(1, 22))),
-                    claim_expires_at=iso(current + timedelta(minutes=rng.randint(2, 8))) if status == "active_claim" else None,
-                    arrival_expires_at=iso(current + timedelta(minutes=rng.randint(10, 22))) if status == "accepted" else None,
-                )
-            )
         release_id = f"{DEMO_BOT_PREFIX}release_live_{release_created:04d}"
         expected_release_at = current + timedelta(minutes=rng.randint(10, 95))
+        if rng.random() < 0.32:
+            seeker = random_demo_user(rng, demo_users, exclude={owner.user_id})
+            accepted_user_id = seeker.user_id
+            release_status = "claimed"
+            queue_entries.append(
+                QueueEntry(
+                    queue_id=f"{DEMO_BOT_PREFIX}queue_{release_created:04d}_0",
+                    user_id=seeker.user_id,
+                    status="accepted",
+                    joined_at=iso(current - timedelta(minutes=rng.randint(1, 22))),
+                    arrival_expires_at=iso(expected_release_at + timedelta(minutes=10)),
+                )
+            )
         release = ReleaseOffer(
             release_id=release_id,
             session_id=session.session_id,
@@ -3286,7 +3332,7 @@ def seed_demo_robot_history(current: datetime, rng: random.Random) -> list[str]:
         reasonable = rng.random() < 0.58
         reported = users[reported_id]
         if reasonable:
-            reported.trust_score = max(0, reported.trust_score - 10)
+            reported.trust_score = max(0, reported.trust_score - 20)
             reported.reports_count += 1
         user_reports.append(
             UserReport(
@@ -3302,7 +3348,7 @@ def seed_demo_robot_history(current: datetime, rng: random.Random) -> list[str]:
                     ]
                 ),
                 created_at=iso(parse_dt(handover.completed_at or iso(current)) + timedelta(minutes=rng.randint(1, 30))),
-                score_delta=-10 if reasonable else 0,
+                score_delta=-20 if reasonable else 0,
                 score_applied=reasonable,
                 status=rng.choice(["open", "reviewing", "resolved"]),
                 evidence_status="accepted" if reasonable else "manual_review",
@@ -3422,6 +3468,17 @@ def advance_demo_robot_increment(current: datetime, rng: random.Random) -> list[
         expected_release_at = current + timedelta(minutes=rng.randint(12, 70))
         if not release_time_allows_handover(session.room_id, expected_release_at):
             continue
+        claimed_now = rng.random() < 0.4
+        handover_id = f"{DEMO_BOT_PREFIX}handover_tick_{int(current.timestamp())}_{index}" if claimed_now else None
+        queue_entries = [
+            QueueEntry(
+                queue_id=f"{DEMO_BOT_PREFIX}queue_tick_{int(current.timestamp())}_{index}",
+                user_id=seeker.user_id,
+                status="accepted",
+                joined_at=iso(current - timedelta(minutes=rng.randint(0, 3))),
+                arrival_expires_at=iso(expected_release_at + timedelta(minutes=10)),
+            )
+        ] if claimed_now else []
         release = ReleaseOffer(
             release_id=release_id,
             session_id=session.session_id,
@@ -3430,21 +3487,25 @@ def advance_demo_robot_increment(current: datetime, rng: random.Random) -> list[
             occupant_user_id=owner.user_id,
             expected_release_at=iso(expected_release_at),
             priority_until=iso(current - timedelta(minutes=1)),
-            status="open",
+            status="claimed" if claimed_now else "open",
             created_at=iso(current),
-            queue=[
-                QueueEntry(
-                    queue_id=f"{DEMO_BOT_PREFIX}queue_tick_{int(current.timestamp())}_{index}",
-                    user_id=seeker.user_id,
-                    status="active_claim",
-                    joined_at=iso(current - timedelta(minutes=rng.randint(0, 3))),
-                    claim_expires_at=iso(current + timedelta(minutes=rng.randint(4, 9))),
-                )
-            ],
+            queue=queue_entries,
+            accepted_user_id=seeker.user_id if claimed_now else None,
+            handover_id=handover_id,
         )
-        session.status = "releasing"
+        session.status = "handover_pending" if claimed_now else "releasing"
         session.release_id = release_id
         release_offers[release_id] = release
+        if claimed_now and handover_id:
+            handover_records[handover_id] = HandoverRecord(
+                handover_id=handover_id,
+                release_id=release_id,
+                room_id=session.room_id,
+                seat_number=session.seat_number,
+                from_user_id=owner.user_id,
+                to_user_id=seeker.user_id,
+                status="pending",
+            )
         owner.seats_shared += 1
         created_releases += 1
     if created_releases:
@@ -3641,18 +3702,20 @@ def user_can_see_release(user: User | None, release: ReleaseOffer) -> bool:
     if release.status not in {"open", "claimed"}:
         return False
     if not user:
-        return now() >= parse_dt(release.priority_until)
+        return release.status == "open" and now() >= parse_dt(release.priority_until)
     if release.occupant_user_id == user.user_id:
         return True
     if any(entry.user_id == user.user_id for entry in release.queue):
         return True
+    if release.status == "claimed":
+        return False
     if user.is_student_verified:
         return True
     return now() >= parse_dt(release.priority_until)
 
 
 def ensure_release_notifications(release: ReleaseOffer) -> None:
-    if release.status not in {"open", "claimed"}:
+    if release.status != "open":
         return
     general_window_open = now() >= parse_dt(release.priority_until)
     room_item = require_room(release.room_id)
@@ -3734,6 +3797,8 @@ def release_payload(release: ReleaseOffer, user_id: str | None = None) -> dict[s
         "can_confirm_handover": bool(
             (opening_status["is_open"] or DISABLE_OPENING_HOURS_FOR_TESTING)
             and (release.accepted_user_id == user_id or release.occupant_user_id == user_id)
+            and release.status == "claimed"
+            and parse_dt(release.expected_release_at) <= now()
         ),
     }
 
@@ -3759,28 +3824,116 @@ def promote_next_waiting(release: ReleaseOffer) -> None:
     )
 
 
+def release_participants(release: ReleaseOffer) -> set[str]:
+    participants = {release.occupant_user_id}
+    if release.accepted_user_id:
+        participants.add(release.accepted_user_id)
+    return participants
+
+
+def close_release_chat(release: ReleaseOffer, *, sealed: bool = False) -> None:
+    release.chat_closed_at = release.chat_closed_at or iso(now())
+    release.chat_sealed = release.chat_sealed or sealed
+    for message in release.chat_messages:
+        if message.status == "active":
+            message.status = "sealed" if sealed else "deleted"
+
+
+def chat_messages_payload(release: ReleaseOffer, user_id: str) -> dict[str, Any]:
+    if user_id not in release_participants(release):
+        raise HTTPException(status_code=403, detail="Only handover participants can access this chat")
+    visible_messages = [
+        message.model_dump()
+        for message in release.chat_messages
+        if message.status == "active" or release.chat_sealed
+    ]
+    return {
+        "release_id": release.release_id,
+        "handover_id": release.handover_id,
+        "closed": bool(release.chat_closed_at or release.status in {"completed", "cancelled", "expired"}),
+        "sealed": release.chat_sealed,
+        "messages": visible_messages,
+    }
+
+
+def cancel_releasing_session(release: ReleaseOffer) -> None:
+    old_session = seat_sessions.get(release.session_id)
+    if old_session and old_session.status in {"active", "releasing", "handover_pending"}:
+        old_session.status = "cancelled"
+        old_session.release_id = None
+
+
+def cancel_release_handover(release: ReleaseOffer, handover_status: Literal["cancelled", "disputed"] = "cancelled") -> None:
+    release.status = "cancelled"
+    release.accepted_user_id = None
+    release.occupant_confirmed_at = None
+    release.seeker_confirmed_at = None
+    for entry in release.queue:
+        if entry.status in {"waiting", "active_claim", "accepted"}:
+            entry.status = "cancelled"
+    cancel_releasing_session(release)
+    close_release_chat(release, sealed=handover_status == "disputed")
+    if release.handover_id and release.handover_id in handover_records:
+        handover_records[release.handover_id].status = handover_status
+
+
+def cancel_claim_keep_owner_until_expected(release: ReleaseOffer) -> None:
+    release.status = "cancelled"
+    release.accepted_user_id = None
+    release.occupant_confirmed_at = None
+    release.seeker_confirmed_at = None
+    for entry in release.queue:
+        if entry.status in {"waiting", "active_claim", "accepted"}:
+            entry.status = "cancelled"
+    if release.handover_id and release.handover_id in handover_records:
+        handover_records[release.handover_id].status = "cancelled"
+    close_release_chat(release, sealed=False)
+    old_session = seat_sessions.get(release.session_id)
+    if old_session and old_session.status in {"active", "handover_pending"}:
+        old_session.status = "releasing"
+        old_session.release_id = release.release_id
+
+
 def expire_open_release_if_stale(release: ReleaseOffer, current: datetime) -> bool:
     live_entries = [entry for entry in release.queue if entry.status in {"waiting", "active_claim", "accepted"}]
     if release.status != "open" or live_entries:
         return False
-    if parse_dt(release.expected_release_at) + timedelta(minutes=2) >= current:
+    if parse_dt(release.expected_release_at) > current:
         return False
     release.status = "expired"
     release.accepted_user_id = None
     release.occupant_confirmed_at = None
     release.seeker_confirmed_at = None
-    old_session = seat_sessions.get(release.session_id)
-    if old_session and old_session.status == "releasing":
-        old_session.status = "active"
-        old_session.release_id = None
+    cancel_releasing_session(release)
     add_notification(
         release.occupant_user_id,
         "release_expired",
         "座位釋出已逾時",
-        "之前設定的釋出時間已過，請重新設定離開時間，才可開放輪候。",
+        "預定釋出時間前未有人接位，系統已取消此座位登記。",
         room_id=release.room_id,
         release_id=release.release_id,
         dedupe_key=f"release-expired:{release.release_id}",
+    )
+    return True
+
+
+def expire_cancelled_release_if_due(release: ReleaseOffer, current: datetime) -> bool:
+    if release.status != "cancelled":
+        return False
+    old_session = seat_sessions.get(release.session_id)
+    if not old_session or old_session.release_id != release.release_id or old_session.status != "releasing":
+        return False
+    if parse_dt(release.expected_release_at) > current:
+        return False
+    cancel_releasing_session(release)
+    add_notification(
+        release.occupant_user_id,
+        "release_cancelled_due",
+        "座位登記已結束",
+        "接位已取消且預計離開時間已到，系統已結束你的座位登記。",
+        room_id=release.room_id,
+        release_id=release.release_id,
+        dedupe_key=f"release-cancelled-due:{release.release_id}",
     )
     return True
 
@@ -3789,6 +3942,20 @@ def expire_stale_claims() -> None:
     current = now()
     changed = False
     for release in release_offers.values():
+        if release.status == "expired":
+            old_session = seat_sessions.get(release.session_id)
+            if old_session and old_session.status in {"active", "releasing", "handover_pending"}:
+                cancel_releasing_session(release)
+                changed = True
+        if expire_cancelled_release_if_due(release, current):
+            changed = True
+        if release.chat_closed_at and not release.chat_sealed:
+            try:
+                if parse_dt(release.chat_closed_at) + timedelta(hours=24) < current and release.chat_messages:
+                    release.chat_messages = []
+                    changed = True
+            except ValueError:
+                pass
         if release.status not in {"open", "claimed"}:
             continue
 
@@ -3806,7 +3973,7 @@ def expire_stale_claims() -> None:
                 entry.user_id,
                 "claim_expired",
                 "座位預訂已逾時",
-                "你未在限時內接受座位，系統已安排下一位。",
+                "你未在限時內接位，系統已取消此次接位。",
                 room_id=release.room_id,
                 release_id=release.release_id,
                 dedupe_key=f"claim-expired:{release.release_id}:{entry.queue_id}",
@@ -3824,20 +3991,14 @@ def expire_stale_claims() -> None:
         )
         if accepted_entry:
             accepted_entry.status = "expired"
-            release.accepted_user_id = None
-            release.status = "open"
             expired_handover_id = release.handover_id
-            if release.handover_id and release.handover_id in handover_records:
-                handover_records[release.handover_id].status = "disputed"
-            release.handover_id = None
-            release.occupant_confirmed_at = None
-            release.seeker_confirmed_at = None
+            cancel_release_handover(release, handover_status="cancelled")
             changed = True
             add_notification(
                 accepted_entry.user_id,
                 "arrival_expired",
-                "到場交接已逾時",
-                "你未在預定時間後 2 分鐘內完成交接，系統已安排下一位。",
+                "交接已自動取消",
+                "預定時間後 10 分鐘內未完成雙方確認，系統已取消此次交接，未扣信用分。",
                 room_id=release.room_id,
                 release_id=release.release_id,
                 handover_id=expired_handover_id,
@@ -3845,16 +4006,16 @@ def expire_stale_claims() -> None:
             )
             add_notification(
                 release.occupant_user_id,
-                "seeker_no_show",
-                "對方未按時到場",
-                "系統已將座位安排給下一位輪候者；你仍可在紀錄中舉報。",
+                "handover_auto_cancelled",
+                "交接已自動取消",
+                "預定時間後 10 分鐘內未完成雙方確認，系統已取消你的座位登記，未扣任何信用分。",
                 room_id=release.room_id,
                 release_id=release.release_id,
                 handover_id=expired_handover_id,
                 dedupe_key=f"seeker-no-show:{release.release_id}:{accepted_entry.queue_id}",
             )
 
-        if expired_active or accepted_entry:
+        if expired_active and not accepted_entry:
             promote_next_waiting(release)
         if expire_open_release_if_stale(release, current):
             changed = True
@@ -3876,6 +4037,8 @@ def get_or_create_handover(release: ReleaseOffer) -> HandoverRecord:
         from_user_id=release.occupant_user_id,
         to_user_id=release.accepted_user_id,
         status="pending",
+        expected_handover_at=release.expected_release_at,
+        report_available_at=iso(parse_dt(release.expected_release_at) + timedelta(minutes=2)),
     )
     release.handover_id = handover.handover_id
     handover_records[handover.handover_id] = handover
@@ -4152,8 +4315,11 @@ def release_seat(session_id: str, request: ReleaseSeatRequest) -> dict[str, Any]
         release.accepted_user_id = None
         release.occupant_confirmed_at = None
         release.seeker_confirmed_at = None
+        release.chat_messages = []
+        release.chat_closed_at = None
+        release.chat_sealed = False
         if release.handover_id and release.handover_id in handover_records:
-            handover_records[release.handover_id].status = "disputed"
+            handover_records[release.handover_id].status = "cancelled"
         release.handover_id = None
         for entry in release.queue:
             if entry.status in {"waiting", "active_claim", "accepted"}:
@@ -4199,47 +4365,67 @@ def list_releases(room_id: str | None = None, user_id: str | None = None) -> lis
 def join_release_queue(release_id: str, request: UserActionRequest) -> dict[str, Any]:
     expire_stale_claims()
     user = require_user(request.user_id)
-    release = release_offers.get(release_id)
-    if not release or release.status not in {"open", "claimed"}:
-        raise HTTPException(status_code=404, detail="Release offer is not open")
-    require_room_open(release.room_id, "輪候座位")
-    if release.occupant_user_id == user.user_id:
-        raise HTTPException(status_code=409, detail="You cannot queue for your own seat")
-    if not user_can_see_release(user, release):
-        raise HTTPException(status_code=403, detail="This release is still in the student priority window")
-    existing = next((entry for entry in release.queue if entry.user_id == user.user_id and entry.status in {"waiting", "active_claim", "accepted"}), None)
-    if existing:
-        return release_payload(release, user_id=user.user_id)
-    status: QueueStatus = "active_claim" if not any(entry.status in {"active_claim", "accepted"} for entry in release.queue) else "waiting"
-    entry = QueueEntry(
-        queue_id=f"queue_{uuid4().hex[:10]}",
-        user_id=user.user_id,
-        status=status,
-        joined_at=iso(now()),
-        claim_expires_at=iso(now() + timedelta(minutes=3)) if status == "active_claim" else None,
-    )
-    release.queue.append(entry)
-    add_notification(
-        release.occupant_user_id,
-        "reserved",
-        "你準備釋出的座位有人預訂",
-        f"{user.display_name} 已加入輪候，現時狀態：{status}。",
-        room_id=release.room_id,
-        release_id=release.release_id,
-        dedupe_key=f"reserved:{release.release_id}:{user.user_id}",
-    )
-    if status == "active_claim":
+    with release_claim_lock:
+        release = release_offers.get(release_id)
+        if not release or release.status != "open":
+            raise HTTPException(status_code=404, detail="Release offer is not open")
+        require_room_open(release.room_id, "接位")
+        if release.occupant_user_id == user.user_id:
+            raise HTTPException(status_code=409, detail="You cannot claim your own seat")
+        if not user_can_see_release(user, release):
+            raise HTTPException(status_code=403, detail="This release is still in the student priority window")
+        current = now()
+        if parse_dt(release.expected_release_at) <= current:
+            expire_open_release_if_stale(release, current)
+            save_state()
+            raise HTTPException(status_code=409, detail="This release offer has expired")
+        if release.accepted_user_id:
+            raise HTTPException(status_code=409, detail="This seat has already been claimed")
+        existing = next((entry for entry in release.queue if entry.user_id == user.user_id and entry.status in {"waiting", "active_claim", "accepted"}), None)
+        if existing:
+            return release_payload(release, user_id=user.user_id)
+        for entry in release.queue:
+            if entry.status in {"waiting", "active_claim", "accepted"}:
+                entry.status = "cancelled"
+        entry = QueueEntry(
+            queue_id=f"queue_{uuid4().hex[:10]}",
+            user_id=user.user_id,
+            status="accepted",
+            joined_at=iso(current),
+            arrival_expires_at=iso(parse_dt(release.expected_release_at) + timedelta(minutes=10)),
+        )
+        release.queue.append(entry)
+        release.accepted_user_id = user.user_id
+        release.status = "claimed"
+        release.chat_messages = []
+        release.chat_closed_at = None
+        release.chat_sealed = False
+        handover = get_or_create_handover(release)
+        session = seat_sessions.get(release.session_id)
+        if session:
+            session.status = "handover_pending"
         add_notification(
-            user.user_id,
-            "active_claim",
-            "已輪到你預訂座位",
-            "請確認接受，並準時到場交接。",
+            release.occupant_user_id,
+            "reserved",
+            "你準備釋出的座位已有人接手",
+            f"{user.display_name} 已搶到此座位，請按時到場完成交接。",
             room_id=release.room_id,
             release_id=release.release_id,
-            dedupe_key=f"active:{release.release_id}:{user.user_id}",
+            handover_id=handover.handover_id,
+            dedupe_key=f"reserved:{release.release_id}:{user.user_id}",
         )
-    save_state()
-    return release_payload(release, user_id=user.user_id)
+        add_notification(
+            user.user_id,
+            "claim_accepted",
+            "你已成功搶到座位",
+            "請準時到場，並與原用戶完成雙方確認。",
+            room_id=release.room_id,
+            release_id=release.release_id,
+            handover_id=handover.handover_id,
+            dedupe_key=f"claimed:{release.release_id}:{user.user_id}",
+        )
+        save_state()
+        return release_payload(release, user_id=user.user_id)
 
 
 @app.post("/api/releases/{release_id}/cancel")
@@ -4249,19 +4435,73 @@ def cancel_release_queue(release_id: str, request: UserActionRequest) -> dict[st
     release = release_offers.get(release_id)
     if not release:
         raise HTTPException(status_code=404, detail="Release offer not found")
+    current = now()
+    if user.user_id == release.occupant_user_id:
+        if release.status != "open" or release.accepted_user_id:
+            raise HTTPException(status_code=409, detail="This release already has a claimant and cannot be cancelled normally")
+        if parse_dt(release.expected_release_at) <= current:
+            expire_open_release_if_stale(release, current)
+            save_state()
+            raise HTTPException(status_code=409, detail="This release is already due")
+        release.status = "cancelled"
+        old_session = seat_sessions.get(release.session_id)
+        if old_session and old_session.user_id == user.user_id:
+            old_session.status = "active"
+            old_session.release_id = None
+        add_notification(
+            user.user_id,
+            "release_cancelled",
+            "座位釋出已取消",
+            "你仍然保留目前座位；如稍後離開，請重新設定釋出時間。",
+            room_id=release.room_id,
+            release_id=release.release_id,
+            dedupe_key=f"release-cancelled:{release.release_id}:{current.isoformat()}",
+        )
+        save_state()
+        return release_payload(release, user_id=user.user_id)
     entry = next((item for item in release.queue if item.user_id == user.user_id and item.status in {"waiting", "active_claim", "accepted"}), None)
     if not entry:
         raise HTTPException(status_code=409, detail="No active queue entry")
+    previous_entry_status = entry.status
     entry.status = "cancelled"
     if release.accepted_user_id == user.user_id:
-        release.accepted_user_id = None
-        release.status = "open"
-        if release.handover_id and release.handover_id in handover_records:
-            handover_records[release.handover_id].status = "disputed"
-        release.handover_id = None
-        release.occupant_confirmed_at = None
-        release.seeker_confirmed_at = None
-    promote_next_waiting(release)
+        remaining = parse_dt(release.expected_release_at) - current
+        if remaining > timedelta(minutes=3):
+            release.accepted_user_id = None
+            release.status = "open"
+            if release.handover_id and release.handover_id in handover_records:
+                handover_records[release.handover_id].status = "cancelled"
+            release.handover_id = None
+            release.occupant_confirmed_at = None
+            release.seeker_confirmed_at = None
+            release.chat_messages = []
+            release.chat_closed_at = None
+            release.chat_sealed = False
+            old_session = seat_sessions.get(release.session_id)
+            if old_session:
+                old_session.status = "releasing"
+            add_notification(
+                release.occupant_user_id,
+                "claim_cancelled_reopen",
+                "接位用戶已取消",
+                "距離預計交接時間仍超過 3 分鐘，座位已重新公開給其他用戶接位。",
+                room_id=release.room_id,
+                release_id=release.release_id,
+                dedupe_key=f"claim-cancel-reopen:{release.release_id}:{entry.queue_id}",
+            )
+        else:
+            cancel_claim_keep_owner_until_expected(release)
+            add_notification(
+                release.occupant_user_id,
+                "claim_cancelled_late",
+                "接位用戶已取消",
+                "距離預計交接時間不足 3 分鐘，系統已取消此次交接；預計時間到達後會結束你的座位登記。",
+                room_id=release.room_id,
+                release_id=release.release_id,
+                dedupe_key=f"claim-cancel-late:{release.release_id}:{entry.queue_id}",
+            )
+    elif previous_entry_status == "active_claim":
+        promote_next_waiting(release)
     save_state()
     return release_payload(release, user_id=user.user_id)
 
@@ -4274,8 +4514,12 @@ def accept_release_claim(release_id: str, request: UserActionRequest) -> dict[st
     if not release:
         raise HTTPException(status_code=404, detail="Release offer not found")
     require_room_open(release.room_id, "接受座位")
-    if parse_dt(release.expected_release_at) + timedelta(minutes=2) < now():
-        release.status = "expired"
+    if release.status == "claimed" and release.accepted_user_id == user.user_id:
+        handover = get_or_create_handover(release)
+        save_state()
+        return release_payload(release, user_id=user.user_id)
+    if parse_dt(release.expected_release_at) < now():
+        expire_open_release_if_stale(release, now())
         save_state()
         raise HTTPException(status_code=409, detail="This release offer has expired")
     entry = next((item for item in release.queue if item.user_id == user.user_id and item.status == "active_claim"), None)
@@ -4308,6 +4552,8 @@ def confirm_handover(release_id: str, request: UserActionRequest) -> dict[str, A
     if not release or release.status != "claimed" or not release.accepted_user_id:
         raise HTTPException(status_code=404, detail="Claimed release not found")
     require_room_open(release.room_id, "確認交接")
+    if parse_dt(release.expected_release_at) > now():
+        raise HTTPException(status_code=409, detail="Handover can be confirmed at the expected release time")
     handover = get_or_create_handover(release)
     stamp = iso(now())
     if user.user_id == release.occupant_user_id:
@@ -4320,6 +4566,7 @@ def confirm_handover(release_id: str, request: UserActionRequest) -> dict[str, A
         raise HTTPException(status_code=403, detail="Only handover participants can confirm")
     if release.occupant_confirmed_at and release.seeker_confirmed_at:
         release.status = "completed"
+        close_release_chat(release, sealed=False)
         handover.status = "completed"
         handover.completed_at = stamp
         old_session = seat_sessions.get(release.session_id)
@@ -4351,6 +4598,38 @@ def confirm_handover(release_id: str, request: UserActionRequest) -> dict[str, A
         )
     save_state()
     return {"release": release_payload(release, user_id=user.user_id), "handover": handover.model_dump()}
+
+
+@app.get("/api/releases/{release_id}/chat")
+def get_release_chat(release_id: str, user_id: str) -> dict[str, Any]:
+    expire_stale_claims()
+    require_user(user_id, allow_blocked=True)
+    release = release_offers.get(release_id)
+    if not release or release.status not in {"claimed", "completed", "cancelled"}:
+        raise HTTPException(status_code=404, detail="Handover chat not found")
+    return chat_messages_payload(release, user_id)
+
+
+@app.post("/api/releases/{release_id}/chat")
+def send_release_chat_message(release_id: str, request: ChatMessageRequest) -> dict[str, Any]:
+    expire_stale_claims()
+    user = require_user(request.user_id)
+    release = release_offers.get(release_id)
+    if not release or release.status != "claimed" or not release.handover_id:
+        raise HTTPException(status_code=404, detail="Active handover chat not found")
+    if user.user_id not in release_participants(release):
+        raise HTTPException(status_code=403, detail="Only handover participants can send chat messages")
+    if release.chat_closed_at:
+        raise HTTPException(status_code=409, detail="This handover chat is closed")
+    message = ChatMessage(
+        message_id=f"chat_{uuid4().hex[:10]}",
+        user_id=user.user_id,
+        body=request.body.strip(),
+        created_at=iso(now()),
+    )
+    release.chat_messages.append(message)
+    save_state()
+    return chat_messages_payload(release, user.user_id)
 
 
 @app.post("/api/rooms/{room_id}/availability-reports")
@@ -4527,6 +4806,9 @@ def report_handover(handover_id: str, request: HandoverReportRequest) -> dict[st
     handover = handover_records.get(handover_id)
     if not handover:
         raise HTTPException(status_code=404, detail="Handover record not found")
+    reported_release = release_offers.get(handover.release_id)
+    if reported_release and parse_dt(reported_release.expected_release_at) + timedelta(minutes=2) > now():
+        raise HTTPException(status_code=409, detail="Handover reports open 2 minutes after the expected handover time")
     participants = {handover.from_user_id, handover.to_user_id}
     if reporter.user_id not in participants or reported.user_id not in participants or reporter.user_id == reported.user_id:
         raise HTTPException(status_code=403, detail="Only participants can report each other")
@@ -4570,8 +4852,11 @@ def report_handover(handover_id: str, request: HandoverReportRequest) -> dict[st
         ai_reason=ai_reason,
     )
     user_reports.append(report_item)
-    if score_applied or report_status == "reviewing":
-        handover.status = "disputed"
+    handover.status = "disputed"
+    if reported_release and reported_release.status in {"open", "claimed"}:
+        cancel_release_handover(reported_release, handover_status="disputed")
+    elif reported_release:
+        close_release_chat(reported_release, sealed=True)
     if score_applied:
         reported.trust_score = max(0, reported.trust_score + score_delta)
         reported.reports_count += 1
@@ -4581,11 +4866,11 @@ def report_handover(handover_id: str, request: HandoverReportRequest) -> dict[st
             reported.user_id,
             "handover_report_accepted",
             "交接舉報已成立",
-            "AI 初步確認交接舉報合理，系統已扣除 10 分信用分；如有異議可提交申訴。",
+            "AI 初步確認交接舉報合理，系統已扣除 20 分信用分；如有異議可提交申訴。",
             handover_id=handover_id,
             dedupe_key=f"report-accepted:{report_item.report_id}",
         )
-    else:
+    elif report_status == "reviewing":
         add_notification(
             reporter.user_id,
             "handover_report_reviewing",
@@ -4593,6 +4878,15 @@ def report_handover(handover_id: str, request: HandoverReportRequest) -> dict[st
             "AI 未能自動確認此舉報，管理員會檢視文字及圖片證據。",
             handover_id=handover_id,
             dedupe_key=f"report-reviewing:{report_item.report_id}",
+        )
+    else:
+        add_notification(
+            reporter.user_id,
+            "handover_report_rejected",
+            "舉報未成立",
+            "AI 初步判斷證據不足，未有扣除對方信用分；如有需要可聯絡管理員。",
+            handover_id=handover_id,
+            dedupe_key=f"report-rejected:{report_item.report_id}",
         )
     save_state()
     return {"report": public_report_payload(report_item), "reported_user": reported.model_dump()}
@@ -5065,13 +5359,6 @@ def seed_demo_state() -> dict[str, Any]:
         verification_status="waived",
         release_id="demo_release_kowloon_001",
     )
-    queue_entry = QueueEntry(
-        queue_id="demo_queue_entry_001",
-        user_id=queue_student.user_id,
-        status="active_claim",
-        joined_at=iso(seeded_at - timedelta(minutes=2)),
-        claim_expires_at=iso(seeded_at + timedelta(minutes=3)),
-    )
     release = ReleaseOffer(
         release_id=session.release_id or "demo_release_kowloon_001",
         session_id=session.session_id,
@@ -5082,7 +5369,7 @@ def seed_demo_state() -> dict[str, Any]:
         priority_until=iso(seeded_at - timedelta(minutes=1)),
         status="open",
         created_at=iso(seeded_at - timedelta(minutes=4)),
-        queue=[queue_entry],
+        queue=[],
     )
     availability_report = AvailabilityReport(
         report_id="demo_availability_kowloon_001",
@@ -5098,7 +5385,7 @@ def seed_demo_state() -> dict[str, Any]:
             user_id=owner.user_id,
             type="release",
             title="Demo 座位釋出已開放",
-            body="你準備釋出的座位已可見，已有一位學生排第一位。",
+            body="你準備釋出的座位已可見，等待其他用戶先到先得接位。",
             created_at=iso(seeded_at - timedelta(minutes=3)),
             room_id=room_item.room_id,
             release_id=release.release_id,
@@ -5107,9 +5394,9 @@ def seed_demo_state() -> dict[str, Any]:
         Notification(
             notification_id="demo_noti_queue_active_claim",
             user_id=queue_student.user_id,
-            type="active_claim",
-            title="Demo 座位輪到你接受",
-            body="你係輪候第一位。接受座位後即可繼續交接 demo。",
+            type="release",
+            title="Demo 有座位準備釋出",
+            body="你已收藏此自修室，可以按接位開始交接 demo。",
             created_at=iso(seeded_at - timedelta(minutes=2)),
             room_id=room_item.room_id,
             release_id=release.release_id,
@@ -5197,7 +5484,7 @@ def seed_demo_state() -> dict[str, Any]:
         "suggested_demo_steps": [
             "Log in as demo.queue@stu.vtc.edu.hk with DemoQueue123!.",
             f"Open {room_item.name_zh} and confirm the open release is visible.",
-            "Accept the release, then log in as demo.owner@stu.vtc.edu.hk with DemoOwner123! to confirm handover.",
+            "Claim the release, then log in as demo.owner@stu.vtc.edu.hk with DemoOwner123! to confirm handover.",
         ],
     }
 
@@ -5224,14 +5511,14 @@ def complete_demo_handover() -> dict[str, Any]:
             entry = QueueEntry(
                 queue_id="demo_queue_entry_001",
                 user_id=queue_student.user_id,
-                status="active_claim",
+                status="accepted",
                 joined_at=iso(now() - timedelta(minutes=2)),
-                claim_expires_at=iso(now() + timedelta(minutes=3)),
+                arrival_expires_at=iso(parse_dt(release.expected_release_at) + timedelta(minutes=10)),
             )
             release.queue.append(entry)
         if entry.status not in {"accepted", "completed"}:
             entry.status = "accepted"
-            entry.arrival_expires_at = iso(parse_dt(release.expected_release_at) + timedelta(minutes=2))
+            entry.arrival_expires_at = iso(parse_dt(release.expected_release_at) + timedelta(minutes=10))
 
         release.accepted_user_id = queue_student.user_id
         release.status = "claimed"

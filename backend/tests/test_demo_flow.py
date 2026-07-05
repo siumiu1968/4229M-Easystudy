@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -986,7 +986,10 @@ def test_student_card_prompt_extracts_only_required_identity_fields() -> None:
     assert "status, confidence, reason, student_name, school_name" in task_prompt
 
 
-def test_manual_full_seat_handover_flow(client: TestClient) -> None:
+def test_manual_full_seat_handover_flow(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    base_time = datetime(2026, 7, 4, 2, 0, tzinfo=timezone.utc)
+    current_time = base_time
+    monkeypatch.setattr(main, "now", lambda: current_time)
     occupant = _verify_student(
         client,
         _register(client, "occupant@example.com", "Seat Owner", "S10001")["user_id"],
@@ -1031,19 +1034,16 @@ def test_manual_full_seat_handover_flow(client: TestClient) -> None:
 
     queued = _json(client.post(f"/api/releases/{release['release_id']}/queue", json={"user_id": seeker["user_id"]}))
     assert queued["release_id"] == release["release_id"]
-    assert queued["status"] == "open"
-    assert queued["my_queue_status"] == "active_claim"
+    assert queued["status"] == "claimed"
+    assert queued["accepted_user_id"] == seeker["user_id"]
+    assert queued["my_queue_status"] == "accepted"
     assert queued["my_queue_position"] == 1
     assert queued["queue_count"] == 1
-
-    accepted = _json(client.post(f"/api/releases/{release['release_id']}/accept", json={"user_id": seeker["user_id"]}))
-    assert accepted["status"] == "claimed"
-    assert accepted["accepted_user_id"] == seeker["user_id"]
-    assert accepted["my_queue_status"] == "accepted"
-    assert accepted["can_confirm_handover"] is True
-    handover_id = accepted["handover_id"]
+    assert queued["can_confirm_handover"] is False
+    handover_id = queued["handover_id"]
     assert handover_id
 
+    current_time = base_time + timedelta(minutes=10, seconds=1)
     owner_confirmed = _json(
         client.post(f"/api/handovers/{release['release_id']}/confirm", json={"user_id": occupant["user_id"]})
     )
@@ -1085,7 +1085,7 @@ def test_manual_full_seat_handover_flow(client: TestClient) -> None:
     assert main.DATA_FILE.parent.exists()
 
 
-def test_open_release_expires_two_minutes_after_expected_time_without_queue(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_open_release_expires_at_expected_time_without_claim_and_cancels_session(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     base_time = datetime(2026, 7, 4, 2, 0, tzinfo=timezone.utc)
     current_time = base_time
     monkeypatch.setattr(main, "now", lambda: current_time)
@@ -1115,14 +1115,107 @@ def test_open_release_expires_two_minutes_after_expected_time_without_queue(clie
         )
     )
 
-    current_time = base_time.replace(minute=13)
+    current_time = base_time.replace(minute=10, second=1)
     visible = _json(client.get("/api/releases", params={"room_id": room_id, "user_id": seeker["user_id"]}))
     profile = _json(client.get(f"/api/users/{occupant['user_id']}/profile"))
 
     assert all(item["release_id"] != release_payload["release"]["release_id"] for item in visible)
     assert main.release_offers[release_payload["release"]["release_id"]].status == "expired"
     assert profile["active_release"] is None
-    assert profile["active_session"]["status"] == "active"
+    assert profile["active_session"] is None
+
+
+def test_expired_release_reconciles_stale_active_session(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    base_time = datetime(2026, 7, 4, 2, 30, tzinfo=timezone.utc)
+    monkeypatch.setattr(main, "now", lambda: base_time)
+    occupant = _verify_student(
+        client,
+        _register(client, "stale.owner@example.com", "Stale Owner", "S44001")["user_id"],
+        "S44001",
+    )
+    room_id = "yuen-long-public-library-study-room"
+    session = main.SeatSession(
+        session_id="session_stale_expired_release",
+        room_id=room_id,
+        seat_number=60,
+        user_id=occupant["user_id"],
+        status="active",
+        registered_at=main.iso(base_time - timedelta(hours=2)),
+        verification_status="waived",
+        release_id=None,
+    )
+    main.seat_sessions[session.session_id] = session
+    main.release_offers["release_stale_expired"] = main.ReleaseOffer(
+        release_id="release_stale_expired",
+        session_id=session.session_id,
+        room_id=room_id,
+        seat_number=60,
+        occupant_user_id=occupant["user_id"],
+        expected_release_at=main.iso(base_time - timedelta(minutes=5)),
+        priority_until=main.iso(base_time - timedelta(minutes=14)),
+        status="expired",
+        created_at=main.iso(base_time - timedelta(minutes=20)),
+    )
+
+    profile = _json(client.get(f"/api/users/{occupant['user_id']}/profile"))
+    assert profile["active_session"] is None
+    assert main.seat_sessions[session.session_id].status == "cancelled"
+
+
+def test_claimed_release_is_hidden_from_others_and_auto_cancels_after_ten_minutes(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    base_time = datetime(2026, 7, 4, 2, 0, tzinfo=timezone.utc)
+    current_time = base_time
+    monkeypatch.setattr(main, "now", lambda: current_time)
+
+    occupant = _verify_student(
+        client,
+        _register(client, "claim.owner@example.com", "Claim Owner", "S33001")["user_id"],
+        "S33001",
+    )
+    seeker = _verify_student(
+        client,
+        _register(client, "claim.seeker@example.com", "Claim Seeker", "S33002")["user_id"],
+        "S33002",
+    )
+    other = _register(client, "claim.other@example.com", "Claim Other", "S33003")
+    room_id = "yuen-long-public-library-study-room"
+
+    session_payload = _json(
+        client.post(
+            "/api/seat-sessions",
+            json={
+                "user_id": occupant["user_id"],
+                "room_id": room_id,
+                "seat_number": 61,
+            },
+        )
+    )
+    release_payload = _json(
+        client.post(
+            f"/api/seat-sessions/{session_payload['session']['session_id']}/release",
+            json={"user_id": occupant["user_id"], "minutes_from_now": 10},
+        )
+    )
+    release_id = release_payload["release"]["release_id"]
+
+    claimed = _json(client.post(f"/api/releases/{release_id}/queue", json={"user_id": seeker["user_id"]}))
+    assert claimed["status"] == "claimed"
+    assert claimed["my_queue_status"] == "accepted"
+    handover_id = claimed["handover_id"]
+
+    hidden = _json(client.get("/api/releases", params={"room_id": room_id, "user_id": other["user_id"]}))
+    assert all(item["release_id"] != release_id for item in hidden)
+
+    current_time = base_time.replace(minute=20, second=1)
+    _json(client.get("/api/releases", params={"room_id": room_id, "user_id": seeker["user_id"]}))
+
+    assert main.release_offers[release_id].status == "cancelled"
+    assert main.handover_records[handover_id].status == "cancelled"
+    assert _json(client.get(f"/api/users/{occupant['user_id']}/profile"))["active_session"] is None
+    assert _json(client.get(f"/api/users/{seeker['user_id']}/profile"))["active_session"] is None
 
 
 def test_handover_report_ai_review_deducts_once(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1158,11 +1251,11 @@ def test_handover_report_ai_review_deducts_once(client: TestClient, monkeypatch:
         "image_mime_type": "image/jpeg",
     }
     first = _json(client.post(f"/api/handovers/{handover.handover_id}/reports", json=payload))
-    assert first["report"]["score_delta"] == -10
+    assert first["report"]["score_delta"] == -20
     assert first["report"]["score_applied"] is True
     assert first["report"]["ai_verdict"] == "reasonable"
     assert first["report"]["ai_confidence"] == 92
-    assert first["reported_user"]["trust_score"] == 90
+    assert first["reported_user"]["trust_score"] == 80
     assert calls == 1
 
     duplicate = client.post(f"/api/handovers/{handover.handover_id}/reports", json=payload)
@@ -1171,7 +1264,7 @@ def test_handover_report_ai_review_deducts_once(client: TestClient, monkeypatch:
     profile = _json(client.get(f"/api/users/{reporter['user_id']}/profile"))
     assert profile["reports_made_by_me"][0]["handover_id"] == handover.handover_id
     assert "evidence_image_base64" not in profile["reports_made_by_me"][0]
-    assert _json(client.get(f"/api/users/{reported['user_id']}/profile"))["user"]["trust_score"] == 90
+    assert _json(client.get(f"/api/users/{reported['user_id']}/profile"))["user"]["trust_score"] == 80
 
 
 def test_handover_report_unreasonable_goes_to_manual_review_without_penalty(
@@ -1212,8 +1305,50 @@ def test_handover_report_unreasonable_goes_to_manual_review_without_penalty(
     )
     assert response["report"]["score_delta"] == 0
     assert response["report"]["score_applied"] is False
-    assert response["report"]["status"] == "reviewing"
+    assert response["report"]["status"] == "rejected"
     assert response["report"]["evidence_status"] == "rejected"
+    assert response["reported_user"]["trust_score"] == 100
+
+
+def test_handover_report_medium_confidence_goes_to_manual_review_without_penalty(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reporter = _register(client, "reporter3@example.com", "Reporter Three", "S30005")
+    reported = _register(client, "reported3@example.com", "Reported Three", "S30006")
+    handover = main.HandoverRecord(
+        handover_id="handover_report_medium_review",
+        release_id="release_report_medium_review",
+        room_id="kowloon-public-library-study-room",
+        seat_number=18,
+        from_user_id=reported["user_id"],
+        to_user_id=reporter["user_id"],
+        status="pending",
+    )
+    main.handover_records[handover.handover_id] = handover
+
+    monkeypatch.setattr(main, "DASHSCOPE_API_KEY", "sk-test")
+    monkeypatch.setattr(
+        main,
+        "verify_report_with_dashscope",
+        lambda *args, **kwargs: ("reasonable", 65, "The evidence may support the complaint but is unclear."),
+    )
+    response = _json(
+        client.post(
+            f"/api/handovers/{handover.handover_id}/reports",
+            json={
+                "reporter_user_id": reporter["user_id"],
+                "reported_user_id": reported["user_id"],
+                "reason": "對方沒有準時到場交接座位。",
+                "image_base64": "aGk=",
+                "image_mime_type": "image/jpeg",
+            },
+        )
+    )
+    assert response["report"]["score_delta"] == 0
+    assert response["report"]["score_applied"] is False
+    assert response["report"]["status"] == "reviewing"
+    assert response["report"]["evidence_status"] == "manual_review"
     assert response["reported_user"]["trust_score"] == 100
 
 
@@ -1228,9 +1363,9 @@ def test_seeded_test_data_contract(client: TestClient) -> None:
     assert seeded["seat_session"]["release_id"] == seeded["release"]["release_id"]
     assert seeded["release"]["status"] == "open"
     assert seeded["release"]["visible_to_queue_student"] is True
-    assert seeded["release"]["queue_count"] == 1
-    assert seeded["release"]["queue_student_status"] == "active_claim"
-    assert seeded["release"]["queue_student_can_accept"] is True
+    assert seeded["release"]["queue_count"] == 0
+    assert seeded["release"]["queue_student_status"] is None
+    assert seeded["release"]["queue_student_can_accept"] is False
     assert seeded["credentials"]["seat_owner"]["email"] == "demo.owner@stu.vtc.edu.hk"
     assert seeded["credentials"]["queue_student"]["email"] == "demo.queue@stu.vtc.edu.hk"
 
@@ -1252,11 +1387,12 @@ def test_seeded_test_data_contract(client: TestClient) -> None:
     assert occupant_profile["active_release"]["release_id"] == release_id
     assert seeker_profile["active_session"] is None
 
-    accepted = _json(client.post(f"/api/releases/{release_id}/accept", json={"user_id": queue_student_id}))
+    accepted = _json(client.post(f"/api/releases/{release_id}/queue", json={"user_id": queue_student_id}))
     assert accepted["status"] == "claimed"
     assert accepted["my_queue_status"] == "accepted"
-    assert accepted["can_confirm_handover"] is True
+    assert accepted["can_confirm_handover"] is False
     handover_id = accepted["handover_id"]
+    main.release_offers[release_id].expected_release_at = main.iso(main.now() - timedelta(seconds=1))
 
     owner_confirmed = _json(client.post(f"/api/handovers/{release_id}/confirm", json={"user_id": owner_id}))
     assert owner_confirmed["handover"]["status"] == "pending"

@@ -14,6 +14,7 @@ import {
   NotificationsResponse,
   OccupancyLevel,
   ReleaseNotificationSettings,
+  ReleaseChat,
   ReleaseOffer,
   Room,
   SeatMapResponse,
@@ -268,6 +269,15 @@ export const api = {
     return request<{ release: ReleaseOffer; handover: HandoverRecord }>(`/handovers/${releaseId}/confirm`, {
       method: 'POST',
       body: JSON.stringify({ user_id: userId }),
+    });
+  },
+  getReleaseChat(releaseId: string, userId: string): Promise<ReleaseChat> {
+    return request<ReleaseChat>(`/releases/${releaseId}/chat${query({ user_id: userId })}`);
+  },
+  sendReleaseChatMessage(releaseId: string, input: { user_id: string; body: string }): Promise<ReleaseChat> {
+    return request<ReleaseChat>(`/releases/${releaseId}/chat`, {
+      method: 'POST',
+      body: JSON.stringify(input),
     });
   },
   reportAvailability(roomId: string, userId: string, level: Exclude<OccupancyLevel, 'no_data'>): Promise<{ room: Room }> {
