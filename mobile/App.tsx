@@ -1549,6 +1549,29 @@ function avatarStorageKey(userId: string) {
   return `${AVATAR_STORAGE_KEY}.${userId}`;
 }
 
+function isTemporaryAvatarUri(uri: string | null) {
+  if (!uri) return false;
+  return uri.startsWith('blob:') || uri.startsWith('file:') || uri.startsWith('content:');
+}
+
+async function dataUriFromBlobUri(uri: string) {
+  if (!IS_WEB || typeof FileReader === 'undefined' || !uri.startsWith('blob:')) return uri;
+  const response = await fetch(uri);
+  const blob = await response.blob();
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read avatar image'));
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Failed to encode avatar image'));
+      }
+    };
+    reader.readAsDataURL(blob);
+  });
+}
+
 function canAccessAdmin(user: AppUser | null) {
   return Boolean(user && ADMIN_EMAILS.has(user.email.toLowerCase()));
 }
@@ -2022,7 +2045,16 @@ export default function App() {
         setAvatarDraftUri(null);
         return;
       }
-      const savedAvatar = await AsyncStorage.getItem(avatarStorageKey(currentUser.user_id));
+      const storageKey = avatarStorageKey(currentUser.user_id);
+      const savedAvatar = await AsyncStorage.getItem(storageKey);
+      if (isTemporaryAvatarUri(savedAvatar)) {
+        await AsyncStorage.removeItem(storageKey);
+        if (!cancelled) {
+          setAvatarUri(null);
+          setAvatarDraftUri(null);
+        }
+        return;
+      }
       if (!cancelled) {
         setAvatarUri(savedAvatar);
         setAvatarDraftUri(null);
@@ -2531,9 +2563,11 @@ export default function App() {
             { crop: avatarCropRect(avatarCrop, avatarDraftSize) },
             { resize: { width: AVATAR_OUTPUT_SIZE, height: AVATAR_OUTPUT_SIZE } },
           ],
-          { compress: 0.9, format: ImageManipulator.SaveFormat.JPEG },
+          { base64: true, compress: 0.9, format: ImageManipulator.SaveFormat.JPEG },
         );
-        nextUri = result.uri;
+        nextUri = result.base64 ? `data:image/jpeg;base64,${result.base64}` : await dataUriFromBlobUri(result.uri);
+      } else {
+        nextUri = await dataUriFromBlobUri(avatarDraftUri);
       }
       await AsyncStorage.setItem(avatarStorageKey(user.user_id), nextUri);
       setAvatarUri(nextUri);
