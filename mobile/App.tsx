@@ -11,6 +11,7 @@ import {
   Animated,
   Easing,
   Image,
+  type ImageStyle,
   type ImageSourcePropType,
   DimensionValue,
   LogBox,
@@ -7992,8 +7993,9 @@ function createStyles(theme: StitchTheme) {
     width: '100%',
   },
   homeSearchHeroImageDark: {
-    left: '-5%',
-    width: '106%',
+    left: '-10%',
+    width: '110%',
+    ...(IS_WEB ? ({ objectPosition: 'right center' } as ImageStyle) : null),
   },
   homeSearchHeroOverlay: {
     gap: 15,
