@@ -2106,6 +2106,7 @@ export default function App() {
   const { colors, screenGradient, styles } = design;
   const [authReady, setAuthReady] = useState(false);
   const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
+  const currentUserRef = useRef<AppUser | null>(null);
   const [guestMode, setGuestMode] = useState(false);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [avatarDraftUri, setAvatarDraftUri] = useState<string | null>(null);
@@ -2165,6 +2166,10 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [studentVerificationDialog, setStudentVerificationDialog] = useState<StudentVerificationDialogState | null>(null);
   const scheduledReleaseNotificationIds = useRef<string[]>([]);
+
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
   const resolveRoomCover = useCallback<RoomCoverResolver>(
     (room) => roomCoverSource(room, roomCoverOverrides),
     [roomCoverOverrides],
@@ -2440,6 +2445,13 @@ export default function App() {
     },
     [currentUser],
   );
+  const refreshUserDataRef = useRef(refreshUserData);
+  const loadRoomSideDataRef = useRef(loadRoomSideData);
+
+  useEffect(() => {
+    refreshUserDataRef.current = refreshUserData;
+    loadRoomSideDataRef.current = loadRoomSideData;
+  }, [loadRoomSideData, refreshUserData]);
 
   const requestReleaseNotificationPermission = useCallback(async () => {
     if (IS_WEB) {
@@ -2567,6 +2579,24 @@ export default function App() {
       loadRoomSideData(selectedRoom.room_id);
     }
   }, [currentUser, loadRoomSideData, selectedRoom, tab]);
+
+  useEffect(() => {
+    const userId = currentUser?.user_id;
+    const roomId = selectedRoom?.room_id;
+    if (!userId || guestMode || (tab !== 'releases' && tab !== 'room')) return undefined;
+    const refreshVisibleReleases = () => {
+      const user = currentUserRef.current;
+      if (!user || user.user_id !== userId) return;
+      if (tab === 'room' && roomId) {
+        void loadRoomSideDataRef.current(roomId, user).catch(() => undefined);
+        return;
+      }
+      void refreshUserDataRef.current(user).catch(() => undefined);
+    };
+    refreshVisibleReleases();
+    const timer = setInterval(refreshVisibleReleases, 15000);
+    return () => clearInterval(timer);
+  }, [currentUser?.user_id, guestMode, selectedRoom?.room_id, tab]);
 
   useEffect(() => {
     if (guestMode && tab !== 'home') {
@@ -2742,6 +2772,9 @@ export default function App() {
   function selectMainTab(nextTab: MainTab) {
     setHeaderMenuCloseSignal((value) => value + 1);
     setTab(nextTab);
+    if (currentUser && !guestMode && (nextTab === 'releases' || nextTab === 'room')) {
+      void refreshUserData(currentUser).catch(() => undefined);
+    }
   }
 
   function openAdminPanel() {

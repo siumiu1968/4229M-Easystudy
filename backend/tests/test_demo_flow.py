@@ -1085,6 +1085,46 @@ def test_manual_full_seat_handover_flow(client: TestClient) -> None:
     assert main.DATA_FILE.parent.exists()
 
 
+def test_open_release_expires_two_minutes_after_expected_time_without_queue(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    base_time = datetime(2026, 7, 4, 2, 0, tzinfo=timezone.utc)
+    current_time = base_time
+    monkeypatch.setattr(main, "now", lambda: current_time)
+
+    occupant = _verify_student(
+        client,
+        _register(client, "grace.owner@example.com", "Grace Owner", "S11001")["user_id"],
+        "S11001",
+    )
+    seeker = _register(client, "grace.seeker@example.com", "Grace Seeker", "S22002")
+    room_id = "yuen-long-public-library-study-room"
+
+    session_payload = _json(
+        client.post(
+            "/api/seat-sessions",
+            json={
+                "user_id": occupant["user_id"],
+                "room_id": room_id,
+                "seat_number": 60,
+            },
+        )
+    )
+    release_payload = _json(
+        client.post(
+            f"/api/seat-sessions/{session_payload['session']['session_id']}/release",
+            json={"user_id": occupant["user_id"], "minutes_from_now": 10},
+        )
+    )
+
+    current_time = base_time.replace(minute=13)
+    visible = _json(client.get("/api/releases", params={"room_id": room_id, "user_id": seeker["user_id"]}))
+    profile = _json(client.get(f"/api/users/{occupant['user_id']}/profile"))
+
+    assert all(item["release_id"] != release_payload["release"]["release_id"] for item in visible)
+    assert main.release_offers[release_payload["release"]["release_id"]].status == "expired"
+    assert profile["active_release"] is None
+    assert profile["active_session"]["status"] == "active"
+
+
 def test_handover_report_ai_review_deducts_once(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     reporter = _register(client, "reporter@example.com", "Reporter", "S30001")
     reported = _register(client, "reported@example.com", "Reported", "S30002")
