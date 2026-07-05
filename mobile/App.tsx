@@ -537,8 +537,6 @@ const APP_COPY = {
     bottomAskAi: 'ASK AI',
     bottomFocus: '專注',
     bottomProfile: '我的',
-    profileMore: '更多',
-    profileMoreBody: 'AI 助手與其他工具集中在這裡。',
     aulamaChatMoreTitle: 'Aulama Chat',
     aulamaChatMoreBody: '用同一個 Aulama ID 開啟 AI 助手。',
     appOccupancy: 'App 佔用',
@@ -1048,8 +1046,6 @@ const APP_COPY = {
     bottomAskAi: 'ASK AI',
     bottomFocus: 'Focus',
     bottomProfile: 'Me',
-    profileMore: 'More',
-    profileMoreBody: 'AI assistant and extra tools live here.',
     aulamaChatMoreTitle: 'Aulama Chat',
     aulamaChatMoreBody: 'Open the AI assistant with the same Aulama ID.',
     appOccupancy: 'App occupancy',
@@ -5791,7 +5787,7 @@ function ReleaseEmptyState() {
   );
 }
 
-type ProfilePanelKey = 'student' | 'seat' | 'release' | 'more';
+type ProfilePanelKey = 'student' | 'seat' | 'release';
 
 function ProfileScreen({
   profile,
@@ -5903,7 +5899,6 @@ function ProfileScreen({
   const studentVerificationExpanded = activeProfilePanel === 'student';
   const currentSeatExpanded = activeProfilePanel === 'seat';
   const releaseControlExpanded = activeProfilePanel === 'release';
-  const moreExpanded = activeProfilePanel === 'more';
   const parsedReleaseMinutes = Number.parseInt(releaseMinutes, 10);
   const normalizedReleaseMinutes = Number.isFinite(parsedReleaseMinutes) ? Math.max(10, parsedReleaseMinutes) : 10;
   const adjustReleaseMinutes = (delta: number) => {
@@ -6001,14 +5996,6 @@ function ProfileScreen({
           tone="tomato"
           expanded={releaseControlExpanded}
           onPress={() => toggleProfilePanel('release')}
-        />
-        <ProfileStatCard
-          icon={Menu}
-          value={copy.profileMore}
-          label={copy.profileMoreBody}
-          tone="blue"
-          expanded={moreExpanded}
-          onPress={() => toggleProfilePanel('more')}
         />
       </View>
 
@@ -6143,19 +6130,14 @@ function ProfileScreen({
         </View>
       </AnimatedReveal>
 
-      <AnimatedReveal visible={moreExpanded} onExitComplete={handleProfilePanelExitComplete}>
-        <View style={styles.card}>
-          <CardTitleWithIcon icon={Menu} title={copy.profileMore} />
-          <Pressable style={styles.profileMoreAction} onPress={onOpenAulamaChat}>
-            <Image source={askAiIcon} style={styles.profileMoreActionIcon} accessibilityLabel={copy.bottomAskAi} />
-            <View style={styles.flex}>
-              <Text style={styles.recordTitle}>{copy.aulamaChatMoreTitle}</Text>
-              <Text style={styles.mutedText}>{copy.aulamaChatMoreBody}</Text>
-            </View>
-            <ArrowRight color={colors.primary} size={18} strokeWidth={2.6} />
-          </Pressable>
+      <Pressable style={styles.profileMoreAction} onPress={onOpenAulamaChat}>
+        <Image source={askAiIcon} style={styles.profileMoreActionIcon} accessibilityLabel={copy.bottomAskAi} />
+        <View style={styles.flex}>
+          <Text style={styles.recordTitle}>{copy.aulamaChatMoreTitle}</Text>
+          <Text style={styles.mutedText}>{copy.aulamaChatMoreBody}</Text>
         </View>
-      </AnimatedReveal>
+        <ArrowRight color={colors.primary} size={18} strokeWidth={2.6} />
+      </Pressable>
 
       <DownloadAppCard onDownload={openAndroidAppDownload} />
 
