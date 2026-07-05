@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { createContext, createElement, type ReactNode, type Ref, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -105,11 +106,13 @@ import {
   HandoverRecord,
   NotificationItem,
   OccupancyLevel,
+  ReleaseNotificationSettings,
   ReleaseOffer,
   Room,
   SeatChoice,
   StudyRoomOpeningStatus,
   UserProfile,
+  WeekdayKey,
 } from './src/types/easystudy';
 import { getTheme, lightTheme, StitchTheme } from './src/theme/stitchTheme';
 
@@ -181,6 +184,8 @@ const AUTH_STORAGE_KEY = 'easystudy.auth.v2';
 const THEME_STORAGE_KEY = 'easystudy.theme.v1';
 const LANGUAGE_STORAGE_KEY = 'easystudy.language.v1';
 const AVATAR_STORAGE_KEY = 'easystudy.avatar.v1';
+const RELEASE_NOTIFICATION_SETTINGS_STORAGE_KEY = 'easystudy.release-notifications.v1';
+const RELEASE_NOTIFICATION_CHANNEL_ID = 'seat-releases';
 const ANDROID_APK_DOWNLOAD_URL = 'https://aulama.org/easystudy/downloads/EasyStudy-aulama-release.apk';
 const AULAMA_CHAT_URL = 'https://aulama.org/chat/';
 const AULAMA_ORIGIN = 'https://aulama.org';
@@ -194,6 +199,16 @@ const ADMIN_EMAILS = new Set([
   '250235930@stu.vtc.edu.hk',
 ]);
 const IS_WEB = Platform.OS === 'web';
+if (!IS_WEB) {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  });
+}
 const TURNSTILE_CONFIG_URL = process.env?.EXPO_PUBLIC_TURNSTILE_CONFIG_URL?.trim() || '/hermes-auth/turnstile/config';
 const TURNSTILE_SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 type GradientStops = readonly [string, string, ...string[]];
@@ -231,6 +246,7 @@ type AuthMode = 'signIn' | 'register';
 type AuthStep = 'welcome' | 'human' | 'form';
 type FocusMode = 'focus' | 'break';
 type FocusSound = 'silent' | 'forest' | 'rain' | 'whiteNoise';
+type NotificationPermissionState = 'unknown' | 'granted' | 'denied' | 'web';
 type RoomCoverResolver = (room: Pick<Room, 'room_id'>) => ImageSourcePropType;
 type RoomImageSelection = {
   room_id?: string;
@@ -242,6 +258,13 @@ type RoomImageSelection = {
 };
 type RoomImageLibraryResponse = {
   selections?: Record<string, RoomImageSelection>;
+};
+const WEEKDAY_OPTIONS: WeekdayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const DEFAULT_RELEASE_NOTIFICATION_SETTINGS: ReleaseNotificationSettings = {
+  enabled: true,
+  days: ['mon', 'tue', 'wed', 'thu', 'fri'],
+  start_time: '15:00',
+  end_time: '22:00',
 };
 type StudentVerificationDialogState = {
   tone: 'loading' | 'success' | 'manual';
@@ -446,12 +469,19 @@ const APP_COPY = {
     flowDisclosureOpen: '展開',
     flowDisclosureClose: '收起',
     quickStartTitle: '快速操作',
-    quickFindTitle: '尋找自修室',
-    quickFindBody: '附近的自修室',
+    quickFindTitle: '快速找位',
+    quickFindBody: '收藏釋出或其他自修室',
     quickFindAction: '尋找',
-    quickRegisterTitle: '我的自修室',
-    quickRegisterBody: '管理預訂',
+    quickFindChooserTitle: '想如何找位？',
+    quickFindFavoriteReleases: '查看已收藏的自修室',
+    quickFindFavoriteReleasesBody: '只看常用自修室的釋出座位。',
+    quickFindOtherRooms: '選擇其他自修室',
+    quickFindOtherRoomsBody: '前往自修室列表，選擇想找位的地點。',
+    quickFindRoomPrompt: '請選擇你想找位的自修室。',
+    quickRegisterTitle: '登記座位',
+    quickRegisterBody: '選擇目前身處的自修室',
     quickRegisterAction: '登記',
+    quickRegisterRoomPrompt: '請選擇你現在身處的自修室。',
     quickBrowseTitle: '低佔用',
     quickBrowseBody: '按 App 用戶佔用率排序。',
     quickBrowseAction: '瀏覽',
@@ -538,6 +568,22 @@ const APP_COPY = {
     noSeatReleases: '暫時無座位準備釋出。',
     releasesTitle: '釋出座位',
     releasesSubtitle: '收藏常用自修室後，才會收到相關釋出通知；學生驗證用戶會較早看到。',
+    releaseFavoriteOnlyHint: '此頁只顯示你已收藏自修室的釋出座位。',
+    releaseNotifyTitle: '釋出通知',
+    releaseNotifyBody: '只通知已收藏自修室；頁面仍會照常顯示可輪候座位。',
+    releaseNotifyEnabled: '接收通知',
+    releaseNotifyDisabled: '暫停通知',
+    releaseNotifyDays: '通知日子',
+    releaseNotifyStart: '開始時間',
+    releaseNotifyEnd: '結束時間',
+    releaseNotifyPermissionGranted: '系統通知已允許',
+    releaseNotifyPermissionDenied: '系統通知未允許；請到手機設定開啟。',
+    releaseNotifyPermissionWeb: '網頁版會儲存設定；APK 版會彈出系統通知。',
+    releaseNotifyFavoriteRooms: '已收藏自修室',
+    releaseNotifySave: '儲存通知設定',
+    releaseNotifySaved: '通知設定已更新。',
+    releaseNotifyInvalid: '請使用 24 小時格式，例如 15:00。',
+    releaseNotifyOffSummary: '通知已關閉',
     releaseEmptyTitle: '暫時未有可輪候座位',
     releaseEmptyBody: '有人提前釋出時才會出現卡片。收藏常去自修室後，只會收到相關自修室通知。',
     releaseEmptyFavorite: '收藏後接收通知',
@@ -908,12 +954,19 @@ const APP_COPY = {
     flowDisclosureOpen: 'Expand',
     flowDisclosureClose: 'Collapse',
     quickStartTitle: 'Quick actions',
-    quickFindTitle: 'Find study room',
-    quickFindBody: 'Nearby study rooms',
+    quickFindTitle: 'Find a seat',
+    quickFindBody: 'Saved releases or another room',
     quickFindAction: 'Find',
-    quickRegisterTitle: 'My study room',
-    quickRegisterBody: 'Manage booking',
+    quickFindChooserTitle: 'How do you want to find a seat?',
+    quickFindFavoriteReleases: 'View favourite study rooms',
+    quickFindFavoriteReleasesBody: 'Only show releases from saved rooms.',
+    quickFindOtherRooms: 'Choose another study room',
+    quickFindOtherRoomsBody: 'Go to the study-room list and pick a place.',
+    quickFindRoomPrompt: 'Choose the study room where you want to find a seat.',
+    quickRegisterTitle: 'Register seat',
+    quickRegisterBody: 'Choose your current study room',
     quickRegisterAction: 'Register',
+    quickRegisterRoomPrompt: 'Choose the study room you are currently in.',
     quickBrowseTitle: 'Quiet rooms',
     quickBrowseBody: 'Sort by app-user occupancy and read low / medium / high levels. Guest mode can use this too.',
     quickBrowseAction: 'Browse',
@@ -1000,6 +1053,22 @@ const APP_COPY = {
     noSeatReleases: 'No seats are preparing to release yet.',
     releasesTitle: 'Seat releases',
     releasesSubtitle: 'Shows seat releases visible to you. Favourite study rooms receive notifications, and verified students can see releases about 1 minute earlier.',
+    releaseFavoriteOnlyHint: 'This page only shows releases from your favourite study rooms.',
+    releaseNotifyTitle: 'Release notifications',
+    releaseNotifyBody: 'Only favourite rooms trigger notifications. Visible release cards still stay on this page.',
+    releaseNotifyEnabled: 'Notifications on',
+    releaseNotifyDisabled: 'Notifications off',
+    releaseNotifyDays: 'Notify on',
+    releaseNotifyStart: 'Start time',
+    releaseNotifyEnd: 'End time',
+    releaseNotifyPermissionGranted: 'System notifications allowed',
+    releaseNotifyPermissionDenied: 'System notifications are blocked. Enable them in device settings.',
+    releaseNotifyPermissionWeb: 'Web saves the setting; the APK can show system notifications.',
+    releaseNotifyFavoriteRooms: 'Favourite rooms',
+    releaseNotifySave: 'Save notification settings',
+    releaseNotifySaved: 'Notification settings updated.',
+    releaseNotifyInvalid: 'Use 24-hour time, for example 15:00.',
+    releaseNotifyOffSummary: 'Notifications are off',
     releaseEmptyTitle: 'No seats are available to queue yet',
     releaseEmptyBody: 'Cards appear only when someone schedules a release. Favourite your regular study rooms to receive relevant notifications only.',
     releaseEmptyFavorite: 'Favourite rooms for alerts',
@@ -1538,6 +1607,87 @@ function formatNotificationBody(body: string, language: AppLanguage = 'zh-Hant')
   return body.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\+00:00|Z)/g, (value) => formatTime(value, language));
 }
 
+function releaseNotificationStorageKey(userId: string) {
+  return `${RELEASE_NOTIFICATION_SETTINGS_STORAGE_KEY}:${userId}`;
+}
+
+function isValidTimeValue(value: string) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+function normalizeReleaseNotificationSettings(settings?: ReleaseNotificationSettings | null): ReleaseNotificationSettings {
+  const days = (settings?.days ?? DEFAULT_RELEASE_NOTIFICATION_SETTINGS.days).filter((day) => WEEKDAY_OPTIONS.includes(day));
+  return {
+    enabled: settings?.enabled ?? DEFAULT_RELEASE_NOTIFICATION_SETTINGS.enabled,
+    days: days.length ? Array.from(new Set(days)) : DEFAULT_RELEASE_NOTIFICATION_SETTINGS.days,
+    start_time: isValidTimeValue(settings?.start_time ?? '') ? settings!.start_time : DEFAULT_RELEASE_NOTIFICATION_SETTINGS.start_time,
+    end_time: isValidTimeValue(settings?.end_time ?? '') ? settings!.end_time : DEFAULT_RELEASE_NOTIFICATION_SETTINGS.end_time,
+  };
+}
+
+function weekdayLabel(day: WeekdayKey, language: AppLanguage) {
+  const zh: Record<WeekdayKey, string> = {
+    mon: '一',
+    tue: '二',
+    wed: '三',
+    thu: '四',
+    fri: '五',
+    sat: '六',
+    sun: '日',
+  };
+  const en: Record<WeekdayKey, string> = {
+    mon: 'Mon',
+    tue: 'Tue',
+    wed: 'Wed',
+    thu: 'Thu',
+    fri: 'Fri',
+    sat: 'Sat',
+    sun: 'Sun',
+  };
+  return language === 'en' ? en[day] : zh[day];
+}
+
+function weekdayKeyForDate(date: Date): WeekdayKey {
+  const mondayBased = (date.getDay() + 6) % 7;
+  return WEEKDAY_OPTIONS[mondayBased];
+}
+
+function minutesFromTimeValue(value: string) {
+  const [hour, minute] = value.split(':').map(Number);
+  return hour * 60 + minute;
+}
+
+function dateMatchesNotificationWindow(date: Date, settings: ReleaseNotificationSettings) {
+  if (!settings.enabled || !settings.days.includes(weekdayKeyForDate(date))) return false;
+  if (!isValidTimeValue(settings.start_time) || !isValidTimeValue(settings.end_time)) return false;
+  const currentMinutes = date.getHours() * 60 + date.getMinutes();
+  const startMinutes = minutesFromTimeValue(settings.start_time);
+  const endMinutes = minutesFromTimeValue(settings.end_time);
+  if (startMinutes <= endMinutes) {
+    return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
+  }
+  return currentMinutes >= startMinutes || currentMinutes <= endMinutes;
+}
+
+function releaseNotificationFireDate(release: ReleaseOffer, user: AppUser | null, settings: ReleaseNotificationSettings) {
+  if (release.status !== 'open' && release.status !== 'claimed') return null;
+  if (release.is_mine || (user?.user_id && user.user_id === release.occupant_user_id)) return null;
+  const expected = new Date(release.expected_release_at);
+  if (Number.isNaN(expected.getTime())) return null;
+  const leadMs = user?.is_student_verified ? 60_000 : 0;
+  const candidate = new Date(expected.getTime() - leadMs);
+  const minimum = new Date(Date.now() + 5_000);
+  const fireDate = candidate.getTime() > minimum.getTime() ? candidate : minimum;
+  if (expected.getTime() < Date.now()) return null;
+  return dateMatchesNotificationWindow(fireDate, settings) ? fireDate : null;
+}
+
+function notificationScheduleSummary(settings: ReleaseNotificationSettings, language: AppLanguage, copy: AppCopy) {
+  const days = settings.days.map((day) => weekdayLabel(day, language)).join(language === 'en' ? ', ' : '、');
+  if (!settings.enabled) return copy.releaseNotifyOffSummary;
+  return `${days} · ${settings.start_time}-${settings.end_time}`;
+}
+
 function peopleCountLabel(count: number, language: AppLanguage, copy: AppCopy) {
   if (language === 'en') {
     return `${count} ${count === 1 ? 'person' : copy.peopleUnit}`;
@@ -1995,6 +2145,8 @@ export default function App() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [releaseNotificationSettings, setReleaseNotificationSettings] = useState<ReleaseNotificationSettings>(DEFAULT_RELEASE_NOTIFICATION_SETTINGS);
+  const [notificationPermissionState, setNotificationPermissionState] = useState<NotificationPermissionState>(IS_WEB ? 'web' : 'unknown');
   const [releaseMinutes, setReleaseMinutes] = useState('10');
   const [appealReason, setAppealReason] = useState('');
   const [focusMode, setFocusMode] = useState<FocusMode>('focus');
@@ -2012,6 +2164,7 @@ export default function App() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [studentVerificationDialog, setStudentVerificationDialog] = useState<StudentVerificationDialogState | null>(null);
+  const scheduledReleaseNotificationIds = useRef<string[]>([]);
   const resolveRoomCover = useCallback<RoomCoverResolver>(
     (room) => roomCoverSource(room, roomCoverOverrides),
     [roomCoverOverrides],
@@ -2077,6 +2230,45 @@ export default function App() {
     restoreAvatar().catch(() => {
       if (!cancelled) setAvatarUri(null);
     });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.user_id]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function restoreReleaseNotificationSettings() {
+      if (!currentUser) {
+        setReleaseNotificationSettings(DEFAULT_RELEASE_NOTIFICATION_SETTINGS);
+        return;
+      }
+
+      const storageKey = releaseNotificationStorageKey(currentUser.user_id);
+      const localSettings = await AsyncStorage.getItem(storageKey);
+      if (localSettings && !cancelled) {
+        try {
+          setReleaseNotificationSettings(normalizeReleaseNotificationSettings(JSON.parse(localSettings)));
+        } catch {
+          setReleaseNotificationSettings(normalizeReleaseNotificationSettings(currentUser.release_notifications));
+        }
+      } else if (!cancelled) {
+        setReleaseNotificationSettings(normalizeReleaseNotificationSettings(currentUser.release_notifications));
+      }
+
+      try {
+        const response = await api.getNotificationSettings(currentUser.user_id);
+        const nextSettings = normalizeReleaseNotificationSettings(response.release_notifications);
+        if (!cancelled) {
+          setReleaseNotificationSettings(nextSettings);
+          await AsyncStorage.setItem(storageKey, JSON.stringify(nextSettings));
+        }
+      } catch {
+        // Keep local settings if the VPS is temporarily unavailable.
+      }
+    }
+
+    restoreReleaseNotificationSettings();
     return () => {
       cancelled = true;
     };
@@ -2171,6 +2363,11 @@ export default function App() {
       }),
     [rooms],
   );
+  const favoriteRoomIds = useMemo(() => new Set(favoriteRooms.map((room) => room.room_id)), [favoriteRooms]);
+  const favoriteReleases = useMemo(
+    () => releases.filter((release) => favoriteRoomIds.has(release.room_id)),
+    [favoriteRoomIds, releases],
+  );
   const nearestLocatedRoom = useMemo(() => nearestRoomForLocation(rooms, userLocation), [rooms, userLocation]);
   const effectiveAreaFilter: AreaFilter = !areaFilterManual && areaFilter === 'all' && nearestLocatedRoom
     ? `district:${nearestLocatedRoom.district}` as AreaFilter
@@ -2213,7 +2410,10 @@ export default function App() {
       setNotifications(nextNotifications.items);
       setUnreadCount(nextNotifications.unread_count);
       setCurrentUser(nextProfile.user);
+      const nextSettings = normalizeReleaseNotificationSettings(nextProfile.user.release_notifications);
+      setReleaseNotificationSettings(nextSettings);
       await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextProfile.user));
+      await AsyncStorage.setItem(releaseNotificationStorageKey(nextProfile.user.user_id), JSON.stringify(nextSettings));
       setSelectedRoomId((current) => current ?? nextRooms[0]?.room_id ?? null);
     },
     [currentUser, loadRooms],
@@ -2240,6 +2440,38 @@ export default function App() {
     },
     [currentUser],
   );
+
+  const requestReleaseNotificationPermission = useCallback(async () => {
+    if (IS_WEB) {
+      setNotificationPermissionState('web');
+      return 'web' as NotificationPermissionState;
+    }
+    try {
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync(RELEASE_NOTIFICATION_CHANNEL_ID, {
+          name: 'Seat releases',
+          importance: Notifications.AndroidImportance.HIGH,
+          vibrationPattern: [0, 250, 250, 250],
+          lightColor: '#8FD7FF',
+        });
+      }
+      const existing = await Notifications.getPermissionsAsync();
+      const finalStatus = existing.status === 'granted'
+        ? existing.status
+        : (await Notifications.requestPermissionsAsync()).status;
+      const nextState: NotificationPermissionState = finalStatus === 'granted' ? 'granted' : 'denied';
+      setNotificationPermissionState(nextState);
+      return nextState;
+    } catch {
+      setNotificationPermissionState('denied');
+      return 'denied' as NotificationPermissionState;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!currentUser || guestMode) return;
+    requestReleaseNotificationPermission().catch(() => undefined);
+  }, [currentUser?.user_id, guestMode, requestReleaseNotificationPermission]);
 
   const requestUserLocation = useCallback(async () => {
     if (userLocation) return true;
@@ -2342,6 +2574,73 @@ export default function App() {
     }
   }, [guestMode, tab]);
 
+  const cancelScheduledReleaseNotifications = useCallback(async () => {
+    if (IS_WEB) return;
+    const scheduledIds = scheduledReleaseNotificationIds.current;
+    scheduledReleaseNotificationIds.current = [];
+    await Promise.all(scheduledIds.map((id) => Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined)));
+  }, []);
+
+  const syncScheduledReleaseNotifications = useCallback(async () => {
+    if (IS_WEB || !currentUser || guestMode) {
+      await cancelScheduledReleaseNotifications();
+      return;
+    }
+
+    const settings = normalizeReleaseNotificationSettings(releaseNotificationSettings);
+    if (!settings.enabled || favoriteReleases.length === 0) {
+      await cancelScheduledReleaseNotifications();
+      return;
+    }
+
+    const permission = notificationPermissionState === 'unknown'
+      ? await requestReleaseNotificationPermission()
+      : notificationPermissionState;
+    if (permission !== 'granted') {
+      await cancelScheduledReleaseNotifications();
+      return;
+    }
+
+    await cancelScheduledReleaseNotifications();
+    const nextScheduledIds: string[] = [];
+    for (const release of favoriteReleases.slice(0, 12)) {
+      const fireDate = releaseNotificationFireDate(release, currentUser, settings);
+      if (!fireDate) continue;
+      const roomName = language === 'en' ? release.room_name : release.room_name_zh;
+      const notificationId = await Notifications.scheduleNotificationAsync({
+        content: {
+          title: copy.releaseNotifyTitle,
+          body: `${roomName} · ${formatTime(release.expected_release_at, language)} · ${peopleCountLabel(release.queue_count, language, copy)}`,
+          data: {
+            release_id: release.release_id,
+            room_id: release.room_id,
+          },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: fireDate,
+          channelId: RELEASE_NOTIFICATION_CHANNEL_ID,
+        },
+      });
+      nextScheduledIds.push(notificationId);
+    }
+    scheduledReleaseNotificationIds.current = nextScheduledIds;
+  }, [
+    cancelScheduledReleaseNotifications,
+    copy,
+    currentUser,
+    favoriteReleases,
+    guestMode,
+    language,
+    notificationPermissionState,
+    releaseNotificationSettings,
+    requestReleaseNotificationPermission,
+  ]);
+
+  useEffect(() => {
+    syncScheduledReleaseNotifications().catch(() => undefined);
+  }, [syncScheduledReleaseNotifications]);
+
   async function run(action: string, fn: () => Promise<void>) {
     setBusy(action);
     setError(null);
@@ -2363,6 +2662,20 @@ export default function App() {
       throw new Error('帳號已被封鎖，請先提交申訴。');
     }
     return currentUser;
+  }
+
+  async function updateReleaseNotificationSettings(nextSettings: ReleaseNotificationSettings) {
+    const user = requireUser();
+    const normalized = normalizeReleaseNotificationSettings(nextSettings);
+    await run('notification-settings', async () => {
+      const response = await api.updateNotificationSettings(user.user_id, normalized);
+      const savedSettings = normalizeReleaseNotificationSettings(response.release_notifications);
+      setReleaseNotificationSettings(savedSettings);
+      setCurrentUser(response.user);
+      await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(response.user));
+      await AsyncStorage.setItem(releaseNotificationStorageKey(user.user_id), JSON.stringify(savedSettings));
+      setMessage(copy.releaseNotifySaved);
+    });
   }
 
   async function enterGuestMode() {
@@ -2443,14 +2756,14 @@ export default function App() {
     });
   }
 
-  async function selectRoom(room: Room) {
+  async function selectRoom(room: Room, mode: RoomMode = 'register') {
     if (guestMode) {
       setMessage('訪客模式只可查看各自修室佔用情況；登入後可登記座位和輪候。');
       return;
     }
     setSelectedRoomId(room.room_id);
     setTab('room');
-    setRoomMode('register');
+    setRoomMode(mode);
     setSelectedSeat(null);
     setSeatPhotoUri(null);
     setSeatPhotoBase64(null);
@@ -3056,8 +3369,7 @@ export default function App() {
         onSortMode={selectSortMode}
         onRoomPress={selectRoom}
         onToggleFavorite={toggleFavorite}
-        onStartFind={() => startRoomFlow('find')}
-        onStartRegister={() => startRoomFlow('register')}
+        onOpenFavoriteReleases={() => selectMainTab('releases')}
         onBrowseQuietRooms={browseQuietRooms}
         onOpenCurrentSeatRoom={openCurrentSeatRoom}
         onManageCurrentSeat={() => setTab('profile')}
@@ -3088,10 +3400,14 @@ export default function App() {
       />
     ) : activeTab === 'releases' ? (
       <ReleasesScreen
-        releases={releases}
+        releases={favoriteReleases}
         currentUser={currentUser}
+        favoriteRoomCount={favoriteRooms.length}
+        notificationPermissionState={notificationPermissionState}
+        notificationSettings={releaseNotificationSettings}
         busy={busy}
         demoUser={currentUser?.user_id === 'demo_queue_student' || currentUser?.user_id === 'demo_seat_owner'}
+        onNotificationSettings={updateReleaseNotificationSettings}
         onCompleteDemo={completeDemoHandoverForScreenshot}
         onQueue={queueRelease}
         onAccept={acceptRelease}
@@ -3970,6 +4286,10 @@ function Header({
     void action();
   }
 
+  function runAndKeepOpen(action: () => void | Promise<void>) {
+    void action();
+  }
+
   return (
     <View style={styles.header}>
       <View style={styles.brandRow}>
@@ -4020,8 +4340,8 @@ function Header({
                 <Text style={styles.headerMenuLabel}>{copy.languageToggle}</Text>
               </View>
               <View style={styles.headerLanguageChoices}>
-                <HeaderLanguageChoice label="繁中" active={language === 'zh-Hant'} onPress={() => closeAndRun(() => onLanguage('zh-Hant'))} />
-                <HeaderLanguageChoice label="English" active={language === 'en'} onPress={() => closeAndRun(() => onLanguage('en'))} />
+                <HeaderLanguageChoice label="繁中" active={language === 'zh-Hant'} onPress={() => runAndKeepOpen(() => onLanguage('zh-Hant'))} />
+                <HeaderLanguageChoice label="English" active={language === 'en'} onPress={() => runAndKeepOpen(() => onLanguage('en'))} />
               </View>
             </View>
             <View style={styles.headerThemeBlock}>
@@ -4034,19 +4354,19 @@ function Header({
                   label="Auto"
                   active={themePreference === 'system'}
                   icon={Settings}
-                  onPress={() => closeAndRun(() => onThemePreference('system'))}
+                  onPress={() => runAndKeepOpen(() => onThemePreference('system'))}
                 />
                 <HeaderThemeChoice
                   label={copy.lightTheme}
                   active={themePreference === 'light'}
                   icon={Sun}
-                  onPress={() => closeAndRun(() => onThemePreference('light'))}
+                  onPress={() => runAndKeepOpen(() => onThemePreference('light'))}
                 />
                 <HeaderThemeChoice
                   label={copy.darkTheme}
                   active={themePreference === 'dark'}
                   icon={Moon}
-                  onPress={() => closeAndRun(() => onThemePreference('dark'))}
+                  onPress={() => runAndKeepOpen(() => onThemePreference('dark'))}
                 />
               </View>
             </View>
@@ -4416,18 +4736,17 @@ function ActiveSeatHomeCard({
 }
 
 function HomeQuickStart({
-  hasActiveSeat,
-  onStartFind,
+  onOpenFavoriteReleases,
+  onChooseOtherRooms,
   onStartRegister,
-  onManageCurrentSeat,
 }: {
-  hasActiveSeat: boolean;
-  onStartFind: () => void | Promise<void>;
+  onOpenFavoriteReleases: () => void;
+  onChooseOtherRooms: () => void;
   onStartRegister: () => void | Promise<void>;
-  onManageCurrentSeat: () => void;
 }) {
-  const { styles, theme } = useDesign();
+  const { colors, styles, theme } = useDesign();
   const { copy } = useI18n();
+  const [findChooserOpen, setFindChooserOpen] = useState(false);
   const items: Array<{
     icon: typeof Home;
     title: string;
@@ -4438,7 +4757,7 @@ function HomeQuickStart({
     titleColor: string;
     bodyColor: string;
     arrowColor: string;
-    onPress: () => void | Promise<void>;
+    onPress: () => void;
   }> = [
     {
       icon: Search,
@@ -4452,10 +4771,10 @@ function HomeQuickStart({
       titleColor: theme.dark ? '#FFFFFF' : '#064E3B',
       bodyColor: theme.dark ? 'rgba(255, 255, 255, 0.70)' : 'rgba(6, 78, 59, 0.70)',
       arrowColor: theme.dark ? '#55F0C1' : '#0F9F8F',
-      onPress: onStartFind,
+      onPress: () => setFindChooserOpen((value) => !value),
     },
     {
-      icon: UserRound,
+      icon: BadgeCheck,
       title: copy.quickRegisterTitle,
       body: copy.quickRegisterBody,
       colors: theme.dark
@@ -4466,9 +4785,23 @@ function HomeQuickStart({
       titleColor: theme.dark ? '#FFFFFF' : '#3B2372',
       bodyColor: theme.dark ? 'rgba(255, 255, 255, 0.70)' : 'rgba(69, 49, 119, 0.70)',
       arrowColor: theme.dark ? '#C58BFF' : '#8B5CF6',
-      onPress: hasActiveSeat ? onManageCurrentSeat : onStartRegister,
+      onPress: () => {
+        setFindChooserOpen(false);
+        void onStartRegister();
+      },
     },
   ];
+
+  const handleFavoriteReleases = () => {
+    setFindChooserOpen(false);
+    onOpenFavoriteReleases();
+  };
+
+  const handleOtherRooms = () => {
+    setFindChooserOpen(false);
+    onChooseOtherRooms();
+  };
+
   return (
     <View style={styles.quickStartBlock}>
       <View style={styles.quickStartHeaderRow}>
@@ -4498,6 +4831,36 @@ function HomeQuickStart({
           );
         })}
       </View>
+      <AnimatedReveal visible={findChooserOpen}>
+        <View style={styles.quickFindChooser}>
+          <View style={styles.quickFindChooserHeader}>
+            <Search color={colors.secondary} size={18} strokeWidth={2.7} />
+            <Text style={styles.quickFindChooserTitle}>{copy.quickFindChooserTitle}</Text>
+          </View>
+          <View style={styles.quickFindChoiceRow}>
+            <Pressable style={styles.quickFindChoiceButton} onPress={handleFavoriteReleases}>
+              <View style={[styles.quickFindChoiceIcon, { backgroundColor: colors.warningContainer }]}>
+                <Star color={colors.warning} size={18} strokeWidth={2.8} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.quickFindChoiceTitle}>{copy.quickFindFavoriteReleases}</Text>
+                <Text style={styles.quickFindChoiceBody}>{copy.quickFindFavoriteReleasesBody}</Text>
+              </View>
+              <ArrowRight color={colors.secondary} size={16} strokeWidth={2.6} />
+            </Pressable>
+            <Pressable style={styles.quickFindChoiceButton} onPress={handleOtherRooms}>
+              <View style={[styles.quickFindChoiceIcon, { backgroundColor: colors.primaryContainer }]}>
+                <Library color={colors.primary} size={18} strokeWidth={2.8} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.quickFindChoiceTitle}>{copy.quickFindOtherRooms}</Text>
+                <Text style={styles.quickFindChoiceBody}>{copy.quickFindOtherRoomsBody}</Text>
+              </View>
+              <ArrowRight color={colors.secondary} size={16} strokeWidth={2.6} />
+            </Pressable>
+          </View>
+        </View>
+      </AnimatedReveal>
     </View>
   );
 }
@@ -4619,8 +4982,7 @@ function HomeScreen({
   onSortMode,
   onRoomPress,
   onToggleFavorite,
-  onStartFind,
-  onStartRegister,
+  onOpenFavoriteReleases,
   onBrowseQuietRooms,
   onOpenCurrentSeatRoom,
   onManageCurrentSeat,
@@ -4647,10 +5009,9 @@ function HomeScreen({
   onToggleAreaDropdown: () => void;
   onAreaFilter: (value: AreaFilter) => void;
   onSortMode: (value: SortMode) => void;
-  onRoomPress: (room: Room) => void;
+  onRoomPress: (room: Room, mode?: RoomMode) => void;
   onToggleFavorite: (room: Room) => void;
-  onStartFind: () => void | Promise<void>;
-  onStartRegister: () => void | Promise<void>;
+  onOpenFavoriteReleases: () => void;
   onBrowseQuietRooms: () => void;
   onOpenCurrentSeatRoom: () => void | Promise<void>;
   onManageCurrentSeat: () => void;
@@ -4658,7 +5019,11 @@ function HomeScreen({
 }) {
   const { styles } = useDesign();
   const { copy, language } = useI18n();
+  const scrollRef = useRef<ScrollView>(null);
+  const roomsSectionY = useRef(0);
   const [sloganIndex] = useState(() => Math.floor(Math.random() * 1000));
+  const [roomPickMode, setRoomPickMode] = useState<RoomMode>('register');
+  const [roomListHint, setRoomListHint] = useState('');
   const [sortToastLabel, setSortToastLabel] = useState('');
   const sortToastAnim = useRef(new Animated.Value(0)).current;
   const hasSearch = search.trim().length > 0;
@@ -4706,8 +5071,17 @@ function HomeScreen({
     },
     [onSortMode, showSortToast],
   );
+
+  const scrollToRoomList = useCallback((mode: RoomMode, hint: string) => {
+    setRoomPickMode(mode);
+    setRoomListHint(hint);
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo({ y: Math.max(0, roomsSectionY.current - 16), animated: true });
+    });
+  }, []);
+
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+    <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       <HomeSearchHero
         search={search}
         greeting={heroGreeting}
@@ -4726,6 +5100,15 @@ function HomeScreen({
         onSelect={onAreaFilter}
       />
 
+      {profile?.active_session ? (
+        <ActiveSeatHomeCard
+          profile={profile}
+          rooms={rooms}
+          onManage={onManageCurrentSeat}
+          onOpenRoom={onOpenCurrentSeatRoom}
+        />
+      ) : null}
+
       {!hasSearch && !guestMode ? (
         <HomeFavoriteRooms
           rooms={favoriteRooms}
@@ -4738,19 +5121,9 @@ function HomeScreen({
 
       {!hasSearch && !guestMode ? (
         <HomeQuickStart
-          hasActiveSeat={Boolean(profile?.active_session)}
-          onStartFind={onStartFind}
-          onStartRegister={onStartRegister}
-          onManageCurrentSeat={onManageCurrentSeat}
-        />
-      ) : null}
-
-      {profile?.active_session ? (
-        <ActiveSeatHomeCard
-          profile={profile}
-          rooms={rooms}
-          onManage={onManageCurrentSeat}
-          onOpenRoom={onOpenCurrentSeatRoom}
+          onOpenFavoriteReleases={onOpenFavoriteReleases}
+          onChooseOtherRooms={() => scrollToRoomList('find', copy.quickFindRoomPrompt)}
+          onStartRegister={() => scrollToRoomList('register', copy.quickRegisterRoomPrompt)}
         />
       ) : null}
 
@@ -4758,7 +5131,12 @@ function HomeScreen({
 
       {showNotifications ? <NotificationsPanel notifications={notifications} onClose={onCloseNotifications} /> : null}
 
-      <View style={styles.sectionHeader}>
+      <View
+        style={styles.sectionHeader}
+        onLayout={(event) => {
+          roomsSectionY.current = event.nativeEvent.layout.y;
+        }}
+      >
         <View style={styles.roomsTitleRow}>
           <Text style={styles.sectionTitle}>{copy.rooms}</Text>
           <Text style={styles.mutedText}>{roomCountLabel}</Text>
@@ -4794,6 +5172,9 @@ function HomeScreen({
           <SortControls value={sortMode} locationBusy={locationBusy} onChange={handleSortMode} />
         </View>
       </View>
+      <AnimatedReveal visible={Boolean(roomListHint)}>
+        {roomListHint ? <InfoStrip text={roomListHint} /> : null}
+      </AnimatedReveal>
       {rooms.length === 0 ? <EmptyState text={copy.noRooms} /> : null}
       {rooms.map((room) => (
         <RoomCard
@@ -4802,7 +5183,7 @@ function HomeScreen({
           distanceText={formatDistance(distanceForRoom(room, userLocation), language)}
           guestMode={guestMode}
           roomCoverSource={roomCoverSource}
-          onPress={() => onRoomPress(room)}
+          onPress={() => onRoomPress(room, roomPickMode)}
           onToggleFavorite={() => onToggleFavorite(room)}
         />
       ))}
@@ -5037,8 +5418,12 @@ function RoomModeGuide({ mode }: { mode: RoomMode }) {
 function ReleasesScreen({
   releases,
   currentUser,
+  favoriteRoomCount,
+  notificationPermissionState,
+  notificationSettings,
   busy,
   demoUser,
+  onNotificationSettings,
   onCompleteDemo,
   onQueue,
   onAccept,
@@ -5047,20 +5432,32 @@ function ReleasesScreen({
 }: {
   releases: ReleaseOffer[];
   currentUser: AppUser | null;
+  favoriteRoomCount: number;
+  notificationPermissionState: NotificationPermissionState;
+  notificationSettings: ReleaseNotificationSettings;
   busy: string | null;
   demoUser: boolean;
+  onNotificationSettings: (settings: ReleaseNotificationSettings) => void;
   onCompleteDemo: () => void;
   onQueue: (release: ReleaseOffer) => void;
   onAccept: (release: ReleaseOffer) => void;
   onCancel: (release: ReleaseOffer) => void;
   onConfirm: (release: ReleaseOffer) => void;
 }) {
-  const { colors, styles } = useDesign();
+  const { styles } = useDesign();
   const { copy } = useI18n();
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       <Text style={styles.screenTitle}>{copy.releasesTitle}</Text>
       <Text style={styles.screenSubtitle} numberOfLines={2}>{copy.releasesSubtitle}</Text>
+      <InfoStrip text={copy.releaseFavoriteOnlyHint} />
+      <ReleaseNotificationSettingsCard
+        settings={notificationSettings}
+        permissionState={notificationPermissionState}
+        favoriteRoomCount={favoriteRoomCount}
+        saving={busy === 'notification-settings'}
+        onSave={onNotificationSettings}
+      />
       {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
       {releases.length === 0 ? <ReleaseEmptyState /> : null}
       {releases.map((release) => (
@@ -5076,6 +5473,134 @@ function ReleasesScreen({
         />
       ))}
     </ScrollView>
+  );
+}
+
+function ReleaseNotificationSettingsCard({
+  settings,
+  permissionState,
+  favoriteRoomCount,
+  saving,
+  onSave,
+}: {
+  settings: ReleaseNotificationSettings;
+  permissionState: NotificationPermissionState;
+  favoriteRoomCount: number;
+  saving: boolean;
+  onSave: (settings: ReleaseNotificationSettings) => void;
+}) {
+  const { colors, surfaceGradient, styles } = useDesign();
+  const { copy, language } = useI18n();
+  const [draft, setDraft] = useState<ReleaseNotificationSettings>(() => normalizeReleaseNotificationSettings(settings));
+
+  useEffect(() => {
+    setDraft(normalizeReleaseNotificationSettings(settings));
+  }, [settings]);
+
+  const startValid = isValidTimeValue(draft.start_time);
+  const endValid = isValidTimeValue(draft.end_time);
+  const canSave = startValid && endValid && draft.days.length > 0 && !saving;
+  const permissionText =
+    permissionState === 'granted'
+      ? copy.releaseNotifyPermissionGranted
+      : permissionState === 'denied'
+        ? copy.releaseNotifyPermissionDenied
+        : copy.releaseNotifyPermissionWeb;
+
+  const updateDraft = (patch: Partial<ReleaseNotificationSettings>) => {
+    setDraft((current) => ({ ...current, ...patch }));
+  };
+
+  const toggleDay = (day: WeekdayKey) => {
+    setDraft((current) => {
+      const hasDay = current.days.includes(day);
+      const nextDays = hasDay ? current.days.filter((item) => item !== day) : [...current.days, day];
+      return {
+        ...current,
+        days: nextDays.length ? WEEKDAY_OPTIONS.filter((item) => nextDays.includes(item)) : current.days,
+      };
+    });
+  };
+
+  return (
+    <LinearGradient colors={surfaceGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.notificationSettingsCard}>
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: draft.enabled }}
+        accessibilityLabel={copy.releaseNotifyTitle}
+        style={styles.notificationSettingsHeader}
+        onPress={() => updateDraft({ enabled: !draft.enabled })}
+      >
+        <View style={styles.notificationSettingsIcon}>
+          <Bell color={draft.enabled ? colors.error : colors.muted} size={22} strokeWidth={2.6} />
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.cardTitle}>{copy.releaseNotifyTitle}</Text>
+          <Text style={styles.cardText} numberOfLines={2}>{copy.releaseNotifyBody}</Text>
+        </View>
+        <NotificationToggleSwitch enabled={draft.enabled} />
+      </Pressable>
+
+      <View style={styles.notificationMetaGrid}>
+        <View style={styles.notificationMetaChip}>
+          <Star color={colors.warning} size={15} strokeWidth={2.6} />
+          <Text style={styles.notificationMetaText}>{copy.releaseNotifyFavoriteRooms} {favoriteRoomCount}</Text>
+        </View>
+        <View style={styles.notificationMetaChip}>
+          <Clock3 color={colors.primary} size={15} strokeWidth={2.6} />
+          <Text style={styles.notificationMetaText}>{notificationScheduleSummary(draft, language, copy)}</Text>
+        </View>
+        <View style={styles.notificationMetaChip}>
+          <ShieldCheck color={permissionState === 'denied' ? colors.warning : colors.success} size={15} strokeWidth={2.6} />
+          <Text style={styles.notificationMetaText}>{permissionText}</Text>
+        </View>
+      </View>
+
+      <View style={styles.notificationSectionBlock}>
+        <Text style={styles.smallLabel}>{copy.releaseNotifyDays}</Text>
+        <View style={styles.weekdayChipRow}>
+          {WEEKDAY_OPTIONS.map((day) => {
+            const active = draft.days.includes(day);
+            return (
+              <Pressable
+                key={day}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[styles.weekdayChip, active && styles.weekdayChipActive]}
+                onPress={() => toggleDay(day)}
+              >
+                <Text style={[styles.weekdayChipText, active && styles.weekdayChipTextActive]}>{weekdayLabel(day, language)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={styles.notificationTimeRow}>
+        <View style={styles.flex}>
+          <Input label={copy.releaseNotifyStart} value={draft.start_time} onChangeText={(value) => updateDraft({ start_time: value })} placeholder="15:00" />
+        </View>
+        <View style={styles.flex}>
+          <Input label={copy.releaseNotifyEnd} value={draft.end_time} onChangeText={(value) => updateDraft({ end_time: value })} placeholder="22:00" />
+        </View>
+      </View>
+      {startValid && endValid ? null : <InfoStrip tone="warning" text={copy.releaseNotifyInvalid} />}
+      <PrimaryAction
+        icon={Save}
+        label={saving ? copy.processing : copy.releaseNotifySave}
+        disabled={!canSave}
+        onPress={() => onSave(normalizeReleaseNotificationSettings(draft))}
+      />
+    </LinearGradient>
+  );
+}
+
+function NotificationToggleSwitch({ enabled }: { enabled: boolean }) {
+  const { styles } = useDesign();
+  return (
+    <View style={[styles.notificationSwitchTrack, enabled && styles.notificationSwitchTrackActive]}>
+      <View style={[styles.notificationSwitchThumb, enabled && styles.notificationSwitchThumbActive]} />
+    </View>
   );
 }
 
@@ -8761,6 +9286,59 @@ function createStyles(theme: StitchTheme) {
     lineHeight: 17,
     marginTop: 2,
   },
+  quickFindChooser: {
+    backgroundColor: theme.dark ? 'rgba(14, 30, 45, 0.92)' : 'rgba(255, 255, 255, 0.92)',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.18)' : 'rgba(8, 122, 141, 0.14)',
+    borderRadius: 18,
+    borderWidth: 1,
+    gap: 12,
+    padding: 12,
+    ...cardShadow,
+  },
+  quickFindChooserHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  quickFindChooserTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  quickFindChoiceRow: {
+    gap: 9,
+  },
+  quickFindChoiceButton: {
+    alignItems: 'center',
+    backgroundColor: theme.dark ? 'rgba(16, 39, 62, 0.82)' : 'rgba(243, 250, 255, 0.86)',
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.16)' : 'rgba(8, 122, 141, 0.12)',
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    minHeight: 68,
+    paddingHorizontal: 11,
+    paddingVertical: 10,
+  },
+  quickFindChoiceIcon: {
+    alignItems: 'center',
+    borderRadius: 999,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
+  quickFindChoiceTitle: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  quickFindChoiceBody: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 16,
+    marginTop: 2,
+  },
   guestReadOnlyBanner: {
     alignItems: 'center',
     backgroundColor: colors.warningContainer,
@@ -10398,6 +10976,110 @@ function createStyles(theme: StitchTheme) {
     position: 'absolute',
     top: 0,
     width: 5,
+  },
+  notificationSettingsCard: {
+    borderColor: colors.outlineSoft,
+    borderRadius: 18,
+    borderWidth: 1,
+    gap: 14,
+    overflow: 'hidden',
+    padding: 16,
+    ...cardShadow,
+  },
+  notificationSettingsHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 12,
+  },
+  notificationSettingsIcon: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    borderColor: 'rgba(239, 68, 68, 0.2)',
+    borderRadius: 18,
+    borderWidth: 1,
+    height: 48,
+    justifyContent: 'center',
+    width: 48,
+  },
+  notificationMetaGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  notificationMetaChip: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  notificationMetaText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  notificationSectionBlock: {
+    gap: 8,
+  },
+  weekdayChipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  weekdayChip: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minWidth: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  weekdayChipActive: {
+    backgroundColor: colors.primaryContainer,
+    borderColor: colors.primary,
+  },
+  weekdayChipText: {
+    color: colors.muted,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  weekdayChipTextActive: {
+    color: '#FFFFFF',
+  },
+  notificationTimeRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  notificationSwitchTrack: {
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 32,
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    width: 58,
+  },
+  notificationSwitchTrackActive: {
+    backgroundColor: colors.primaryContainer,
+    borderColor: colors.primary,
+  },
+  notificationSwitchThumb: {
+    backgroundColor: colors.muted,
+    borderRadius: 999,
+    height: 24,
+    width: 24,
+  },
+  notificationSwitchThumbActive: {
+    alignSelf: 'flex-end',
+    backgroundColor: '#FFFFFF',
   },
   releaseEmptyCard: {
     backgroundColor: colors.surface,

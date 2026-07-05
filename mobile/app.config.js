@@ -6,6 +6,14 @@ const iosGoogleUrlScheme = expoGoMode ? undefined : process.env.EXPO_PUBLIC_GOOG
 const plugins = [
   'expo-audio',
   [
+    'expo-notifications',
+    {
+      icon: './assets/android-icon-monochrome.png',
+      color: '#0B86D1',
+      defaultChannel: 'seat-releases',
+    },
+  ],
+  [
     'expo-location',
     {
       locationWhenInUsePermission: 'Allow EasyStudy to use your location to sort nearby study rooms.',
@@ -54,7 +62,7 @@ module.exports = {
     },
     android: {
       package: process.env.EXPO_ANDROID_PACKAGE || 'com.easystudy.app',
-      permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'CAMERA'],
+      permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'CAMERA', 'POST_NOTIFICATIONS'],
       ...(googleServicesFile ? { googleServicesFile } : {}),
       adaptiveIcon: {
         backgroundColor: '#E6F4FE',

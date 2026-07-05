@@ -9,6 +9,14 @@ export type SeatStatus =
 
 export type AvailabilityLevel = 'many_available' | 'limited' | 'almost_full' | 'no_data';
 export type OccupancyLevel = 'low' | 'medium' | 'high' | 'no_data';
+export type WeekdayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+export type ReleaseNotificationSettings = {
+  enabled: boolean;
+  days: WeekdayKey[];
+  start_time: string;
+  end_time: string;
+};
 
 export type AppUser = {
   user_id: string;
@@ -27,6 +35,7 @@ export type AppUser = {
   verified_school_name?: string;
   verified_school_source?: string;
   favorite_room_ids: string[];
+  release_notifications?: ReleaseNotificationSettings;
   created_at: string;
 };
 

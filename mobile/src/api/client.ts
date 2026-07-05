@@ -13,6 +13,7 @@ import {
   LocalVerificationPayload,
   NotificationsResponse,
   OccupancyLevel,
+  ReleaseNotificationSettings,
   ReleaseOffer,
   Room,
   SeatMapResponse,
@@ -343,6 +344,15 @@ export const api = {
   },
   removeFavorite(userId: string, roomId: string): Promise<{ user: AppUser }> {
     return request<{ user: AppUser }>(`/users/${userId}/favorites/${roomId}`, { method: 'DELETE' });
+  },
+  getNotificationSettings(userId: string): Promise<{ release_notifications: ReleaseNotificationSettings }> {
+    return request<{ release_notifications: ReleaseNotificationSettings }>(`/users/${userId}/notification-settings`);
+  },
+  updateNotificationSettings(userId: string, settings: ReleaseNotificationSettings): Promise<{ user: AppUser; release_notifications: ReleaseNotificationSettings }> {
+    return request<{ user: AppUser; release_notifications: ReleaseNotificationSettings }>(`/users/${userId}/notification-settings`, {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
   },
   getNotifications(userId: string): Promise<NotificationsResponse> {
     return request<NotificationsResponse>(`/users/${userId}/notifications`);

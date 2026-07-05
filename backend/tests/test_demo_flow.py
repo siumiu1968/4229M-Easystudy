@@ -1243,6 +1243,49 @@ def test_seeded_test_accounts_can_login(client: TestClient) -> None:
         assert logged_in["storage_backend"] == "local_json"
 
 
+def test_release_notification_settings_are_user_configurable(client: TestClient) -> None:
+    user = _register(client, "notify@example.com", "Notify User", "N12345")
+
+    default_settings = _json(client.get(f"/api/users/{user['user_id']}/notification-settings"))
+    assert default_settings["release_notifications"] == {
+        "enabled": True,
+        "days": ["mon", "tue", "wed", "thu", "fri"],
+        "start_time": "15:00",
+        "end_time": "22:00",
+    }
+
+    updated = _json(
+        client.put(
+            f"/api/users/{user['user_id']}/notification-settings",
+            json={
+                "enabled": False,
+                "days": ["sat", "sun"],
+                "start_time": "10:30",
+                "end_time": "18:45",
+            },
+        )
+    )
+    assert updated["release_notifications"] == {
+        "enabled": False,
+        "days": ["sat", "sun"],
+        "start_time": "10:30",
+        "end_time": "18:45",
+    }
+    assert updated["user"]["release_notifications"] == updated["release_notifications"]
+
+    empty_days = client.put(
+        f"/api/users/{user['user_id']}/notification-settings",
+        json={"enabled": True, "days": [], "start_time": "10:00", "end_time": "18:00"},
+    )
+    assert empty_days.status_code == 422
+
+    bad_time = client.put(
+        f"/api/users/{user['user_id']}/notification-settings",
+        json={"enabled": True, "days": ["mon"], "start_time": "9:00", "end_time": "18:00"},
+    )
+    assert bad_time.status_code == 422
+
+
 def test_seeded_handover_completion_creates_profile(client: TestClient) -> None:
     seeded = _json(client.post("/api/admin/demo-seed"))
     queue_student_id = seeded["seeded_users"]["queue_student"]["user_id"]

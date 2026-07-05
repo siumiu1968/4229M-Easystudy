@@ -180,6 +180,10 @@ ReportAiVerdict = Literal["reasonable", "unreasonable", "manual_review"]
 ReportEvidenceStatus = Literal["missing", "accepted", "manual_review", "rejected"]
 OpeningStatus = Literal["open", "closed", "between_sessions"]
 OpeningPeriod = Literal["normal", "exam_priority", "exam_fcfs"]
+WeekdayKey = Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+WEEKDAY_KEYS: list[WeekdayKey] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+DEFAULT_NOTIFICATION_DAYS: list[WeekdayKey] = ["mon", "tue", "wed", "thu", "fri"]
+TIME_VALUE_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 
 
 def now() -> datetime:
@@ -196,6 +200,49 @@ def parse_dt(value: str) -> datetime:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc)
+
+
+def parse_hhmm(value: str) -> time | None:
+    if not TIME_VALUE_RE.match(value):
+        return None
+    hour, minute = value.split(":", 1)
+    return time(int(hour), int(minute))
+
+
+def normalize_release_notification_settings(settings: ReleaseNotificationSettings) -> ReleaseNotificationSettings:
+    days = [day for day in settings.days if day in WEEKDAY_KEYS]
+    start_time = settings.start_time if parse_hhmm(settings.start_time) else "15:00"
+    end_time = settings.end_time if parse_hhmm(settings.end_time) else "22:00"
+    return ReleaseNotificationSettings(
+        enabled=settings.enabled,
+        days=days or DEFAULT_NOTIFICATION_DAYS.copy(),
+        start_time=start_time,
+        end_time=end_time,
+    )
+
+
+def time_in_range(current_time: time, start_time: time, end_time: time) -> bool:
+    current_minutes = current_time.hour * 60 + current_time.minute
+    start_minutes = start_time.hour * 60 + start_time.minute
+    end_minutes = end_time.hour * 60 + end_time.minute
+    if start_minutes <= end_minutes:
+        return start_minutes <= current_minutes <= end_minutes
+    return current_minutes >= start_minutes or current_minutes <= end_minutes
+
+
+def release_notification_allowed(user: "User", reference: datetime | None = None) -> bool:
+    settings = normalize_release_notification_settings(user.release_notifications)
+    if not settings.enabled:
+        return False
+    local = (reference or now()).astimezone(HK_TZ)
+    weekday = WEEKDAY_KEYS[local.weekday()]
+    if weekday not in settings.days:
+        return False
+    start_time = parse_hhmm(settings.start_time)
+    end_time = parse_hhmm(settings.end_time)
+    if not start_time or not end_time:
+        return False
+    return time_in_range(local.time(), start_time, end_time)
 
 
 def slug(text: str) -> str:
@@ -606,6 +653,13 @@ class Verification(BaseModel):
     details: StudentCardDetails | None = None
 
 
+class ReleaseNotificationSettings(BaseModel):
+    enabled: bool = True
+    days: list[WeekdayKey] = Field(default_factory=lambda: DEFAULT_NOTIFICATION_DAYS.copy())
+    start_time: str = "15:00"
+    end_time: str = "22:00"
+
+
 class User(BaseModel):
     user_id: str
     display_name: str
@@ -623,6 +677,7 @@ class User(BaseModel):
     verified_school_name: str = ""
     verified_school_source: str = ""
     favorite_room_ids: list[str] = Field(default_factory=list)
+    release_notifications: ReleaseNotificationSettings = Field(default_factory=ReleaseNotificationSettings)
     created_at: str = Field(default_factory=lambda: iso(now()))
 
 
@@ -845,6 +900,13 @@ class ReleaseSeatRequest(BaseModel):
     user_id: str
     expected_release_at: str | None = None
     minutes_from_now: int | None = Field(default=10, ge=10, le=240)
+
+
+class ReleaseNotificationSettingsRequest(BaseModel):
+    enabled: bool
+    days: list[WeekdayKey]
+    start_time: str
+    end_time: str
 
 
 class UserActionRequest(BaseModel):
@@ -3599,6 +3661,8 @@ def ensure_release_notifications(release: ReleaseOffer) -> None:
             continue
         if user.user_id == release.occupant_user_id:
             continue
+        if not release_notification_allowed(user):
+            continue
         if not user.is_student_verified and not general_window_open:
             continue
         add_notification(
@@ -4377,6 +4441,34 @@ def remove_favorite(user_id: str, room_id: str) -> dict[str, Any]:
     user.favorite_room_ids = [item for item in user.favorite_room_ids if item != room_id]
     save_state()
     return {"user": user.model_dump()}
+
+
+@app.get("/api/users/{user_id}/notification-settings")
+def get_notification_settings(user_id: str) -> dict[str, Any]:
+    user = require_user(user_id, allow_blocked=True)
+    user.release_notifications = normalize_release_notification_settings(user.release_notifications)
+    save_state()
+    return {"release_notifications": user.release_notifications.model_dump()}
+
+
+@app.put("/api/users/{user_id}/notification-settings")
+def update_notification_settings(user_id: str, request: ReleaseNotificationSettingsRequest) -> dict[str, Any]:
+    user = require_user(user_id, allow_blocked=True)
+    if not request.days:
+        raise HTTPException(status_code=422, detail="At least one notification day is required")
+    if not parse_hhmm(request.start_time) or not parse_hhmm(request.end_time):
+        raise HTTPException(status_code=422, detail="Notification time must use HH:MM")
+    settings = normalize_release_notification_settings(
+        ReleaseNotificationSettings(
+            enabled=request.enabled,
+            days=list(dict.fromkeys(request.days)),
+            start_time=request.start_time,
+            end_time=request.end_time,
+        )
+    )
+    user.release_notifications = settings
+    save_state()
+    return {"user": user.model_dump(), "release_notifications": settings.model_dump()}
 
 
 @app.get("/api/users/{user_id}/notifications")
