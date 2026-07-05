@@ -8217,7 +8217,9 @@ function createStyles(theme: StitchTheme) {
     gap: 15,
     justifyContent: 'flex-end',
     minHeight: 294,
-    padding: 18,
+    paddingBottom: 32,
+    paddingHorizontal: 18,
+    paddingTop: 14,
     position: 'relative',
   },
   homeSearchTextBlock: {
