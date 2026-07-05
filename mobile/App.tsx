@@ -4015,7 +4015,7 @@ function AuthScreen({
     ? typingPhrases[typingPhraseIndex % typingPhrases.length]
     : copy.authHeroHeadline;
   const activeTypingChars = Array.from(activeTypingPhrase);
-  const typedHeroText = activeTypingPhrase;
+  const typedHeroText = activeTypingChars.slice(0, typingCharCount).join('');
   const isTypedScriptedDemoLogin = IS_SCRIPTED_DEMO_ROUTE
     && !creatingAccount
     && [SCRIPTED_DEMO_OWNER_EMAIL, SCRIPTED_DEMO_STUDENT_EMAIL].includes(normalizedEmail)
@@ -4512,6 +4512,7 @@ function AuthScreen({
           <View style={styles.authTypingLine}>
             <Text style={styles.authHeroHeadline} accessibilityLabel={`${copy.authHeroHeadline}: ${activeTypingPhrase}`} numberOfLines={2}>
               {typedHeroText || '\u00A0'}
+              <Text style={[styles.authTypingCursor, !typingCursorVisible && styles.authTypingCursorHidden]}>|</Text>
             </Text>
           </View>
         </Animated.View>
