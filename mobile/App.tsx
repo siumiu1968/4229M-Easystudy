@@ -7990,7 +7990,7 @@ function createStyles(theme: StitchTheme) {
     width: '100%',
   },
   homeSearchHeroImageDark: {
-    left: -18,
+    left: '-5%',
     width: '106%',
   },
   homeSearchHeroOverlay: {
