@@ -35,6 +35,7 @@ import {
   Bell,
   BookOpen,
   Building2,
+  Camera,
   ChevronDown,
   ChevronUp,
   CheckCircle2,
@@ -48,6 +49,8 @@ import {
   Home,
   Flame,
   Download,
+  ImagePlus,
+  Images,
   Languages,
   Leaf,
   Library,
@@ -56,11 +59,15 @@ import {
   MapPin,
   Menu,
   MessageSquareWarning,
+  Minus,
   Moon,
   Palette,
   Pencil,
+  Plus,
   RefreshCw,
   Rows3,
+  RotateCcw,
+  Save,
   Search,
   Send,
   Settings,
@@ -72,12 +79,15 @@ import {
   Sun,
   Timer,
   TriangleAlert,
+  Trash2,
   UserCheck,
   UserRound,
   UserX,
   UsersRound,
   VolumeX,
   XCircle,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 
@@ -521,6 +531,7 @@ const APP_COPY = {
     seatPhoto: '座位相片',
     registerBusy: '登記中...',
     selectSeatFirst: '請先選擇座位',
+    selectSeatPhotoFirst: '請先附上相片',
     fieldOccupancyReport: '現場佔用率回報',
     fieldOccupancyDescription: '請根據現場觀察回報低/中/高狀態；系統不會公開任何人的座位位置。',
     roomReleasesTitle: '此自修室釋出座位',
@@ -982,6 +993,7 @@ const APP_COPY = {
     seatPhoto: 'Seat photo',
     registerBusy: 'Registering...',
     selectSeatFirst: 'Select a seat first',
+    selectSeatPhotoFirst: 'Add a photo first',
     fieldOccupancyReport: 'Field occupancy report',
     fieldOccupancyDescription: 'Report low / medium / high based on what you see onsite. Exact seat positions are never public.',
     roomReleasesTitle: 'Seats releasing in this study room',
@@ -4846,6 +4858,15 @@ function RoomScreen({
   const scrollRef = useRef<ScrollView>(null);
   const releaseSectionY = useRef(0);
   const currentRoomOpen = roomIsOpen(room);
+  const needsSeatPhoto = Boolean(selectedSeat && !currentUser?.is_student_verified && !seatPhotoUri);
+  const registerSeatLabel =
+    busy === 'registerSeat'
+      ? copy.registerBusy
+      : !selectedSeat
+        ? copy.selectSeatFirst
+        : needsSeatPhoto
+          ? copy.selectSeatPhotoFirst
+          : `${copy.registerSeat} ${selectedSeat}`;
   const scrollToReleases = () => {
     scrollRef.current?.scrollTo({ y: Math.max(0, releaseSectionY.current - 14), animated: true });
   };
@@ -4917,7 +4938,7 @@ function RoomScreen({
           ) : null}
           <PrimaryAction
             icon={CheckCircle2}
-            label={busy === 'registerSeat' ? copy.registerBusy : selectedSeat ? `${copy.registerSeat} ${selectedSeat}` : copy.selectSeatFirst}
+            label={registerSeatLabel}
             disabled={!currentRoomOpen || !selectedSeat || busy === 'registerSeat' || (!currentUser?.is_student_verified && !seatPhotoUri)}
             onPress={onRegisterSeat}
           />
@@ -5217,9 +5238,9 @@ function ProfileScreen({
       <Text style={styles.cardText}>{copy.releaseSeatHelp}</Text>
       <Input label={copy.releaseMinutesLabel} value={releaseMinutes} onChangeText={onReleaseMinutes} keyboardType="number-pad" />
       <View style={styles.releaseTimeActions}>
-        <SmallAction label={copy.releaseDecreaseFive} tone="ghost" disabled={normalizedReleaseMinutes <= 10} onPress={() => adjustReleaseMinutes(-5)} />
-        <SmallAction label={copy.releaseIncreaseFive} tone="ghost" onPress={() => adjustReleaseMinutes(5)} />
-        <SmallAction label={copy.releaseIncreaseTen} tone="ghost" onPress={() => adjustReleaseMinutes(10)} />
+        <SmallAction icon={Minus} label={copy.releaseDecreaseFive} tone="ghost" disabled={normalizedReleaseMinutes <= 10} onPress={() => adjustReleaseMinutes(-5)} />
+        <SmallAction icon={Plus} label={copy.releaseIncreaseFive} tone="ghost" onPress={() => adjustReleaseMinutes(5)} />
+        <SmallAction icon={Plus} label={copy.releaseIncreaseTen} tone="ghost" onPress={() => adjustReleaseMinutes(10)} />
       </View>
       {canSubmit ? null : <InfoStrip tone="warning" text={copy.releaseSeatNeedsSeat} />}
       <PrimaryAction
@@ -5263,7 +5284,7 @@ function ProfileScreen({
               <Crop color={colors.primary} size={18} strokeWidth={2.5} />
               <Text style={styles.cardTitle}>{copy.avatarEditorTitle}</Text>
             </View>
-            <SmallAction label={copy.avatarSaveAction} onPress={onSaveAvatar} />
+            <SmallAction icon={Save} label={copy.avatarSaveAction} onPress={onSaveAvatar} />
           </View>
           <AvatarCropBox
             uri={avatarDraftUri}
@@ -5273,9 +5294,9 @@ function ProfileScreen({
           />
           <Text style={styles.cardText}>{copy.avatarEditorBody}</Text>
           <View style={styles.profileAvatarActions}>
-            <SmallAction label={copy.avatarChangeAction} tone="ghost" onPress={onPickAvatar} />
-            <SmallAction label={copy.avatarCancelAction} tone="ghost" onPress={onCancelAvatarDraft} />
-            {hasCustomAvatar ? <SmallAction label={copy.avatarRemoveAction} tone="ghost" onPress={onRemoveAvatar} /> : null}
+            <SmallAction icon={ImagePlus} iconOnly label={copy.avatarChangeAction} tone="ghost" onPress={onPickAvatar} />
+            <SmallAction icon={XCircle} iconOnly label={copy.avatarCancelAction} tone="ghost" onPress={onCancelAvatarDraft} />
+            {hasCustomAvatar ? <SmallAction icon={Trash2} iconOnly label={copy.avatarRemoveAction} tone="ghost" onPress={onRemoveAvatar} /> : null}
           </View>
         </View>
       ) : null}
@@ -6001,9 +6022,9 @@ function AvatarCropBox({
       </View>
       {!isTouchCropDevice ? (
         <View style={styles.avatarCropControls}>
-          <SmallAction label={copy.avatarZoomOutAction} tone="ghost" disabled={!canEdit || safeCrop.scale <= AVATAR_MIN_SCALE} onPress={() => zoomCrop(-0.12)} />
-          <SmallAction label={copy.avatarCropResetAction} tone="ghost" disabled={!canEdit} onPress={() => updateCrop(DEFAULT_AVATAR_CROP)} />
-          <SmallAction label={copy.avatarZoomInAction} tone="ghost" disabled={!canEdit || safeCrop.scale >= AVATAR_MAX_SCALE} onPress={() => zoomCrop(0.12)} />
+          <SmallAction icon={ZoomOut} iconOnly label={copy.avatarZoomOutAction} tone="ghost" disabled={!canEdit || safeCrop.scale <= AVATAR_MIN_SCALE} onPress={() => zoomCrop(-0.12)} />
+          <SmallAction icon={RotateCcw} iconOnly label={copy.avatarCropResetAction} tone="ghost" disabled={!canEdit} onPress={() => updateCrop(DEFAULT_AVATAR_CROP)} />
+          <SmallAction icon={ZoomIn} iconOnly label={copy.avatarZoomInAction} tone="ghost" disabled={!canEdit || safeCrop.scale >= AVATAR_MAX_SCALE} onPress={() => zoomCrop(0.12)} />
         </View>
       ) : null}
     </View>
@@ -7239,12 +7260,20 @@ function PrimaryAction({
   disabled?: boolean;
   onPress: () => void;
 }) {
-  const { brandGradient, styles } = useDesign();
+  const { brandGradient, colors, styles } = useDesign();
+  const iconColor = disabled ? colors.muted : '#FFFFFF';
   return (
-    <Pressable style={[styles.primaryButton, disabled && styles.disabledButton]} disabled={disabled} onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: Boolean(disabled) }}
+      style={[styles.primaryButton, !disabled && styles.primaryButtonActive, disabled && styles.disabledButton]}
+      disabled={disabled}
+      onPress={onPress}
+    >
       <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.primaryButtonGradient}>
-        <Icon color="#FFFFFF" size={19} />
-        <Text style={styles.primaryButtonText}>{label}</Text>
+        <Icon color={iconColor} size={19} strokeWidth={2.8} />
+        <Text style={[styles.primaryButtonText, disabled && styles.primaryButtonTextDisabled]}>{label}</Text>
       </LinearGradient>
     </Pressable>
   );
@@ -7282,28 +7311,41 @@ function UploadBox({
         </View>
       </View>
       <View style={styles.uploadActions}>
-        <SmallAction label={busy ? copy.opening : copy.photoCameraAction} disabled={busy} onPress={onCapture} />
-        <SmallAction label={value ? copy.reselect : copy.photoLibraryAction} tone="ghost" disabled={busy} onPress={onPick} />
+        <SmallAction icon={Camera} iconOnly label={busy ? copy.opening : copy.photoCameraAction} disabled={busy} onPress={onCapture} />
+        <SmallAction icon={value ? ImagePlus : Images} iconOnly label={value ? copy.reselect : copy.photoLibraryAction} tone="ghost" disabled={busy} onPress={onPick} />
       </View>
     </View>
   );
 }
 
 function SmallAction({
+  icon: Icon,
+  iconOnly = false,
   label,
   tone = 'primary',
   disabled = false,
   onPress,
 }: {
+  icon?: typeof CheckCircle2;
+  iconOnly?: boolean;
   label: string;
   tone?: 'primary' | 'ghost';
   disabled?: boolean;
   onPress: () => void;
 }) {
-  const { styles } = useDesign();
+  const { colors, styles } = useDesign();
+  const iconColor = disabled ? colors.muted : tone === 'ghost' ? colors.primary : '#FFFFFF';
   return (
-    <Pressable style={[styles.smallAction, tone === 'ghost' && styles.smallGhost, disabled && styles.disabledButton]} disabled={disabled} onPress={onPress}>
-      <Text style={[styles.smallActionText, tone === 'ghost' && styles.smallGhostText]}>{label}</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      style={[styles.smallAction, iconOnly && styles.smallIconAction, tone === 'ghost' && styles.smallGhost, disabled && styles.disabledButton]}
+      disabled={disabled}
+      onPress={onPress}
+    >
+      {Icon ? <Icon color={iconColor} size={iconOnly ? 18 : 16} strokeWidth={2.8} /> : null}
+      {iconOnly ? null : <Text style={[styles.smallActionText, tone === 'ghost' && styles.smallGhostText, disabled && styles.smallActionTextDisabled]}>{label}</Text>}
     </Pressable>
   );
 }
@@ -10474,10 +10516,14 @@ function createStyles(theme: StitchTheme) {
     gap: 8,
   },
   smallAction: {
+    alignItems: 'center',
     backgroundColor: colors.primaryContainer,
     borderColor: theme.dark ? 'rgba(143, 215, 255, 0.34)' : 'rgba(6, 78, 140, 0.18)',
     borderWidth: 1,
     borderRadius: 999,
+    flexDirection: 'row',
+    gap: 6,
+    justifyContent: 'center',
     minHeight: 40,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -10485,6 +10531,14 @@ function createStyles(theme: StitchTheme) {
     shadowOpacity: theme.dark ? 0.24 : 0.16,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 6 },
+  },
+  smallIconAction: {
+    height: 42,
+    minHeight: 42,
+    minWidth: 42,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    width: 42,
   },
   smallActionText: {
     color: '#FFFFFF',
@@ -10502,6 +10556,9 @@ function createStyles(theme: StitchTheme) {
   smallGhostText: {
     color: colors.text,
     textShadowRadius: 0,
+  },
+  smallActionTextDisabled: {
+    color: colors.muted,
   },
 	  profileHeader: {
 	    alignItems: 'center',
@@ -10923,9 +10980,18 @@ function createStyles(theme: StitchTheme) {
   },
   primaryButton: {
     backgroundColor: colors.primaryContainer,
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.28)' : 'rgba(6, 78, 140, 0.18)',
     borderRadius: 999,
+    borderWidth: 1,
     minHeight: 48,
     overflow: 'hidden',
+  },
+  primaryButtonActive: {
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.58)' : 'rgba(6, 78, 140, 0.28)',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: theme.dark ? 0.34 : 0.2,
+    shadowRadius: 18,
   },
   primaryButtonGradient: {
     alignItems: 'center',
@@ -10936,12 +11002,15 @@ function createStyles(theme: StitchTheme) {
     paddingHorizontal: 14,
   },
   disabledButton: {
-    opacity: 0.55,
+    opacity: 0.68,
   },
   primaryButtonText: {
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '900',
+  },
+  primaryButtonTextDisabled: {
+    color: colors.muted,
   },
   googleButton: {
     alignItems: 'center',
