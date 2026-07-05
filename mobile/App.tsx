@@ -86,6 +86,7 @@ import {
   UserX,
   UsersRound,
   VolumeX,
+  Waves,
   XCircle,
   ZoomIn,
   ZoomOut,
@@ -181,6 +182,10 @@ const roomCoverImages: Record<string, ImageSourcePropType> = {
 const focusForestSound = require('./assets/audio/focus-forest.mp3');
 const focusRainSound = require('./assets/audio/focus-rain.mp3');
 const focusWhiteNoiseSound = require('./assets/audio/focus-white-noise.mp3');
+const focusCafeSound = require('./assets/audio/focus-cafe.mp3');
+const focusOceanSound = require('./assets/audio/focus-ocean.mp3');
+const focusFireplaceSound = require('./assets/audio/focus-fireplace.mp3');
+const focusBrownNoiseSound = require('./assets/audio/focus-brown-noise.mp3');
 const AUTH_STORAGE_KEY = 'easystudy.auth.v2';
 const THEME_STORAGE_KEY = 'easystudy.theme.v1';
 const LANGUAGE_STORAGE_KEY = 'easystudy.language.v1';
@@ -248,7 +253,7 @@ type ThemePreference = 'system' | 'light' | 'dark';
 type AuthMode = 'signIn' | 'register';
 type AuthStep = 'welcome' | 'human' | 'form';
 type FocusMode = 'focus' | 'break';
-type FocusSound = 'silent' | 'forest' | 'rain' | 'whiteNoise';
+type FocusSound = 'silent' | 'forest' | 'rain' | 'whiteNoise' | 'cafe' | 'ocean' | 'fireplace' | 'brownNoise';
 type NotificationPermissionState = 'unknown' | 'granted' | 'denied' | 'web';
 type BrowserNotificationConstructor = {
   permission: string;
@@ -756,7 +761,7 @@ const APP_COPY = {
     pauseFocus: '暫停',
     resetFocus: '重置',
     studySoundTitle: '學習聲音',
-    studySoundBody: '內置 public-domain 專注音訊，不連接外部串流；離開專注頁會自動停止。',
+    studySoundBody: '',
     soundSilentTitle: '靜音',
     soundSilentSubtitle: '無背景聲',
     soundForestTitle: '森林環境聲',
@@ -765,6 +770,14 @@ const APP_COPY = {
     soundRainSubtitle: '輕雨白噪',
     soundWhiteNoiseTitle: '白噪音',
     soundWhiteNoiseSubtitle: '遮蓋雜音',
+    soundCafeTitle: '咖啡館環境',
+    soundCafeSubtitle: '低聲人流',
+    soundOceanTitle: '海浪聲',
+    soundOceanSubtitle: '平穩海岸聲',
+    soundFireplaceTitle: '爐火聲',
+    soundFireplaceSubtitle: '柔和燃燒聲',
+    soundBrownNoiseTitle: '棕噪音',
+    soundBrownNoiseSubtitle: '低頻穩定噪音',
     soundStatusPrefix: '目前聲音',
     soundPlaying: '播放中',
     soundPaused: '已停止',
@@ -1272,7 +1285,7 @@ const APP_COPY = {
     pauseFocus: 'Pause',
     resetFocus: 'Reset',
     studySoundTitle: 'Study sound',
-    studySoundBody: 'Uses bundled public-domain focus audio without external streaming; playback stops when leaving Focus.',
+    studySoundBody: '',
     soundSilentTitle: 'Silent',
     soundSilentSubtitle: 'No background sound',
     soundForestTitle: 'Forest ambience',
@@ -1281,6 +1294,14 @@ const APP_COPY = {
     soundRainSubtitle: 'Soft rain noise',
     soundWhiteNoiseTitle: 'White noise',
     soundWhiteNoiseSubtitle: 'Mask distractions',
+    soundCafeTitle: 'Cafe ambience',
+    soundCafeSubtitle: 'Soft crowd texture',
+    soundOceanTitle: 'Ocean waves',
+    soundOceanSubtitle: 'Steady coastal noise',
+    soundFireplaceTitle: 'Fireplace',
+    soundFireplaceSubtitle: 'Gentle crackle',
+    soundBrownNoiseTitle: 'Brown noise',
+    soundBrownNoiseSubtitle: 'Low-frequency noise',
     soundStatusPrefix: 'Current sound',
     soundPlaying: 'Playing',
     soundPaused: 'Stopped',
@@ -1663,6 +1684,10 @@ function focusSoundTitle(sound: FocusSound, copy: AppCopy) {
   if (sound === 'forest') return copy.soundForestTitle;
   if (sound === 'rain') return copy.soundRainTitle;
   if (sound === 'whiteNoise') return copy.soundWhiteNoiseTitle;
+  if (sound === 'cafe') return copy.soundCafeTitle;
+  if (sound === 'ocean') return copy.soundOceanTitle;
+  if (sound === 'fireplace') return copy.soundFireplaceTitle;
+  if (sound === 'brownNoise') return copy.soundBrownNoiseTitle;
   return copy.soundSilentTitle;
 }
 
@@ -1670,7 +1695,21 @@ function focusSoundSource(sound: FocusSound): number | null {
   if (sound === 'forest') return focusForestSound;
   if (sound === 'rain') return focusRainSound;
   if (sound === 'whiteNoise') return focusWhiteNoiseSound;
+  if (sound === 'cafe') return focusCafeSound;
+  if (sound === 'ocean') return focusOceanSound;
+  if (sound === 'fireplace') return focusFireplaceSound;
+  if (sound === 'brownNoise') return focusBrownNoiseSound;
   return null;
+}
+
+function focusSoundVolume(sound: FocusSound) {
+  if (sound === 'whiteNoise') return 0.16;
+  if (sound === 'brownNoise') return 0.14;
+  if (sound === 'cafe') return 0.20;
+  if (sound === 'fireplace') return 0.22;
+  if (sound === 'rain') return 0.30;
+  if (sound === 'ocean') return 0.26;
+  return 0.24;
 }
 
 function formatNotificationBody(body: string, language: AppLanguage = 'zh-Hant') {
@@ -2397,7 +2436,7 @@ export default function App() {
       setFocusSoundError(null);
       try {
         focusAudioPlayer.loop = focusSound !== 'silent';
-        focusAudioPlayer.volume = focusSound === 'whiteNoise' ? 0.16 : focusSound === 'rain' ? 0.30 : 0.24;
+        focusAudioPlayer.volume = focusSoundVolume(focusSound);
 
         if (focusSound === 'silent') {
           focusAudioPlayer.pause();
@@ -6359,6 +6398,10 @@ function FocusToolsScreen({
     { key: 'forest', title: copy.soundForestTitle, subtitle: copy.soundForestSubtitle, icon: Leaf },
     { key: 'rain', title: copy.soundRainTitle, subtitle: copy.soundRainSubtitle, icon: CloudRain },
     { key: 'whiteNoise', title: copy.soundWhiteNoiseTitle, subtitle: copy.soundWhiteNoiseSubtitle, icon: Coffee },
+    { key: 'cafe', title: copy.soundCafeTitle, subtitle: copy.soundCafeSubtitle, icon: Coffee },
+    { key: 'ocean', title: copy.soundOceanTitle, subtitle: copy.soundOceanSubtitle, icon: Waves },
+    { key: 'fireplace', title: copy.soundFireplaceTitle, subtitle: copy.soundFireplaceSubtitle, icon: Flame },
+    { key: 'brownNoise', title: copy.soundBrownNoiseTitle, subtitle: copy.soundBrownNoiseSubtitle, icon: CircleGauge },
   ];
 
   return (
@@ -6418,7 +6461,7 @@ function FocusToolsScreen({
 
       <View style={styles.focusSoundCard}>
         <Text style={styles.cardTitle}>{copy.studySoundTitle}</Text>
-        <Text style={styles.cardText}>{copy.studySoundBody}</Text>
+        {copy.studySoundBody ? <Text style={styles.cardText}>{copy.studySoundBody}</Text> : null}
         <View style={styles.settingsOptionGrid}>
           {soundOptions.map((item) => (
             <SettingsOption
@@ -8522,11 +8565,31 @@ function HandoverReportDialog({
       <View style={styles.studentDialogBackdrop}>
         <View style={styles.reportDialogCard}>
           <View style={styles.reportDialogHeader}>
+            <View style={styles.reportDialogLeading}>
+              <View style={styles.reportDialogIcon}>
+                <MessageSquareWarning color={colors.error} size={23} strokeWidth={2.7} />
+              </View>
+              <View style={styles.reportSeatPill}>
+                <Text style={styles.reportDialogSeat}>{copy.seat} {draft.record.seat_number}</Text>
+              </View>
+            </View>
+            <Text style={styles.reportDialogTitle}>{copy.reportDialogTitle}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={copy.reportCancel}
+              style={styles.reportDialogCloseButton}
+              disabled={isBusy}
+              onPress={onCancel}
+            >
+              <XCircle color={colors.muted} size={22} strokeWidth={2.4} />
+            </Pressable>
+          </View>
+          <View style={styles.reportDialogMobileTitle}>
             <View style={styles.reportDialogIcon}>
               <MessageSquareWarning color={colors.error} size={23} strokeWidth={2.7} />
             </View>
-            <View style={styles.flex}>
-              <Text style={styles.studentDialogTitle}>{copy.reportDialogTitle}</Text>
+            <Text style={styles.reportDialogTitleCompact}>{copy.reportDialogTitle}</Text>
+            <View style={styles.reportSeatPill}>
               <Text style={styles.reportDialogSeat}>{copy.seat} {draft.record.seat_number}</Text>
             </View>
           </View>
@@ -8550,13 +8613,17 @@ function HandoverReportDialog({
             onCapture={onCapture}
           />
           <View style={styles.reportDialogActions}>
-            <SmallAction label={copy.reportCancel} tone="ghost" disabled={isBusy} onPress={onCancel} />
-            <PrimaryAction
-              icon={ShieldAlert}
-              label={busy === 'submitReport' ? copy.submitting : copy.reportSubmit}
-              disabled={isBusy || !reason.trim() || !evidenceUri}
-              onPress={onSubmit}
-            />
+            <View style={styles.reportCancelAction}>
+              <SmallAction label={copy.reportCancel} tone="ghost" disabled={isBusy} onPress={onCancel} />
+            </View>
+            <View style={styles.reportSubmitAction}>
+              <PrimaryAction
+                icon={ShieldAlert}
+                label={busy === 'submitReport' ? copy.submitting : copy.reportSubmit}
+                disabled={isBusy || !reason.trim() || !evidenceUri}
+                onPress={onSubmit}
+              />
+            </View>
           </View>
         </View>
       </View>
@@ -12659,30 +12726,81 @@ function createStyles(theme: StitchTheme) {
     borderColor: colors.outlineSoft,
     borderRadius: 24,
     borderWidth: 1,
-    gap: 14,
-    maxWidth: 440,
-    padding: 20,
+    gap: 16,
+    maxWidth: 520,
+    padding: 22,
     width: '100%',
     ...cardShadow,
   },
   reportDialogHeader: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 12,
+    justifyContent: 'space-between',
+    minHeight: 58,
+    position: 'relative',
+  },
+  reportDialogLeading: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+    zIndex: 2,
   },
   reportDialogIcon: {
     alignItems: 'center',
     backgroundColor: colors.errorContainer,
-    borderRadius: 18,
-    height: 46,
+    borderColor: theme.dark ? 'rgba(255, 180, 171, 0.18)' : 'rgba(186, 26, 26, 0.14)',
+    borderRadius: 20,
+    borderWidth: 1,
+    height: 54,
     justifyContent: 'center',
-    width: 46,
+    width: 54,
+  },
+  reportDialogTitle: {
+    color: colors.text,
+    fontSize: 22,
+    fontWeight: '900',
+    left: 0,
+    letterSpacing: -0.4,
+    paddingHorizontal: 104,
+    position: 'absolute',
+    right: 0,
+    textAlign: 'center',
+    zIndex: 1,
+  },
+  reportDialogMobileTitle: {
+    display: 'none',
+  },
+  reportDialogTitleCompact: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: '900',
+    letterSpacing: -0.3,
+  },
+  reportDialogCloseButton: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+    zIndex: 2,
+  },
+  reportSeatPill: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    minHeight: 34,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
   },
   reportDialogSeat: {
     color: colors.muted,
-    fontSize: 13,
-    fontWeight: '800',
-    marginTop: 2,
+    fontSize: 14,
+    fontWeight: '900',
   },
   reportWarningBox: {
     alignItems: 'flex-start',
@@ -12691,23 +12809,30 @@ function createStyles(theme: StitchTheme) {
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',
-    gap: 9,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   reportWarningText: {
     color: colors.warning,
     flex: 1,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
-    lineHeight: 17,
+    lineHeight: 19,
   },
   reportDialogActions: {
     alignItems: 'center',
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+    gap: 12,
     justifyContent: 'flex-end',
+    marginTop: 2,
+  },
+  reportCancelAction: {
+    minWidth: 86,
+  },
+  reportSubmitAction: {
+    flex: 1,
+    maxWidth: 230,
   },
   studentDialogCardError: {
     borderColor: theme.dark ? 'rgba(255, 180, 171, 0.48)' : 'rgba(186, 26, 26, 0.28)',
