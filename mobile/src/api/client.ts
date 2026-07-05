@@ -19,6 +19,7 @@ import {
   Room,
   SeatMapResponse,
   SeatSession,
+  ScriptedDemoResponse,
   StudentVerificationReview,
   TurnstileVerifyResponse,
   UserReport,
@@ -212,6 +213,25 @@ export const api = {
       method: 'POST',
     });
   },
+  resetScriptedDemo(): Promise<ScriptedDemoResponse> {
+    return request<ScriptedDemoResponse>('/demo/reset', {
+      method: 'POST',
+    });
+  },
+  resetDemoStudentVerification(userId: string): Promise<ScriptedDemoResponse> {
+    return request<ScriptedDemoResponse>(`/demo/users/${userId}/student-reset`, {
+      method: 'POST',
+    });
+  },
+  prepareDemoScenario(
+    mode: 'missing_seeker' | 'dishonest_owner' | 'timeout' | 'timeout_finish',
+    userId?: string,
+  ): Promise<ScriptedDemoResponse> {
+    return request<ScriptedDemoResponse>('/demo/scenario', {
+      method: 'POST',
+      body: JSON.stringify({ mode, user_id: userId }),
+    });
+  },
   getRooms(input?: { search?: string; userId?: string }): Promise<Room[]> {
     return request<Room[]>(`/rooms${query({ search: input?.search, user_id: input?.userId })}`);
   },
@@ -229,6 +249,7 @@ export const api = {
     local_verification?: LocalVerificationPayload;
     image_base64?: string;
     image_mime_type?: string;
+    demo?: boolean;
   }): Promise<{ session: SeatSession; room: Room }> {
     return request<{ session: SeatSession; room: Room }>('/seat-sessions', {
       method: 'POST',
@@ -237,7 +258,7 @@ export const api = {
   },
   releaseSeat(
     sessionId: string,
-    input: { user_id: string; minutes_from_now?: number; expected_release_at?: string },
+    input: { user_id: string; minutes_from_now?: number; expected_release_at?: string; demo?: boolean },
   ): Promise<{ release: ReleaseOffer; session: SeatSession }> {
     return request<{ release: ReleaseOffer; session: SeatSession }>(`/seat-sessions/${sessionId}/release`, {
       method: 'POST',
@@ -247,28 +268,28 @@ export const api = {
   getReleases(input?: { roomId?: string; userId?: string }): Promise<ReleaseOffer[]> {
     return request<ReleaseOffer[]>(`/releases${query({ room_id: input?.roomId, user_id: input?.userId })}`);
   },
-  joinReleaseQueue(releaseId: string, userId: string): Promise<ReleaseOffer> {
+  joinReleaseQueue(releaseId: string, userId: string, demo = false): Promise<ReleaseOffer> {
     return request<ReleaseOffer>(`/releases/${releaseId}/queue`, {
       method: 'POST',
-      body: JSON.stringify({ user_id: userId }),
+      body: JSON.stringify({ user_id: userId, demo }),
     });
   },
-  cancelReleaseQueue(releaseId: string, userId: string): Promise<ReleaseOffer> {
+  cancelReleaseQueue(releaseId: string, userId: string, demo = false): Promise<ReleaseOffer> {
     return request<ReleaseOffer>(`/releases/${releaseId}/cancel`, {
       method: 'POST',
-      body: JSON.stringify({ user_id: userId }),
+      body: JSON.stringify({ user_id: userId, demo }),
     });
   },
-  acceptReleaseClaim(releaseId: string, userId: string): Promise<ReleaseOffer> {
+  acceptReleaseClaim(releaseId: string, userId: string, demo = false): Promise<ReleaseOffer> {
     return request<ReleaseOffer>(`/releases/${releaseId}/accept`, {
       method: 'POST',
-      body: JSON.stringify({ user_id: userId }),
+      body: JSON.stringify({ user_id: userId, demo }),
     });
   },
-  confirmHandover(releaseId: string, userId: string): Promise<{ release: ReleaseOffer; handover: HandoverRecord }> {
+  confirmHandover(releaseId: string, userId: string, demo = false): Promise<{ release: ReleaseOffer; handover: HandoverRecord }> {
     return request<{ release: ReleaseOffer; handover: HandoverRecord }>(`/handovers/${releaseId}/confirm`, {
       method: 'POST',
-      body: JSON.stringify({ user_id: userId }),
+      body: JSON.stringify({ user_id: userId, demo }),
     });
   },
   getReleaseChat(releaseId: string, userId: string): Promise<ReleaseChat> {
@@ -280,10 +301,10 @@ export const api = {
       body: JSON.stringify(input),
     });
   },
-  reportAvailability(roomId: string, userId: string, level: Exclude<OccupancyLevel, 'no_data'>): Promise<{ room: Room }> {
+  reportAvailability(roomId: string, userId: string, level: Exclude<OccupancyLevel, 'no_data'>, demo = false): Promise<{ room: Room }> {
     return request<{ room: Room }>(`/rooms/${roomId}/availability-reports`, {
       method: 'POST',
-      body: JSON.stringify({ user_id: userId, level, note: '' }),
+      body: JSON.stringify({ user_id: userId, level, note: '', demo }),
     });
   },
   verifyStudent(userId: string, input: {
@@ -292,6 +313,7 @@ export const api = {
     local_verification?: LocalVerificationPayload;
     image_base64?: string;
     image_mime_type?: string;
+    demo?: boolean;
   }): Promise<{ user: AppUser; verification: Verification; manual_review?: StudentVerificationReview | null }> {
     return request<{ user: AppUser; verification: Verification; manual_review?: StudentVerificationReview | null }>(`/users/${userId}/student-verification`, {
       method: 'POST',
@@ -381,6 +403,7 @@ export const api = {
       reason: string;
       image_base64: string;
       image_mime_type?: string;
+      demo?: boolean;
     },
   ): Promise<{ report: UserReport; reported_user: AppUser }> {
     return request<{ report: UserReport; reported_user: AppUser }>(`/handovers/${handoverId}/reports`, {

@@ -207,6 +207,12 @@ const ADMIN_EMAILS = new Set([
   '250235930@stu.vtc.edu.hk',
 ]);
 const IS_WEB = Platform.OS === 'web';
+const WEB_PATHNAME = IS_WEB && typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : '';
+const IS_SCRIPTED_DEMO_ROUTE = WEB_PATHNAME.endsWith('/easystudy/demo') || WEB_PATHNAME.endsWith('/demo');
+const SCRIPTED_DEMO_OWNER_EMAIL = '1@demo.com';
+const SCRIPTED_DEMO_STUDENT_EMAIL = '2@demo.com';
+const SCRIPTED_DEMO_PASSWORD = '123456';
+const SCRIPTED_DEMO_USER_IDS = new Set(['demo_seat_owner', 'demo_queue_student']);
 if (!IS_WEB) {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -2283,7 +2289,7 @@ export default function App() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [releaseNotificationSettings, setReleaseNotificationSettings] = useState<ReleaseNotificationSettings>(DEFAULT_RELEASE_NOTIFICATION_SETTINGS);
   const [notificationPermissionState, setNotificationPermissionState] = useState<NotificationPermissionState>(IS_WEB ? 'web' : 'unknown');
-  const [releaseMinutes, setReleaseMinutes] = useState('10');
+  const [releaseMinutes, setReleaseMinutes] = useState(IS_SCRIPTED_DEMO_ROUTE ? '5' : '10');
   const [appealReason, setAppealReason] = useState('');
   const [focusMode, setFocusMode] = useState<FocusMode>('focus');
   const [focusRemainingSeconds, setFocusRemainingSeconds] = useState(FOCUS_SECONDS);
@@ -3247,7 +3253,7 @@ export default function App() {
     await run('registerSeat', async () => {
       const user = requireUser();
       if (!selectedRoom || !selectedSeat) throw new Error('請先選擇自修室和座位。');
-      if (!roomIsOpen(selectedRoom)) throw new Error(openingStatusDetail(selectedRoom.opening_status, language, copy));
+      if (!IS_SCRIPTED_DEMO_ROUTE && !roomIsOpen(selectedRoom)) throw new Error(openingStatusDetail(selectedRoom.opening_status, language, copy));
       if (!user.is_student_verified && !seatPhotoUri) {
         throw new Error('普通用戶請先上傳座位相片作驗證。');
       }
@@ -3269,6 +3275,7 @@ export default function App() {
         local_verification: localVerification ?? undefined,
         image_base64: !user.is_student_verified ? seatPhotoBase64 ?? undefined : undefined,
         image_mime_type: !user.is_student_verified ? seatPhotoMimeType ?? undefined : undefined,
+        demo: IS_SCRIPTED_DEMO_ROUTE,
       });
       setSeatPhotoUri(null);
       setSeatPhotoBase64(null);
@@ -3290,8 +3297,9 @@ export default function App() {
       const user = requireUser();
       const session = profile?.active_session;
       if (!session) throw new Error('目前未有登記座位。');
-      const minutes = Math.max(10, Number.parseInt(releaseMinutes, 10) || 10);
-      await api.releaseSeat(session.session_id, { user_id: user.user_id, minutes_from_now: minutes });
+      const minimumMinutes = IS_SCRIPTED_DEMO_ROUTE ? 1 : 10;
+      const minutes = Math.max(minimumMinutes, Number.parseInt(releaseMinutes, 10) || minimumMinutes);
+      await api.releaseSeat(session.session_id, { user_id: user.user_id, minutes_from_now: minutes, demo: IS_SCRIPTED_DEMO_ROUTE });
       setReleaseMinutes(String(minutes));
       setMessage(`已設定 ${minutes} 分鐘後釋出座位。收藏此自修室的用戶會按優先級收到通知。`);
       await refreshUserData(user);
@@ -3302,8 +3310,8 @@ export default function App() {
     await run(`report-${level}`, async () => {
       const user = requireUser();
       if (!selectedRoom) throw new Error('請先選擇自修室。');
-      if (!roomIsOpen(selectedRoom)) throw new Error(openingStatusDetail(selectedRoom.opening_status, language, copy));
-      await api.reportAvailability(selectedRoom.room_id, user.user_id, level);
+      if (!IS_SCRIPTED_DEMO_ROUTE && !roomIsOpen(selectedRoom)) throw new Error(openingStatusDetail(selectedRoom.opening_status, language, copy));
+      await api.reportAvailability(selectedRoom.room_id, user.user_id, level, IS_SCRIPTED_DEMO_ROUTE);
       setMessage('現場佔用率已回報。');
       await refreshUserData(user);
     });
@@ -3312,8 +3320,8 @@ export default function App() {
   async function queueRelease(release: ReleaseOffer) {
     await run(`queue-${release.release_id}`, async () => {
       const user = requireUser();
-      if (!releaseRoomIsOpen(release)) throw new Error(openingStatusDetail(release.room_open_status, language, copy));
-      await api.joinReleaseQueue(release.release_id, user.user_id);
+      if (!IS_SCRIPTED_DEMO_ROUTE && !releaseRoomIsOpen(release)) throw new Error(openingStatusDetail(release.room_open_status, language, copy));
+      await api.joinReleaseQueue(release.release_id, user.user_id, IS_SCRIPTED_DEMO_ROUTE);
       setMessage('已成功接位；請準時到場，並與原用戶完成交接。');
       await refreshUserData(user);
     });
@@ -3322,8 +3330,8 @@ export default function App() {
   async function acceptRelease(release: ReleaseOffer) {
     await run(`accept-${release.release_id}`, async () => {
       const user = requireUser();
-      if (!releaseRoomIsOpen(release)) throw new Error(openingStatusDetail(release.room_open_status, language, copy));
-      await api.acceptReleaseClaim(release.release_id, user.user_id);
+      if (!IS_SCRIPTED_DEMO_ROUTE && !releaseRoomIsOpen(release)) throw new Error(openingStatusDetail(release.room_open_status, language, copy));
+      await api.acceptReleaseClaim(release.release_id, user.user_id, IS_SCRIPTED_DEMO_ROUTE);
       setMessage('已接受預訂，請按時到場交接。');
       await refreshUserData(user);
     });
@@ -3332,7 +3340,7 @@ export default function App() {
   async function cancelRelease(release: ReleaseOffer) {
     await run(`cancel-${release.release_id}`, async () => {
       const user = requireUser();
-      await api.cancelReleaseQueue(release.release_id, user.user_id);
+      await api.cancelReleaseQueue(release.release_id, user.user_id, IS_SCRIPTED_DEMO_ROUTE);
       setMessage('已取消接位或釋出設定。');
       await refreshUserData(user);
     });
@@ -3341,8 +3349,8 @@ export default function App() {
   async function confirmHandover(release: ReleaseOffer) {
     await run(`confirm-${release.release_id}`, async () => {
       const user = requireUser();
-      if (!releaseRoomIsOpen(release)) throw new Error(openingStatusDetail(release.room_open_status, language, copy));
-      await api.confirmHandover(release.release_id, user.user_id);
+      if (!IS_SCRIPTED_DEMO_ROUTE && !releaseRoomIsOpen(release)) throw new Error(openingStatusDetail(release.room_open_status, language, copy));
+      await api.confirmHandover(release.release_id, user.user_id, IS_SCRIPTED_DEMO_ROUTE);
       setMessage('交接確認已提交；雙方都確認後會完成紀錄。');
       await refreshUserData(user);
     });
@@ -3367,6 +3375,7 @@ export default function App() {
           local_verification: localVerification ?? undefined,
           image_base64: studentCardBase64 ?? undefined,
           image_mime_type: studentCardMimeType ?? undefined,
+          demo: IS_SCRIPTED_DEMO_ROUTE,
         });
         setStudentCardUri(null);
         setStudentCardBase64(null);
@@ -3380,10 +3389,19 @@ export default function App() {
         const source = response.user.verified_school_source || details?.school_verification_source || '';
 
         if (response.user.is_student_verified) {
+          if (IS_SCRIPTED_DEMO_ROUTE && user.email.toLowerCase() === SCRIPTED_DEMO_OWNER_EMAIL) {
+            const resetResponse = await api.resetDemoStudentVerification(user.user_id);
+            if (resetResponse.user) {
+              await setUserAndPersist(resetResponse.user);
+              await refreshUserData(resetResponse.user);
+            }
+          }
           setStudentVerificationDialog({
             tone: 'success',
             title: copy.studentVerificationSuccessTitle,
-            body: copy.studentVerificationSuccessBody,
+            body: IS_SCRIPTED_DEMO_ROUTE && user.email.toLowerCase() === SCRIPTED_DEMO_OWNER_EMAIL
+              ? `${copy.studentVerificationSuccessBody}\n\nDemo 已重置學生身份，下一步可示範普通用戶座位相片驗證。`
+              : copy.studentVerificationSuccessBody,
             studentName,
             schoolName,
             source,
@@ -3392,10 +3410,19 @@ export default function App() {
           return;
         }
 
+        if (IS_SCRIPTED_DEMO_ROUTE && user.email.toLowerCase() === SCRIPTED_DEMO_OWNER_EMAIL) {
+          const resetResponse = await api.resetDemoStudentVerification(user.user_id);
+          if (resetResponse.user) {
+            await setUserAndPersist(resetResponse.user);
+            await refreshUserData(resetResponse.user);
+          }
+        }
         setStudentVerificationDialog({
           tone: 'manual',
           title: copy.studentVerificationManualTitle,
-          body: copy.studentVerificationManualBody,
+          body: IS_SCRIPTED_DEMO_ROUTE && user.email.toLowerCase() === SCRIPTED_DEMO_OWNER_EMAIL
+            ? `${copy.studentVerificationManualBody}\n\nDemo reset：你可以立即再上傳一次，示範成功驗證。`
+            : copy.studentVerificationManualBody,
           studentName,
           schoolName,
           source,
@@ -3442,6 +3469,7 @@ export default function App() {
         reason: trimmedReason,
         image_base64: reportEvidenceBase64,
         image_mime_type: reportEvidenceMimeType ?? 'image/jpeg',
+        demo: IS_SCRIPTED_DEMO_ROUTE,
       });
       if (response.report.score_applied || response.report.score_delta < 0) {
         setMessage(copy.reportAiAcceptedMessage);
@@ -3582,6 +3610,51 @@ export default function App() {
       setTab('profile');
       await refreshUserData(response.queue_student);
       setMessage(copy.demoCompletedMessage);
+    });
+  }
+
+  async function resetScriptedDemoForPresentation() {
+    await run('scriptedDemoReset', async () => {
+      const response = await api.resetScriptedDemo();
+      const activeUser = currentUser;
+      if (activeUser) {
+        const refreshedUser = activeUser.user_id === 'demo_seat_owner'
+          ? response.users?.owner
+          : activeUser.user_id === 'demo_queue_student'
+            ? response.users?.student
+            : null;
+        if (refreshedUser) await setUserAndPersist(refreshedUser);
+        await refreshUserData(refreshedUser ?? activeUser);
+      }
+      if (response.room_id) setSelectedRoomId(response.room_id);
+      setReleaseMinutes('5');
+      setMessage('Demo 已重置：1 號未驗證學生，2 號已驗證學生，沙田 60 號位狀態已清空。');
+    });
+  }
+
+  async function prepareScriptedDemoScenario(mode: 'missing_seeker' | 'dishonest_owner' | 'timeout') {
+    await run(`scriptedDemo-${mode}`, async () => {
+      const user = requireUser();
+      const response = await api.prepareDemoScenario(mode, user.user_id);
+      if (response.room?.room_id) setSelectedRoomId(response.room.room_id);
+      if (response.owner_profile && user.user_id === 'demo_seat_owner') setProfile(response.owner_profile);
+      if (response.student_profile && user.user_id === 'demo_queue_student') setProfile(response.student_profile);
+      await refreshUserData(user);
+      if (mode === 'timeout') {
+        setMessage('Demo timeout 已準備：10 秒後會模擬交接逾時取消。');
+        setTimeout(() => {
+          void run('scriptedDemo-timeout-finish', async () => {
+            await api.prepareDemoScenario('timeout_finish', user.user_id);
+            await refreshUserData(user);
+            setMessage('Demo timeout 已完成：交接已自動取消，雙方不扣分。');
+          });
+        }, 10_000);
+      } else if (mode === 'missing_seeker') {
+        setMessage('已準備「攞位人士失蹤」情境：1 號可在個人頁舉報 2 號。');
+      } else {
+        setMessage('已準備「登記方詐騙」情境：2 號可在個人頁舉報 1 號。');
+      }
+      setTab('profile');
     });
   }
 
@@ -3800,12 +3873,15 @@ export default function App() {
               closeSignal={headerMenuCloseSignal}
               language={language}
               themePreference={themePreference}
+              demoMode={IS_SCRIPTED_DEMO_ROUTE && Boolean(currentUser && SCRIPTED_DEMO_USER_IDS.has(currentUser.user_id))}
               onLogout={logout}
               onOpenProfile={() => selectMainTab('profile')}
               onOpenGuide={() => selectMainTab('guide')}
               onOpenAdmin={openAdminPanel}
               onOpenNotifications={openNotificationsFromHeader}
               onOpenAulamaChat={launchAulamaChat}
+              onResetDemo={resetScriptedDemoForPresentation}
+              onDemoScenario={prepareScriptedDemoScenario}
               onLanguage={selectLanguage}
               onThemePreference={selectThemePreference}
             />
@@ -3914,6 +3990,10 @@ function AuthScreen({
     : copy.authHeroHeadline;
   const activeTypingChars = Array.from(activeTypingPhrase);
   const typedHeroText = activeTypingPhrase;
+  const isTypedScriptedDemoLogin = IS_SCRIPTED_DEMO_ROUTE
+    && !creatingAccount
+    && [SCRIPTED_DEMO_OWNER_EMAIL, SCRIPTED_DEMO_STUDENT_EMAIL].includes(normalizedEmail)
+    && password === SCRIPTED_DEMO_PASSWORD;
   const heroIntroStyle = {
     opacity: heroOpacity,
     transform: [{ translateY: heroLift }],
@@ -4229,6 +4309,10 @@ function AuthScreen({
       setLocalError(copy.passwordMismatch);
       return;
     }
+    if (isTypedScriptedDemoLogin) {
+      await loginScriptedDemo(normalizedEmail);
+      return;
+    }
     if (!humanToken) {
       setAuthStep('human');
       setLocalError(humanGateRequired);
@@ -4257,6 +4341,21 @@ function AuthScreen({
       await onAuth(authResult.user);
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : '登入失敗，請稍後再試。');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function loginScriptedDemo(demoEmail: string) {
+    if (authBusy) return;
+    setLocalError(null);
+    setLocalNotice(null);
+    setSubmitting(true);
+    try {
+      const authResult = await api.login({ email: demoEmail, password: SCRIPTED_DEMO_PASSWORD });
+      await onAuth(authResult.user);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Demo 帳號登入失敗');
     } finally {
       setSubmitting(false);
     }
@@ -4397,6 +4496,37 @@ function AuthScreen({
             <SegmentButton active={creatingAccount} label={copy.authModeRegister} onPress={() => selectAuthMode('register')} />
           </View>
         </View>
+
+        {IS_SCRIPTED_DEMO_ROUTE ? (
+          <View style={styles.authMethodCard}>
+            <Text style={styles.smallLabel}>DEMO 帳號</Text>
+            <Text style={styles.cardText}>明日演示用：1 號負責登記及釋出，2 號負責接位。</Text>
+            <View style={styles.quickFindChoiceRow}>
+              <Pressable
+                style={styles.quickFindChoiceButton}
+                disabled={authBusy}
+                onPress={() => void loginScriptedDemo(SCRIPTED_DEMO_OWNER_EMAIL)}
+              >
+                <UserRound color={colors.primary} size={18} strokeWidth={2.6} />
+                <View style={styles.flex}>
+                  <Text style={styles.quickFindChoiceTitle}>1 號：登記座位</Text>
+                  <Text style={styles.quickFindChoiceBody}>1@demo.com / 123456</Text>
+                </View>
+              </Pressable>
+              <Pressable
+                style={styles.quickFindChoiceButton}
+                disabled={authBusy}
+                onPress={() => void loginScriptedDemo(SCRIPTED_DEMO_STUDENT_EMAIL)}
+              >
+                <BadgeCheck color={colors.success} size={18} strokeWidth={2.6} />
+                <View style={styles.flex}>
+                  <Text style={styles.quickFindChoiceTitle}>2 號：已驗證學生</Text>
+                  <Text style={styles.quickFindChoiceBody}>2@demo.com / 123456</Text>
+                </View>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
 
         {humanStepOpen ? (
           <Animated.View style={[styles.authFormReveal, formRevealStyle]}>
@@ -4562,12 +4692,15 @@ function Header({
   closeSignal,
   language,
   themePreference,
+  demoMode,
   onLogout,
   onOpenProfile,
   onOpenGuide,
   onOpenAdmin,
   onOpenNotifications,
   onOpenAulamaChat,
+  onResetDemo,
+  onDemoScenario,
   onLanguage,
   onThemePreference,
 }: {
@@ -4579,12 +4712,15 @@ function Header({
   closeSignal: number;
   language: AppLanguage;
   themePreference: ThemePreference;
+  demoMode: boolean;
   onLogout: () => void;
   onOpenProfile: () => void;
   onOpenGuide: () => void;
   onOpenAdmin: () => void;
   onOpenNotifications: () => void;
   onOpenAulamaChat: () => void;
+  onResetDemo: () => void | Promise<void>;
+  onDemoScenario: (mode: 'missing_seeker' | 'dishonest_owner' | 'timeout') => void | Promise<void>;
   onLanguage: (language: AppLanguage) => void | Promise<void>;
   onThemePreference: (theme: ThemePreference) => void | Promise<void>;
 }) {
@@ -4652,6 +4788,14 @@ function Header({
                 <HeaderMenuRow icon={UserRound} label={copy.openProfile} detail={user?.display_name ?? user?.email ?? ''} onPress={() => closeAndRun(onOpenProfile)} />
                 <HeaderMenuRow image={askAiIcon} label={copy.aulamaChatMoreTitle} detail={copy.aulamaChatMoreBody} onPress={() => closeAndRun(onOpenAulamaChat)} />
                 <HeaderMenuRow icon={BookOpen} label={copy.guideTitle} detail={copy.guideSubtitle} onPress={() => closeAndRun(onOpenGuide)} />
+                {demoMode ? (
+                  <>
+                    <HeaderMenuRow icon={RotateCcw} label="重置 Demo" detail="清空 demo 座位、交接和驗證狀態" onPress={() => runAndKeepOpen(onResetDemo)} />
+                    <HeaderMenuRow icon={UserX} label="攞位人士失蹤" detail="1 號可舉報 2 號未到場" onPress={() => runAndKeepOpen(() => onDemoScenario('missing_seeker'))} />
+                    <HeaderMenuRow icon={ShieldAlert} label="登記方詐騙" detail="2 號可舉報 1 號未交位" onPress={() => runAndKeepOpen(() => onDemoScenario('dishonest_owner'))} />
+                    <HeaderMenuRow icon={Timer} label="Timeout 模式" detail="10 秒後模擬交接逾時取消" onPress={() => runAndKeepOpen(() => onDemoScenario('timeout'))} />
+                  </>
+                ) : null}
               </>
             )}
             <View style={styles.headerLanguageBlock}>
@@ -5793,7 +5937,7 @@ function ReleasesScreen({
           onSave={onNotificationSettings}
         />
       </AnimatedReveal>
-      {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
+      {demoUser && !IS_SCRIPTED_DEMO_ROUTE ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
       {releases.length === 0 ? <ReleaseEmptyState /> : null}
       {releases.map((release) => (
         <ReleaseCard
@@ -6125,16 +6269,24 @@ function ProfileScreen({
   const currentSeatExpanded = activeProfilePanel === 'seat';
   const releaseControlExpanded = activeProfilePanel === 'release';
   const parsedReleaseMinutes = Number.parseInt(releaseMinutes, 10);
-  const normalizedReleaseMinutes = Number.isFinite(parsedReleaseMinutes) ? Math.max(10, parsedReleaseMinutes) : 10;
+  const minimumReleaseMinutes = IS_SCRIPTED_DEMO_ROUTE ? 1 : 10;
+  const normalizedReleaseMinutes = Number.isFinite(parsedReleaseMinutes)
+    ? Math.max(minimumReleaseMinutes, parsedReleaseMinutes)
+    : minimumReleaseMinutes;
   const adjustReleaseMinutes = (delta: number) => {
-    onReleaseMinutes(String(Math.max(10, normalizedReleaseMinutes + delta)));
+    onReleaseMinutes(String(Math.max(minimumReleaseMinutes, normalizedReleaseMinutes + delta)));
   };
   const renderReleaseControls = (canSubmit: boolean) => (
     <>
       <Text style={styles.cardText}>{copy.releaseSeatHelp}</Text>
-      <Input label={copy.releaseMinutesLabel} value={releaseMinutes} onChangeText={onReleaseMinutes} keyboardType="number-pad" />
+      <Input
+        label={IS_SCRIPTED_DEMO_ROUTE ? 'Demo 離開倒數（最少 1 分鐘）' : copy.releaseMinutesLabel}
+        value={releaseMinutes}
+        onChangeText={onReleaseMinutes}
+        keyboardType="number-pad"
+      />
       <View style={styles.releaseTimeActions}>
-        <SmallAction icon={Minus} label={copy.releaseDecreaseFive} tone="ghost" disabled={normalizedReleaseMinutes <= 10} onPress={() => adjustReleaseMinutes(-5)} />
+        <SmallAction icon={Minus} label={copy.releaseDecreaseFive} tone="ghost" disabled={normalizedReleaseMinutes <= minimumReleaseMinutes} onPress={() => adjustReleaseMinutes(-5)} />
         <SmallAction icon={Plus} label={copy.releaseIncreaseFive} tone="ghost" onPress={() => adjustReleaseMinutes(5)} />
         <SmallAction icon={Plus} label={copy.releaseIncreaseTen} tone="ghost" onPress={() => adjustReleaseMinutes(10)} />
       </View>
@@ -6306,13 +6458,13 @@ function ProfileScreen({
                         : `已設定 ${formatTime(activeRelease.expected_release_at, language)} 釋出，輪候人數 ${activeRelease.queue_count}。`
                     }
                   />
-                  {!releaseRoomIsOpen(activeRelease) ? (
+                  {!IS_SCRIPTED_DEMO_ROUTE && !releaseRoomIsOpen(activeRelease) ? (
                     <InfoStrip tone="warning" text={openingStatusDetail(activeRelease.room_open_status, language, copy)} />
                   ) : null}
                   <PrimaryAction
                     icon={CheckCircle2}
                     label={copy.handoverConfirmLeave}
-                    disabled={busy === `confirm-${activeRelease.release_id}` || !releaseRoomIsOpen(activeRelease)}
+                    disabled={busy === `confirm-${activeRelease.release_id}` || (!IS_SCRIPTED_DEMO_ROUTE && !releaseRoomIsOpen(activeRelease))}
                     onPress={() => onConfirm(activeRelease)}
                   />
                 </>
@@ -6342,7 +6494,7 @@ function ProfileScreen({
                 <PrimaryAction
                   icon={CheckCircle2}
                   label={copy.handoverConfirmLeave}
-                  disabled={busy === `confirm-${activeRelease.release_id}` || !releaseRoomIsOpen(activeRelease)}
+                  disabled={busy === `confirm-${activeRelease.release_id}` || (!IS_SCRIPTED_DEMO_ROUTE && !releaseRoomIsOpen(activeRelease))}
                   onPress={() => onConfirm(activeRelease)}
                 />
               </>
@@ -6357,7 +6509,7 @@ function ProfileScreen({
 
       <DownloadAppCard onDownload={openAndroidAppDownload} />
 
-      {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
+      {demoUser && !IS_SCRIPTED_DEMO_ROUTE ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
 
       <View style={styles.card}>
         <CardTitleWithIcon icon={ClipboardList} title={copy.handoverRecords} />
@@ -7856,7 +8008,7 @@ function ReleaseCard({
   const { copy, language } = useI18n();
   const isMine = Boolean(release.is_mine || (currentUser?.user_id && currentUser.user_id === release.occupant_user_id));
   const isAcceptedByMe = Boolean(release.is_accepted_by_me || (currentUser?.user_id && currentUser.user_id === release.accepted_user_id));
-  const releaseOpen = releaseRoomIsOpen(release);
+  const releaseOpen = IS_SCRIPTED_DEMO_ROUTE || releaseRoomIsOpen(release);
   const canUseChat = Boolean(currentUser && release.status === 'claimed' && release.handover_id && (isMine || isAcceptedByMe));
   const seatLabel = release.seat_number ? `${copy.seat} ${release.seat_number}` : copy.seatHiddenBeforeAccepting;
   const statusColor = release.status === 'open' ? colors.success : release.status === 'claimed' ? colors.warning : colors.primary;

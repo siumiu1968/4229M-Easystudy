@@ -66,6 +66,18 @@ SCHEMA_VERSION = 3
 DATA_FILE = Path(__file__).with_name("data").joinpath("easystudy_state.json")
 HK_TZ = timezone(timedelta(hours=8))
 DEMO_BOT_PREFIX = "demo_bot_"
+SCRIPTED_DEMO_OWNER_ID = "demo_seat_owner"
+SCRIPTED_DEMO_STUDENT_ID = "demo_queue_student"
+SCRIPTED_DEMO_OWNER_EMAIL = "1@demo.com"
+SCRIPTED_DEMO_STUDENT_EMAIL = "2@demo.com"
+SCRIPTED_DEMO_PASSWORD = "123456"
+SCRIPTED_DEMO_ROOM_ID = "sha-tin-public-library-study-room"
+SCRIPTED_DEMO_SEAT = 60
+SCRIPTED_DEMO_RELEASE_ID = "scripted_demo_sha_tin_060"
+SCRIPTED_DEMO_SESSION_ID = "scripted_demo_session_owner_060"
+SCRIPTED_DEMO_QUEUE_ID = "scripted_demo_queue_student_060"
+SCRIPTED_DEMO_HANDOVER_ID = "scripted_demo_handover_060"
+SCRIPTED_DEMO_USER_IDS = {SCRIPTED_DEMO_OWNER_ID, SCRIPTED_DEMO_STUDENT_ID}
 release_claim_lock = threading.Lock()
 FIREBASE_CLI_CLIENT_ID = os.getenv("FIREBASE_CLIENT_ID", "")
 FIREBASE_CLI_CLIENT_SECRET = os.getenv("FIREBASE_CLIENT_SECRET", "")
@@ -910,12 +922,14 @@ class SeatSessionRequest(BaseModel):
     local_verification: LocalVerificationRequest | None = None
     image_base64: str | None = Field(default=None, max_length=6_000_000)
     image_mime_type: str | None = Field(default=None, max_length=80)
+    demo: bool = False
 
 
 class ReleaseSeatRequest(BaseModel):
     user_id: str
     expected_release_at: str | None = None
-    minutes_from_now: int | None = Field(default=10, ge=10, le=240)
+    minutes_from_now: int | None = Field(default=10, ge=1, le=240)
+    demo: bool = False
 
 
 class ReleaseNotificationSettingsRequest(BaseModel):
@@ -927,6 +941,7 @@ class ReleaseNotificationSettingsRequest(BaseModel):
 
 class UserActionRequest(BaseModel):
     user_id: str
+    demo: bool = False
 
 
 class ChatMessageRequest(BaseModel):
@@ -938,6 +953,7 @@ class AvailabilityReportRequest(BaseModel):
     user_id: str
     level: Literal["low", "medium", "high"]
     note: str = ""
+    demo: bool = False
 
 
 class StudentVerificationRequest(BaseModel):
@@ -947,6 +963,7 @@ class StudentVerificationRequest(BaseModel):
     local_verification: LocalVerificationRequest | None = None
     image_base64: str | None = Field(default=None, max_length=6_000_000)
     image_mime_type: str | None = Field(default=None, max_length=80)
+    demo: bool = False
 
 
 class HandoverReportRequest(BaseModel):
@@ -955,6 +972,7 @@ class HandoverReportRequest(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
     image_base64: str | None = Field(default=None, max_length=6_000_000)
     image_mime_type: str | None = Field(default=None, max_length=80)
+    demo: bool = False
 
 
 class AppealRequest(BaseModel):
@@ -1001,6 +1019,11 @@ class DemoRobotTokenRequest(AdminTokenActionRequest):
     enabled: bool
     intensity: Literal["light", "normal", "busy"] = "normal"
     seed_history: bool = True
+
+
+class ScriptedDemoScenarioRequest(BaseModel):
+    user_id: str | None = None
+    mode: Literal["missing_seeker", "dishonest_owner", "timeout", "timeout_finish"]
 
 
 def hash_password(password: str, salt: str | None = None) -> str:
@@ -1969,6 +1992,33 @@ def review_handover_report_evidence(
         request.image_base64,
         request.image_mime_type,
     )
+    if (
+        request.demo
+        and {request.reporter_user_id, request.reported_user_id} == SCRIPTED_DEMO_USER_IDS
+    ):
+        if request.reporter_user_id == SCRIPTED_DEMO_OWNER_ID and request.reported_user_id == SCRIPTED_DEMO_STUDENT_ID:
+            return (
+                "reasonable",
+                92,
+                "Demo AI: 原用戶已提供現場座位證據，接位用戶在約定時間後仍未到場，舉報成立。",
+                "accepted",
+                evidence_base64,
+                evidence_mime_type,
+                -20,
+                True,
+                "open",
+            )
+        return (
+            "unreasonable",
+            34,
+            "Demo AI: 說明或圖片與座位交接證據關聯不足，舉報不成立。",
+            "rejected",
+            evidence_base64,
+            evidence_mime_type,
+            0,
+            False,
+            "rejected",
+        )
     verdict: ReportAiVerdict = "manual_review"
     confidence = 0
     reason = "AI report review is not configured. The report has been sent for manual review."
@@ -2587,6 +2637,248 @@ def require_admin_user(admin_user_id: str) -> User:
 def find_user_by_email(email: str) -> User | None:
     normalized = email.strip().lower()
     return next((item for item in users.values() if item.email.lower() == normalized), None)
+
+
+def is_scripted_demo_user_id(user_id: str | None) -> bool:
+    return bool(user_id and user_id in SCRIPTED_DEMO_USER_IDS)
+
+
+def is_scripted_demo_user(user: User | None) -> bool:
+    return bool(user and user.user_id in SCRIPTED_DEMO_USER_IDS)
+
+
+def demo_mode_allowed(user: User | None, demo: bool) -> bool:
+    return bool(demo and is_scripted_demo_user(user))
+
+
+def scripted_demo_room() -> RoomCatalogItem:
+    return require_room(SCRIPTED_DEMO_ROOM_ID)
+
+
+def clear_scripted_demo_flow() -> None:
+    global availability_reports, notifications, user_reports, appeals, student_verification_reviews
+
+    scripted_release_ids = {
+        release_id
+        for release_id, release in release_offers.items()
+        if release_id.startswith("scripted_demo_")
+        or release.occupant_user_id in SCRIPTED_DEMO_USER_IDS
+        or (release.accepted_user_id in SCRIPTED_DEMO_USER_IDS if release.accepted_user_id else False)
+    }
+    scripted_session_ids = {
+        session_id
+        for session_id, session in seat_sessions.items()
+        if session_id.startswith("scripted_demo_") or session.user_id in SCRIPTED_DEMO_USER_IDS
+    }
+    scripted_handover_ids = {
+        handover_id
+        for handover_id, handover in handover_records.items()
+        if handover_id.startswith("scripted_demo_")
+        or handover.release_id in scripted_release_ids
+        or handover.from_user_id in SCRIPTED_DEMO_USER_IDS
+        or handover.to_user_id in SCRIPTED_DEMO_USER_IDS
+    }
+
+    for session_id in scripted_session_ids:
+        seat_sessions.pop(session_id, None)
+    for release_id in scripted_release_ids:
+        release_offers.pop(release_id, None)
+    for handover_id in scripted_handover_ids:
+        handover_records.pop(handover_id, None)
+
+    notifications = [item for item in notifications if item.user_id not in SCRIPTED_DEMO_USER_IDS]
+    availability_reports = [item for item in availability_reports if item.user_id not in SCRIPTED_DEMO_USER_IDS]
+    user_reports = [
+        item
+        for item in user_reports
+        if item.reporter_user_id not in SCRIPTED_DEMO_USER_IDS and item.reported_user_id not in SCRIPTED_DEMO_USER_IDS
+    ]
+    appeals = [item for item in appeals if item.user_id not in SCRIPTED_DEMO_USER_IDS]
+    student_verification_reviews = [item for item in student_verification_reviews if item.user_id not in SCRIPTED_DEMO_USER_IDS]
+
+
+def ensure_scripted_demo_accounts(reset_flow: bool = False) -> tuple[User, User]:
+    if reset_flow:
+        clear_scripted_demo_flow()
+        for token, token_user_id in list(tokens.items()):
+            if token_user_id in SCRIPTED_DEMO_USER_IDS:
+                tokens.pop(token, None)
+
+    for user_id, email in (
+        (SCRIPTED_DEMO_OWNER_ID, SCRIPTED_DEMO_OWNER_EMAIL),
+        (SCRIPTED_DEMO_STUDENT_ID, SCRIPTED_DEMO_STUDENT_EMAIL),
+    ):
+        for existing_id, existing_user in list(users.items()):
+            if existing_user.email.lower() == email and existing_id != user_id:
+                users.pop(existing_id, None)
+                password_hashes.pop(existing_id, None)
+
+    owner = users.get(SCRIPTED_DEMO_OWNER_ID)
+    owner_created = owner is None
+    if not owner:
+        owner = User(
+            user_id=SCRIPTED_DEMO_OWNER_ID,
+            display_name="Demo 登記者",
+            student_id="DEMO-OWNER",
+            email=SCRIPTED_DEMO_OWNER_EMAIL,
+            created_at=iso(now() - timedelta(days=1)),
+        )
+        users[owner.user_id] = owner
+    owner.display_name = "Demo 登記者"
+    owner.email = SCRIPTED_DEMO_OWNER_EMAIL
+    owner.student_id = "DEMO-OWNER"
+    if reset_flow or owner_created:
+        owner.trust_score = 100
+        owner.reports_count = 0
+        owner.seats_shared = 0
+        owner.successful_claims = 0
+        owner.status = "active"
+        owner.is_student_verified = False
+        owner.student_verification_status = "none"
+        owner.verified_student_name = ""
+        owner.verified_school_name = ""
+        owner.verified_school_source = ""
+        owner.favorite_room_ids = []
+
+    student = users.get(SCRIPTED_DEMO_STUDENT_ID)
+    student_created = student is None
+    if not student:
+        student = User(
+            user_id=SCRIPTED_DEMO_STUDENT_ID,
+            display_name="Demo 接位學生",
+            student_id="DEMO-STUDENT",
+            email=SCRIPTED_DEMO_STUDENT_EMAIL,
+            created_at=iso(now() - timedelta(days=1)),
+        )
+        users[student.user_id] = student
+    student.display_name = "Demo 接位學生"
+    student.email = SCRIPTED_DEMO_STUDENT_EMAIL
+    student.student_id = "DEMO-STUDENT"
+    if reset_flow or student_created:
+        student.trust_score = 100
+        student.reports_count = 0
+        student.seats_shared = 0
+        student.successful_claims = 0
+        student.status = "active"
+        student.is_student_verified = True
+        student.student_verification_status = "verified"
+        student.verified_student_name = "Demo Student"
+        student.verified_school_name = "Hong Kong Institute of Vocational Education"
+        student.verified_school_source = "Demo preset"
+        student.favorite_room_ids = []
+
+    password_hashes[owner.user_id] = hash_password(SCRIPTED_DEMO_PASSWORD, salt="scripted-demo-owner-v1")
+    password_hashes[student.user_id] = hash_password(SCRIPTED_DEMO_PASSWORD, salt="scripted-demo-student-v1")
+    return owner, student
+
+
+def reset_scripted_demo_student_verification(user_id: str) -> User:
+    owner, student = ensure_scripted_demo_accounts(reset_flow=False)
+    user = owner if user_id == owner.user_id else student if user_id == student.user_id else None
+    if not user:
+        raise HTTPException(status_code=404, detail="Demo user not found")
+    if user.user_id == SCRIPTED_DEMO_OWNER_ID:
+        user.is_student_verified = False
+        user.student_verification_status = "none"
+        user.verified_student_name = ""
+        user.verified_school_name = ""
+        user.verified_school_source = ""
+    else:
+        user.is_student_verified = True
+        user.student_verification_status = "verified"
+        user.verified_student_name = "Demo Student"
+        user.verified_school_name = "Hong Kong Institute of Vocational Education"
+        user.verified_school_source = "Demo preset"
+    student_verification_reviews[:] = [item for item in student_verification_reviews if item.user_id != user.user_id]
+    return user
+
+
+def create_scripted_demo_handover(mode: Literal["missing_seeker", "dishonest_owner", "timeout"]) -> dict[str, Any]:
+    owner, student = ensure_scripted_demo_accounts(reset_flow=True)
+    current = now()
+    expected = current - timedelta(minutes=3)
+    arrival_expires_at = current + timedelta(minutes=5)
+    if mode == "timeout":
+        expected = current - timedelta(minutes=10)
+        arrival_expires_at = current + timedelta(seconds=10)
+
+    owner.favorite_room_ids = [SCRIPTED_DEMO_ROOM_ID]
+    student.favorite_room_ids = [SCRIPTED_DEMO_ROOM_ID]
+    room_item = scripted_demo_room()
+    session = SeatSession(
+        session_id=SCRIPTED_DEMO_SESSION_ID,
+        room_id=room_item.room_id,
+        seat_number=SCRIPTED_DEMO_SEAT,
+        user_id=owner.user_id,
+        status="handover_pending",
+        registered_at=iso(current - timedelta(hours=1)),
+        verification_status="verified",
+        release_id=SCRIPTED_DEMO_RELEASE_ID,
+    )
+    entry = QueueEntry(
+        queue_id=SCRIPTED_DEMO_QUEUE_ID,
+        user_id=student.user_id,
+        status="accepted",
+        joined_at=iso(current - timedelta(minutes=2)),
+        arrival_expires_at=iso(arrival_expires_at),
+    )
+    release = ReleaseOffer(
+        release_id=SCRIPTED_DEMO_RELEASE_ID,
+        session_id=session.session_id,
+        room_id=room_item.room_id,
+        seat_number=session.seat_number,
+        occupant_user_id=owner.user_id,
+        expected_release_at=iso(expected),
+        priority_until=iso(current - timedelta(minutes=2)),
+        status="claimed",
+        created_at=iso(current - timedelta(minutes=4)),
+        queue=[entry],
+        accepted_user_id=student.user_id,
+        handover_id=SCRIPTED_DEMO_HANDOVER_ID,
+    )
+    handover = HandoverRecord(
+        handover_id=SCRIPTED_DEMO_HANDOVER_ID,
+        release_id=release.release_id,
+        room_id=release.room_id,
+        seat_number=release.seat_number,
+        from_user_id=owner.user_id,
+        to_user_id=student.user_id,
+        status="pending",
+        expected_handover_at=release.expected_release_at,
+        report_available_at=iso(parse_dt(release.expected_release_at) + timedelta(minutes=2)),
+    )
+    seat_sessions[session.session_id] = session
+    release_offers[release.release_id] = release
+    handover_records[handover.handover_id] = handover
+    add_notification(
+        owner.user_id,
+        "demo_scenario",
+        "Demo 情境已準備",
+        "已建立沙田公共圖書館 60 號位的交接情境，可立即示範確認、舉報或逾時。",
+        room_id=room_item.room_id,
+        release_id=release.release_id,
+        handover_id=handover.handover_id,
+        dedupe_key=f"scripted-demo:{mode}:owner:{current.isoformat()}",
+    )
+    add_notification(
+        student.user_id,
+        "demo_scenario",
+        "Demo 情境已準備",
+        "你已接到沙田公共圖書館 60 號位，可示範聊天室、確認交接或舉報。",
+        room_id=room_item.room_id,
+        release_id=release.release_id,
+        handover_id=handover.handover_id,
+        dedupe_key=f"scripted-demo:{mode}:student:{current.isoformat()}",
+    )
+    return {
+        "mode": mode,
+        "room": room_summary(room_item, user_id=student.user_id),
+        "owner": owner.model_dump(),
+        "student": student.model_dump(),
+        "session": session.model_dump(),
+        "release": release_payload(release, user_id=student.user_id),
+        "handover": handover.model_dump(),
+    }
 
 
 def user_from_firebase_account(account: dict[str, Any]) -> User:
@@ -4170,6 +4462,8 @@ def register(request: RegisterRequest) -> AuthResponse:
 @app.post("/api/auth/login")
 def login(request: LoginRequest) -> AuthResponse:
     email = request.email.lower()
+    if email in {SCRIPTED_DEMO_OWNER_EMAIL, SCRIPTED_DEMO_STUDENT_EMAIL}:
+        ensure_scripted_demo_accounts(reset_flow=False)
     user = next((item for item in users.values() if item.email.lower() == email), None)
     if not user or not verify_password(request.password, password_hashes.get(user.user_id, "")):
         raise HTTPException(status_code=401, detail="Invalid email or password")
@@ -4279,8 +4573,10 @@ def get_seat_map(room_id: str, user_id: str) -> dict[str, Any]:
 @app.post("/api/seat-sessions")
 def create_seat_session(request: SeatSessionRequest) -> dict[str, Any]:
     require_room(request.room_id)
-    require_room_open(request.room_id, "登記座位")
     user = require_user(request.user_id)
+    demo_mode = demo_mode_allowed(user, request.demo)
+    if not demo_mode:
+        require_room_open(request.room_id, "登記座位")
     if active_session_for_user(user.user_id):
         raise HTTPException(status_code=409, detail="You already have an active seat session")
     if seat_is_occupied(request.room_id, request.seat_number):
@@ -4321,12 +4617,14 @@ def release_seat(session_id: str, request: ReleaseSeatRequest) -> dict[str, Any]
     session = seat_sessions.get(session_id)
     if not session or session.user_id != user.user_id or session.status not in {"active", "releasing"}:
         raise HTTPException(status_code=404, detail="Active seat session not found")
-    require_room_open(session.room_id, "設定釋出座位")
+    demo_mode = demo_mode_allowed(user, request.demo)
+    if not demo_mode:
+        require_room_open(session.room_id, "設定釋出座位")
     current = now()
     expected = parse_dt(request.expected_release_at) if request.expected_release_at else current + timedelta(minutes=request.minutes_from_now or 10)
-    if expected < current + timedelta(minutes=10):
+    if not demo_mode and expected < current + timedelta(minutes=10):
         raise HTTPException(status_code=409, detail="Release time must be at least 10 minutes from now")
-    if not release_time_allows_handover(session.room_id, expected):
+    if not demo_mode and not release_time_allows_handover(session.room_id, expected):
         raise HTTPException(status_code=409, detail="釋出時間需要在自修室開放時間內，並預留至少 2 分鐘完成交接。")
     if session.release_id and session.release_id in release_offers:
         release = release_offers[session.release_id]
@@ -4390,7 +4688,9 @@ def join_release_queue(release_id: str, request: UserActionRequest) -> dict[str,
         release = release_offers.get(release_id)
         if not release or release.status != "open":
             raise HTTPException(status_code=404, detail="Release offer is not open")
-        require_room_open(release.room_id, "接位")
+        demo_mode = demo_mode_allowed(user, request.demo)
+        if not demo_mode:
+            require_room_open(release.room_id, "接位")
         if release.occupant_user_id == user.user_id:
             raise HTTPException(status_code=409, detail="You cannot claim your own seat")
         if not user_can_see_release(user, release):
@@ -4413,7 +4713,7 @@ def join_release_queue(release_id: str, request: UserActionRequest) -> dict[str,
             user_id=user.user_id,
             status="accepted",
             joined_at=iso(current),
-            arrival_expires_at=iso(parse_dt(release.expected_release_at) + timedelta(minutes=10)),
+            arrival_expires_at=iso(parse_dt(release.expected_release_at) + (timedelta(seconds=30) if demo_mode else timedelta(minutes=10))),
         )
         release.queue.append(entry)
         release.accepted_user_id = user.user_id
@@ -4456,6 +4756,7 @@ def cancel_release_queue(release_id: str, request: UserActionRequest) -> dict[st
     release = release_offers.get(release_id)
     if not release:
         raise HTTPException(status_code=404, detail="Release offer not found")
+    demo_mode = demo_mode_allowed(user, request.demo)
     current = now()
     if user.user_id == release.occupant_user_id:
         if release.status != "open" or release.accepted_user_id:
@@ -4487,7 +4788,8 @@ def cancel_release_queue(release_id: str, request: UserActionRequest) -> dict[st
     entry.status = "cancelled"
     if release.accepted_user_id == user.user_id:
         remaining = parse_dt(release.expected_release_at) - current
-        if remaining > timedelta(minutes=3):
+        reopen_threshold = timedelta(seconds=30) if demo_mode else timedelta(minutes=3)
+        if remaining > reopen_threshold:
             release.accepted_user_id = None
             release.status = "open"
             if release.handover_id and release.handover_id in handover_records:
@@ -4534,7 +4836,9 @@ def accept_release_claim(release_id: str, request: UserActionRequest) -> dict[st
     release = release_offers.get(release_id)
     if not release:
         raise HTTPException(status_code=404, detail="Release offer not found")
-    require_room_open(release.room_id, "接受座位")
+    demo_mode = demo_mode_allowed(user, request.demo)
+    if not demo_mode:
+        require_room_open(release.room_id, "接受座位")
     if release.status == "claimed" and release.accepted_user_id == user.user_id:
         handover = get_or_create_handover(release)
         save_state()
@@ -4547,7 +4851,7 @@ def accept_release_claim(release_id: str, request: UserActionRequest) -> dict[st
     if not entry:
         raise HTTPException(status_code=409, detail="No active claim for this user")
     entry.status = "accepted"
-    entry.arrival_expires_at = iso(parse_dt(release.expected_release_at) + timedelta(minutes=2))
+    entry.arrival_expires_at = iso(parse_dt(release.expected_release_at) + (timedelta(seconds=30) if demo_mode else timedelta(minutes=2)))
     release.accepted_user_id = user.user_id
     release.status = "claimed"
     handover = get_or_create_handover(release)
@@ -4572,8 +4876,10 @@ def confirm_handover(release_id: str, request: UserActionRequest) -> dict[str, A
     release = release_offers.get(release_id)
     if not release or release.status != "claimed" or not release.accepted_user_id:
         raise HTTPException(status_code=404, detail="Claimed release not found")
-    require_room_open(release.room_id, "確認交接")
-    if parse_dt(release.expected_release_at) > now():
+    demo_mode = demo_mode_allowed(user, request.demo)
+    if not demo_mode:
+        require_room_open(release.room_id, "確認交接")
+    if not demo_mode and parse_dt(release.expected_release_at) > now():
         raise HTTPException(status_code=409, detail="Handover can be confirmed at the expected release time")
     handover = get_or_create_handover(release)
     stamp = iso(now())
@@ -4660,8 +4966,9 @@ def send_release_chat_message(release_id: str, request: ChatMessageRequest) -> d
 @app.post("/api/rooms/{room_id}/availability-reports")
 def report_availability(room_id: str, request: AvailabilityReportRequest) -> dict[str, Any]:
     require_room(room_id)
-    require_room_open(room_id, "回報現場佔用率")
     user = require_user(request.user_id)
+    if not demo_mode_allowed(user, request.demo):
+        require_room_open(room_id, "回報現場佔用率")
     report_item = AvailabilityReport(
         report_id=f"availability_{uuid4().hex[:10]}",
         room_id=room_id,
@@ -4832,7 +5139,8 @@ def report_handover(handover_id: str, request: HandoverReportRequest) -> dict[st
     if not handover:
         raise HTTPException(status_code=404, detail="Handover record not found")
     reported_release = release_offers.get(handover.release_id)
-    if reported_release and parse_dt(reported_release.expected_release_at) + timedelta(minutes=2) > now():
+    demo_mode = demo_mode_allowed(reporter, request.demo) and is_scripted_demo_user(reported)
+    if reported_release and not demo_mode and parse_dt(reported_release.expected_release_at) + timedelta(minutes=2) > now():
         raise HTTPException(status_code=409, detail="Handover reports open 2 minutes after the expected handover time")
     participants = {handover.from_user_id, handover.to_user_id}
     if reporter.user_id not in participants or reported.user_id not in participants or reporter.user_id == reported.user_id:
@@ -5324,6 +5632,76 @@ def update_appeal_status(appeal_id: str, request: AdminCaseDecisionRequest) -> d
     )
     save_state()
     return admin_dashboard_payload(admin.user_id)
+
+
+@app.post("/api/demo/reset")
+def reset_scripted_demo_state() -> dict[str, Any]:
+    owner, student = ensure_scripted_demo_accounts(reset_flow=True)
+    save_state()
+    room_item = scripted_demo_room()
+    return {
+        "status": "ready",
+        "room_id": room_item.room_id,
+        "room": room_summary(room_item, user_id=student.user_id),
+        "users": {
+            "owner": owner.model_dump(),
+            "student": student.model_dump(),
+        },
+        "credentials": {
+            "owner": {"email": SCRIPTED_DEMO_OWNER_EMAIL, "password": SCRIPTED_DEMO_PASSWORD},
+            "student": {"email": SCRIPTED_DEMO_STUDENT_EMAIL, "password": SCRIPTED_DEMO_PASSWORD},
+        },
+        "checklist": [
+            "準備一張必定失敗的學生證圖片",
+            "準備一張真實學生證圖片",
+            "準備一張必定失敗的座位相片",
+            "準備一張清晰座位相片",
+            "準備舉報證據相片及一張無關圖片",
+        ],
+    }
+
+
+@app.post("/api/demo/users/{user_id}/student-reset")
+def reset_demo_student_verification(user_id: str) -> dict[str, Any]:
+    user = reset_scripted_demo_student_verification(user_id)
+    save_state()
+    return {
+        "status": "reset",
+        "user": user.model_dump(),
+        "message": "Demo 已重置學生身份狀態，可再次示範驗證流程。",
+    }
+
+
+@app.post("/api/demo/scenario")
+def prepare_scripted_demo_scenario(request: ScriptedDemoScenarioRequest) -> dict[str, Any]:
+    if request.user_id and not is_scripted_demo_user_id(request.user_id):
+        raise HTTPException(status_code=403, detail="Only scripted demo accounts can use this endpoint")
+    if request.mode == "timeout_finish":
+        release = release_offers.get(SCRIPTED_DEMO_RELEASE_ID)
+        if not release:
+            payload = create_scripted_demo_handover("timeout")
+            release = release_offers[SCRIPTED_DEMO_RELEASE_ID]
+        for entry in release.queue:
+            if entry.status == "accepted":
+                entry.arrival_expires_at = iso(now() - timedelta(seconds=1))
+        expire_stale_claims()
+        owner = users[SCRIPTED_DEMO_OWNER_ID]
+        student = users[SCRIPTED_DEMO_STUDENT_ID]
+        save_state()
+        return {
+            "mode": request.mode,
+            "owner": owner.model_dump(),
+            "student": student.model_dump(),
+            "owner_profile": get_profile(owner.user_id),
+            "student_profile": get_profile(student.user_id),
+        }
+
+    payload = create_scripted_demo_handover(request.mode)
+    save_state()
+    return payload | {
+        "owner_profile": get_profile(SCRIPTED_DEMO_OWNER_ID),
+        "student_profile": get_profile(SCRIPTED_DEMO_STUDENT_ID),
+    }
 
 
 def ensure_demo_admin_allowed() -> bool:

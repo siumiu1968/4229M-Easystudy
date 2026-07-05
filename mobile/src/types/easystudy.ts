@@ -112,6 +112,30 @@ export type DemoCompleteResponse = {
   profile: UserProfile;
 };
 
+export type ScriptedDemoResponse = {
+  status?: string;
+  mode?: 'missing_seeker' | 'dishonest_owner' | 'timeout' | 'timeout_finish';
+  room_id?: string;
+  room?: Room;
+  owner?: AppUser;
+  student?: AppUser;
+  user?: AppUser;
+  users?: {
+    owner: AppUser;
+    student: AppUser;
+  };
+  release?: ReleaseOffer;
+  handover?: HandoverRecord;
+  owner_profile?: UserProfile;
+  student_profile?: UserProfile;
+  credentials?: {
+    owner: { email: string; password: string };
+    student: { email: string; password: string };
+  };
+  checklist?: string[];
+  message?: string;
+};
+
 export type StudentCardDetails = {
   student_name: string;
   school_name: string;
