@@ -1342,6 +1342,7 @@ const AVATAR_CROP_FRAME_SIZE = 240;
 const AVATAR_OUTPUT_SIZE = 512;
 const AVATAR_MIN_SCALE = 1;
 const AVATAR_MAX_SCALE = 3;
+const SEAT_RANGE_SIZE = 50;
 const DEFAULT_AVATAR_CROP: AvatarCropState = { scale: 1, offsetX: 0, offsetY: 0 };
 
 function clampNumber(value: number, min: number, max: number) {
@@ -6973,26 +6974,83 @@ function SeatGrid({
   onSelectSeat: (seat: number) => void;
 }) {
   const { styles } = useDesign();
-  const list = seats.length ? seats : Array.from({ length: 170 }, (_, index) => ({
-    seat_number: index + 1,
-    status: 'private' as const,
-    label: String(index + 1),
-  }));
+  const [activeRangeIndex, setActiveRangeIndex] = useState(0);
+  const list = useMemo(
+    () =>
+      (seats.length ? seats : Array.from({ length: 170 }, (_, index) => ({
+        seat_number: index + 1,
+        status: 'private' as const,
+        label: String(index + 1),
+      }))).slice().sort((a, b) => a.seat_number - b.seat_number),
+    [seats],
+  );
+  const maxSeatNumber = list.reduce((max, seat) => Math.max(max, seat.seat_number), 0);
+  const seatRanges = useMemo(
+    () =>
+      Array.from({ length: Math.max(1, Math.ceil(maxSeatNumber / SEAT_RANGE_SIZE)) }, (_, index) => {
+        const start = index * SEAT_RANGE_SIZE + 1;
+        return {
+          end: Math.min((index + 1) * SEAT_RANGE_SIZE, maxSeatNumber),
+          start,
+        };
+      }),
+    [maxSeatNumber],
+  );
+  const safeRangeIndex = Math.min(activeRangeIndex, seatRanges.length - 1);
+  const activeRange = seatRanges[safeRangeIndex] ?? { start: 1, end: maxSeatNumber };
+  const visibleSeats = list.filter((seat) => seat.seat_number >= activeRange.start && seat.seat_number <= activeRange.end);
+
+  useEffect(() => {
+    if (!selectedSeat) return;
+    const nextIndex = Math.floor((selectedSeat - 1) / SEAT_RANGE_SIZE);
+    if (nextIndex >= 0 && nextIndex < seatRanges.length) {
+      setActiveRangeIndex(nextIndex);
+    }
+  }, [selectedSeat, seatRanges.length]);
+
+  useEffect(() => {
+    if (activeRangeIndex >= seatRanges.length) {
+      setActiveRangeIndex(Math.max(0, seatRanges.length - 1));
+    }
+  }, [activeRangeIndex, seatRanges.length]);
+
   return (
-    <View style={styles.seatGrid}>
-      {list.map((seat) => {
-        const selected = seat.seat_number === selectedSeat;
-        const mine = seat.status === 'current_user';
-        return (
-          <Pressable
-            key={seat.seat_number}
-            style={[styles.seatCell, selected && styles.seatCellSelected, mine && styles.seatCellMine]}
-            onPress={() => onSelectSeat(seat.seat_number)}
-          >
-            <Text style={[styles.seatText, (selected || mine) && styles.seatTextSelected]}>{seat.label}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={styles.seatPicker}>
+      {seatRanges.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.seatRangeSwitcher}>
+          {seatRanges.map((range, index) => {
+            const active = index === safeRangeIndex;
+            return (
+              <Pressable
+                key={`${range.start}-${range.end}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[styles.seatRangeChip, active && styles.seatRangeChipActive]}
+                onPress={() => setActiveRangeIndex(index)}
+              >
+                <Text style={[styles.seatRangeText, active && styles.seatRangeTextActive]}>
+                  {range.start}-{range.end}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+      <View style={styles.seatGrid}>
+        {visibleSeats.map((seat) => {
+          const selected = seat.seat_number === selectedSeat;
+          const mine = seat.status === 'current_user';
+          return (
+            <Pressable
+              key={seat.seat_number}
+              style={[styles.seatCell, selected && styles.seatCellSelected, mine && styles.seatCellMine]}
+              onPress={() => onSelectSeat(seat.seat_number)}
+            >
+              <Text style={[styles.seatText, (selected || mine) && styles.seatTextSelected]}>{seat.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -10126,6 +10184,35 @@ function createStyles(theme: StitchTheme) {
     fontSize: 12,
     fontWeight: '800',
     textTransform: 'uppercase',
+  },
+  seatPicker: {
+    gap: 10,
+  },
+  seatRangeSwitcher: {
+    gap: 8,
+    paddingRight: 4,
+  },
+  seatRangeChip: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    borderRadius: 999,
+    borderWidth: 1,
+    minWidth: 82,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+  seatRangeChipActive: {
+    backgroundColor: softPrimaryBg,
+    borderColor: colors.primary,
+  },
+  seatRangeText: {
+    color: colors.muted,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  seatRangeTextActive: {
+    color: colors.primary,
   },
   seatGrid: {
     flexDirection: 'row',
