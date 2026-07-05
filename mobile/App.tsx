@@ -95,7 +95,7 @@ import Svg, { Circle, Polyline } from 'react-native-svg';
 
 import { api } from './src/api/client';
 import { verifyImageLocally } from './src/ai/localVerifier';
-import { signInWithFirebaseEmail, signInWithGoogle } from './src/firebase/googleAuth';
+import { signInWithFirebaseEmail, signInWithGoogle, signOutFirebaseAuth } from './src/firebase/googleAuth';
 import {
   AdminCaseStatus,
   AdminDashboard,
@@ -1438,6 +1438,23 @@ function openAulamaChatUrl() {
   void Linking.openURL(AULAMA_CHAT_URL).catch((error) => {
     console.warn('Failed to open Aulama CHAT URL', error);
   });
+}
+
+async function establishAulamaWebSession(idToken: string, turnstileToken: string) {
+  if (!IS_WEB) return;
+  if (!turnstileToken.trim()) {
+    throw new Error('請重新完成人機驗證，以同步 Aulama ID 登入狀態。');
+  }
+  const response = await fetch(`${AULAMA_ORIGIN}/hermes-auth/login`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken, turnstileToken }),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(data?.error || `Aulama ID session 建立失敗：${response.status}`);
+  }
 }
 
 function normalizeRoomImageUrl(rawUrl: string | undefined, version: string | undefined) {
@@ -2958,6 +2975,7 @@ export default function App() {
         credentials: 'include',
       }).catch(() => undefined);
     }
+    await signOutFirebaseAuth();
     setGuestMode(false);
     setProfile(null);
     setReleases([]);
@@ -3853,6 +3871,7 @@ function AuthScreen({
   const [humanAnswer, setHumanAnswer] = useState('');
   const [humanChallenge, setHumanChallenge] = useState<{ challenge_id: string; question: string } | null>(null);
   const [humanToken, setHumanToken] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
   const [emailCodeId, setEmailCodeId] = useState('');
   const [emailCode, setEmailCode] = useState('');
   const [emailCodeSentTo, setEmailCodeSentTo] = useState('');
@@ -4020,7 +4039,7 @@ function AuthScreen({
         host.innerHTML = '';
         turnstileWidgetIdRef.current = window.turnstile.render(host, {
           sitekey: config.siteKey,
-          action: 'aulama-register',
+          action: authMode === 'register' ? 'aulama-register' : 'aulama-login',
           appearance: 'always',
           size: window.matchMedia('(max-width: 640px)').matches ? 'compact' : 'flexible',
           theme: turnstileTheme(themePreference),
@@ -4029,7 +4048,13 @@ function AuthScreen({
             setSubmitting(true);
             setLocalError(null);
             setLocalNotice(null);
+            setTurnstileToken(token);
             try {
+              if (authMode === 'signIn') {
+                setHumanToken(token);
+                setAuthStep('form');
+                return;
+              }
               const verified = await api.verifyTurnstile({ turnstile_token: token });
               setHumanToken(verified.human_verification_token);
               setAuthStep('form');
@@ -4044,10 +4069,12 @@ function AuthScreen({
           },
           'expired-callback': () => {
             setHumanToken('');
+            setTurnstileToken('');
             setLocalError(humanGateRequired);
           },
           'error-callback': () => {
             setHumanToken('');
+            setTurnstileToken('');
             setLocalError(humanGateRequired);
           },
         });
@@ -4071,7 +4098,7 @@ function AuthScreen({
       }
       turnstileWidgetIdRef.current = null;
     };
-  }, [humanGateRequired, humanStepOpen, themePreference]);
+  }, [authMode, humanGateRequired, humanStepOpen, themePreference]);
 
   async function loadHumanChallenge() {
     setSubmitting(true);
@@ -4096,10 +4123,8 @@ function AuthScreen({
     setEmailCodeSentTo('');
     setEmailCodeDemo(null);
     setEmailVerificationToken('');
-    if (humanToken) {
-      setAuthStep('form');
-      return;
-    }
+    setHumanToken('');
+    setTurnstileToken('');
     setAuthStep('human');
     if (!IS_WEB) {
       void loadHumanChallenge();
@@ -4222,6 +4247,9 @@ function AuthScreen({
     try {
       const verifiedEmailToken = creatingAccount ? await verifyRegistrationCode() : undefined;
       const result = await signInWithFirebaseEmail(email, password, creatingAccount);
+      if (IS_WEB && !creatingAccount) {
+        await establishAulamaWebSession(result.idToken, turnstileToken);
+      }
       const authResult = await api.loginWithAulamaToken({
         id_token: result.idToken,
         email_verification_token: verifiedEmailToken || undefined,
@@ -4244,6 +4272,9 @@ function AuthScreen({
     setSubmitting(true);
     try {
       const result = await signInWithGoogle();
+      if (IS_WEB) {
+        await establishAulamaWebSession(result.idToken, turnstileToken);
+      }
       const authResult = await api.loginWithAulamaToken({ id_token: result.idToken });
       await onAuth(authResult.user);
     } catch (err) {

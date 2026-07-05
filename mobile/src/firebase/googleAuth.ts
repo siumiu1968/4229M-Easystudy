@@ -7,6 +7,7 @@ import {
   signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signOut,
 } from 'firebase/auth';
 import type { UserCredential } from 'firebase/auth';
 import { Platform } from 'react-native';
@@ -359,5 +360,22 @@ export async function signInWithFirebaseEmail(email: string, password: string, c
     return { idToken: await result.user.getIdToken(true) };
   } catch (error) {
     throw new Error(firebaseEmailAuthErrorMessage(error, creatingAccount));
+  }
+}
+
+export async function signOutFirebaseAuth() {
+  try {
+    await signOut(getFirebaseAuth());
+  } catch {
+    // Sign-out is best-effort because missing Firebase config should not block local logout.
+  }
+
+  if (Platform.OS !== 'web') {
+    try {
+      const { GoogleSignin } = await loadNativeGoogleSignin();
+      await GoogleSignin.signOut();
+    } catch {
+      // Native Google state may not exist, especially for email/password users.
+    }
   }
 }
