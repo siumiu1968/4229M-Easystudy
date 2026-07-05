@@ -5,7 +5,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
-import { createContext, createElement, type Ref, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, createElement, type ReactNode, type Ref, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -5126,10 +5126,12 @@ function ProfileScreen({
   const { colors, styles } = useDesign();
   const { copy, language } = useI18n();
   const [studentVerificationExpanded, setStudentVerificationExpanded] = useState(false);
+  const [currentSeatExpanded, setCurrentSeatExpanded] = useState(false);
   const [releaseControlExpanded, setReleaseControlExpanded] = useState(false);
 
   useEffect(() => {
     setStudentVerificationExpanded(false);
+    setCurrentSeatExpanded(false);
     setReleaseControlExpanded(false);
   }, [currentUser?.user_id]);
 
@@ -5138,6 +5140,7 @@ function ProfileScreen({
   const active = profile.active_session;
   const activeRelease = profile.active_release;
   const initials = initialsForUser(currentUser, 'ES');
+  const currentSeatSummary = active ? `${copy.seat} ${active.seat_number}` : language === 'en' ? 'Not registered' : '未登記座位';
   const parsedReleaseMinutes = Number.parseInt(releaseMinutes, 10);
   const normalizedReleaseMinutes = Number.isFinite(parsedReleaseMinutes) ? Math.max(10, parsedReleaseMinutes) : 10;
   const adjustReleaseMinutes = (delta: number) => {
@@ -5222,9 +5225,11 @@ function ProfileScreen({
         />
         <ProfileStatCard
           icon={Library}
-          value={active ? `${copy.seat} ${active.seat_number}` : copy.noCurrentSeat}
+          value={currentSeatSummary}
           label={copy.currentSeatTitle}
           tone="blue"
+          expanded={currentSeatExpanded}
+          onPress={() => setCurrentSeatExpanded((expanded) => !expanded)}
         />
         <ProfileStatCard
           icon={Clock3}
@@ -5236,36 +5241,7 @@ function ProfileScreen({
         />
       </View>
 
-      {releaseControlExpanded ? (
-        <View style={styles.card}>
-          <CardTitleWithIcon icon={Clock3} title={copy.releaseSeat} />
-          {active ? (
-            activeRelease ? (
-              <>
-                <InfoStrip
-                  text={
-                    language === 'en'
-                      ? `Release set for ${formatTime(activeRelease.expected_release_at, language)}. Queue count: ${activeRelease.queue_count}.`
-                      : `已設定 ${formatTime(activeRelease.expected_release_at, language)} 釋出，輪候人數 ${activeRelease.queue_count}。`
-                  }
-                />
-                <PrimaryAction
-                  icon={CheckCircle2}
-                  label={copy.handoverConfirmLeave}
-                  disabled={busy === `confirm-${activeRelease.release_id}` || !releaseRoomIsOpen(activeRelease)}
-                  onPress={() => onConfirm(activeRelease)}
-                />
-              </>
-            ) : (
-              renderReleaseControls(true)
-            )
-          ) : (
-            renderReleaseControls(false)
-          )}
-        </View>
-      ) : null}
-
-      {studentVerificationExpanded ? (
+      <AnimatedReveal visible={studentVerificationExpanded}>
         <View style={styles.card}>
           <CardTitleWithIcon icon={ShieldCheck} title={copy.studentVerificationTitle} />
           <Text style={styles.cardText}>{copy.studentVerificationBody}</Text>
@@ -5329,19 +5305,49 @@ function ProfileScreen({
             onPress={onVerifyStudent}
           />
         </View>
-      ) : null}
+      </AnimatedReveal>
 
-      <DownloadAppCard onDownload={openAndroidAppDownload} />
+      <AnimatedReveal visible={currentSeatExpanded}>
+        <View style={styles.card}>
+          <CardTitleWithIcon icon={Library} title={copy.currentSeatTitle} />
+          {active ? (
+            <>
+              <Text style={styles.cardText}>{copy.seat}: {active.seat_number}</Text>
+              <Text style={styles.cardText}>{copy.status}: {seatSessionStatusLabel(active.status, copy)}</Text>
+              {activeRelease ? (
+                <>
+                  <InfoStrip
+                    text={
+                      language === 'en'
+                        ? `Release set for ${formatTime(activeRelease.expected_release_at, language)}. Queue count: ${activeRelease.queue_count}.`
+                        : `已設定 ${formatTime(activeRelease.expected_release_at, language)} 釋出，輪候人數 ${activeRelease.queue_count}。`
+                    }
+                  />
+                  {!releaseRoomIsOpen(activeRelease) ? (
+                    <InfoStrip tone="warning" text={openingStatusDetail(activeRelease.room_open_status, language, copy)} />
+                  ) : null}
+                  <PrimaryAction
+                    icon={CheckCircle2}
+                    label={copy.handoverConfirmLeave}
+                    disabled={busy === `confirm-${activeRelease.release_id}` || !releaseRoomIsOpen(activeRelease)}
+                    onPress={() => onConfirm(activeRelease)}
+                  />
+                </>
+              ) : (
+                releaseControlExpanded ? <Text style={styles.cardText}>{copy.releaseSeatHelp}</Text> : renderReleaseControls(true)
+              )}
+            </>
+          ) : (
+            <Text style={styles.cardText}>{copy.noCurrentSeat}</Text>
+          )}
+        </View>
+      </AnimatedReveal>
 
-      {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
-
-      <View style={styles.card}>
-        <CardTitleWithIcon icon={Library} title={copy.currentSeatTitle} />
-        {active ? (
-          <>
-            <Text style={styles.cardText}>{copy.seat}: {active.seat_number}</Text>
-            <Text style={styles.cardText}>{copy.status}: {seatSessionStatusLabel(active.status, copy)}</Text>
-            {activeRelease ? (
+      <AnimatedReveal visible={releaseControlExpanded}>
+        <View style={styles.card}>
+          <CardTitleWithIcon icon={Clock3} title={copy.releaseSeat} />
+          {active ? (
+            activeRelease ? (
               <>
                 <InfoStrip
                   text={
@@ -5350,9 +5356,6 @@ function ProfileScreen({
                       : `已設定 ${formatTime(activeRelease.expected_release_at, language)} 釋出，輪候人數 ${activeRelease.queue_count}。`
                   }
                 />
-                {!releaseRoomIsOpen(activeRelease) ? (
-                  <InfoStrip tone="warning" text={openingStatusDetail(activeRelease.room_open_status, language, copy)} />
-                ) : null}
                 <PrimaryAction
                   icon={CheckCircle2}
                   label={copy.handoverConfirmLeave}
@@ -5361,13 +5364,17 @@ function ProfileScreen({
                 />
               </>
             ) : (
-              releaseControlExpanded ? <Text style={styles.cardText}>{copy.releaseSeatHelp}</Text> : renderReleaseControls(true)
-            )}
-          </>
-        ) : (
-          <Text style={styles.cardText}>{copy.noCurrentSeat}</Text>
-        )}
-      </View>
+              renderReleaseControls(true)
+            )
+          ) : (
+            renderReleaseControls(false)
+          )}
+        </View>
+      </AnimatedReveal>
+
+      <DownloadAppCard onDownload={openAndroidAppDownload} />
+
+      {demoUser ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
 
       <View style={styles.card}>
         <CardTitleWithIcon icon={ClipboardList} title={copy.handoverRecords} />
@@ -5697,6 +5704,53 @@ function ProfileStatCard({
     <View style={styles.profileStatCard}>
       {content}
     </View>
+  );
+}
+
+function AnimatedReveal({ visible, children }: { visible: boolean; children: ReactNode }) {
+  const opacity = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  const translateY = useRef(new Animated.Value(visible ? 0 : -8)).current;
+  const scale = useRef(new Animated.Value(visible ? 1 : 0.985)).current;
+  const [mounted, setMounted] = useState(visible);
+
+  useEffect(() => {
+    if (visible) setMounted(true);
+    Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: visible ? 1 : 0,
+        duration: visible ? 220 : 150,
+        easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateY, {
+        toValue: visible ? 0 : -6,
+        duration: visible ? 220 : 150,
+        easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(scale, {
+        toValue: visible ? 1 : 0.985,
+        duration: visible ? 220 : 150,
+        easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start(({ finished }) => {
+      if (finished && !visible) setMounted(false);
+    });
+
+    return () => {
+      opacity.stopAnimation();
+      translateY.stopAnimation();
+      scale.stopAnimation();
+    };
+  }, [opacity, scale, translateY, visible]);
+
+  if (!mounted) return null;
+
+  return (
+    <Animated.View style={{ opacity, transform: [{ translateY }, { scale }] }}>
+      {children}
+    </Animated.View>
   );
 }
 
