@@ -78,6 +78,8 @@ SCRIPTED_DEMO_SESSION_ID = "scripted_demo_session_owner_060"
 SCRIPTED_DEMO_QUEUE_ID = "scripted_demo_queue_student_060"
 SCRIPTED_DEMO_HANDOVER_ID = "scripted_demo_handover_060"
 SCRIPTED_DEMO_USER_IDS = {SCRIPTED_DEMO_OWNER_ID, SCRIPTED_DEMO_STUDENT_ID}
+MAX_RELEASE_MINUTES = 360
+RELEASE_CLOSE_BUFFER_MINUTES = 30
 release_claim_lock = threading.Lock()
 FIREBASE_CLI_CLIENT_ID = os.getenv("FIREBASE_CLIENT_ID", "")
 FIREBASE_CLI_CLIENT_SECRET = os.getenv("FIREBASE_CLIENT_SECRET", "")
@@ -928,7 +930,7 @@ class SeatSessionRequest(BaseModel):
 class ReleaseSeatRequest(BaseModel):
     user_id: str
     expected_release_at: str | None = None
-    minutes_from_now: int | None = Field(default=10, ge=1, le=240)
+    minutes_from_now: int | None = Field(default=10, ge=1, le=MAX_RELEASE_MINUTES)
     demo: bool = False
 
 
@@ -2614,13 +2616,22 @@ def release_time_allows_handover(room_id: str, expected_release_at: datetime) ->
     if DISABLE_OPENING_HOURS_FOR_TESTING:
         return True
     expected_hk = expected_release_at.astimezone(HK_TZ)
-    latest_handover_hk = (expected_release_at + timedelta(minutes=2)).astimezone(HK_TZ)
+    latest_handover_hk = (expected_release_at + timedelta(minutes=RELEASE_CLOSE_BUFFER_MINUTES)).astimezone(HK_TZ)
     if expected_hk.date() != latest_handover_hk.date():
         return False
     return any(
         start <= expected_hk and latest_handover_hk <= end
         for start, end in study_room_intervals_for_date(room_id, expected_hk.date())
     )
+
+
+def current_open_release_deadline(room_id: str, current: datetime) -> datetime | None:
+    """Return the latest release time while keeping 30 minutes before closing."""
+    current_hk = current.astimezone(HK_TZ)
+    for start, end in study_room_intervals_for_date(room_id, current_hk.date()):
+        if start <= current_hk <= end:
+            return (end - timedelta(minutes=RELEASE_CLOSE_BUFFER_MINUTES)).astimezone(timezone.utc)
+    return None
 
 
 def user_is_admin(user: User) -> bool:
@@ -4622,10 +4633,15 @@ def release_seat(session_id: str, request: ReleaseSeatRequest) -> dict[str, Any]
         require_room_open(session.room_id, "設定釋出座位")
     current = now()
     expected = parse_dt(request.expected_release_at) if request.expected_release_at else current + timedelta(minutes=request.minutes_from_now or 10)
+    if expected > current + timedelta(minutes=MAX_RELEASE_MINUTES):
+        raise HTTPException(status_code=409, detail="釋出時間最多只可設定 360 分鐘（6 小時）後。")
     if not demo_mode and expected < current + timedelta(minutes=10):
         raise HTTPException(status_code=409, detail="Release time must be at least 10 minutes from now")
+    close_deadline = current_open_release_deadline(session.room_id, current)
+    if not demo_mode and close_deadline and expected > close_deadline:
+        raise HTTPException(status_code=409, detail="釋出時間最多只可設定到自修室關門前 30 分鐘。")
     if not demo_mode and not release_time_allows_handover(session.room_id, expected):
-        raise HTTPException(status_code=409, detail="釋出時間需要在自修室開放時間內，並預留至少 2 分鐘完成交接。")
+        raise HTTPException(status_code=409, detail="釋出時間需要在自修室開放時間內，並預留至少 30 分鐘完成交接。")
     if session.release_id and session.release_id in release_offers:
         release = release_offers[session.release_id]
         release.expected_release_at = iso(expected)

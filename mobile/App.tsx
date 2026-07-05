@@ -213,6 +213,10 @@ const SCRIPTED_DEMO_OWNER_EMAIL = '1@demo.com';
 const SCRIPTED_DEMO_STUDENT_EMAIL = '2@demo.com';
 const SCRIPTED_DEMO_PASSWORD = '123456';
 const SCRIPTED_DEMO_USER_IDS = new Set(['demo_seat_owner', 'demo_queue_student']);
+const MIN_RELEASE_MINUTES = 10;
+const DEMO_MIN_RELEASE_MINUTES = 1;
+const MAX_RELEASE_MINUTES = 360;
+const RELEASE_CLOSE_BUFFER_MINUTES = 30;
 if (!IS_WEB) {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -664,8 +668,11 @@ const APP_COPY = {
     seat: '座位',
     status: '狀態',
     handoverConfirmLeave: '我已到場交接 / 已離開',
-    releaseMinutesLabel: '預設離開倒數（最少 10 分鐘）',
+    releaseMinutesLabel: '預設離開倒數（10 至 360 分鐘）',
     releaseSeatHelp: '這裡設定的是日後每次釋出座位時的預設時間。例：設為 10 分鐘，系統會預設你約 10 分鐘後離開，讓接位用戶提早到場交接。',
+    releaseMinutesLimitHint: '最多 360 分鐘（6 小時）；正式版不可晚過自修室關門前 30 分鐘。',
+    releaseMinutesCloseLimitHint: '按目前關門時間，最多可設定 {minutes} 分鐘。',
+    releaseMinutesTooLateHint: '自修室快將關門，已不足以預留 30 分鐘交接。',
     releaseSeatNeedsSeat: '先登記目前座位，之後就可用這個預設時間快速設定釋出。',
     releaseDecreaseFive: '減 5 分鐘',
     releaseIncreaseFive: '加 5 分鐘',
@@ -1186,8 +1193,11 @@ const APP_COPY = {
     seat: 'Seat',
     status: 'Status',
     handoverConfirmLeave: 'I have arrived / left for handover',
-    releaseMinutesLabel: 'Default leaving countdown (minimum 10 minutes)',
+    releaseMinutesLabel: 'Default leaving countdown (10 to 360 minutes)',
     releaseSeatHelp: 'This is the default countdown used when you release a seat later. For example, 10 minutes means the app assumes you will leave about 10 minutes after pressing release, so another user can arrive for handover.',
+    releaseMinutesLimitHint: 'Maximum 360 minutes (6 hours); production releases must stay at least 30 minutes before closing.',
+    releaseMinutesCloseLimitHint: 'Based on today’s closing time, the maximum is {minutes} minutes.',
+    releaseMinutesTooLateHint: 'The study room is closing soon, so there is not enough time to reserve 30 minutes for handover.',
     releaseSeatNeedsSeat: 'Register your current seat first, then use this default time to release it quickly.',
     releaseDecreaseFive: '-5 min',
     releaseIncreaseFive: '+5 min',
@@ -1690,6 +1700,15 @@ function roomIsOpen(room?: Room | null) {
 function releaseRoomIsOpen(release: ReleaseOffer) {
   if (DISABLE_OPENING_HOURS_FOR_TESTING) return true;
   return release.room_open_status?.is_open !== false;
+}
+
+function releaseMinutesLimitForRoom(room?: Room | null) {
+  const closesAt = room?.opening_status?.closes_at;
+  if (!room?.opening_status?.is_open || !closesAt) return MAX_RELEASE_MINUTES;
+  const closeTime = new Date(closesAt).getTime();
+  if (Number.isNaN(closeTime)) return MAX_RELEASE_MINUTES;
+  const closeLimit = Math.floor((closeTime - Date.now()) / 60000) - RELEASE_CLOSE_BUFFER_MINUTES;
+  return Math.max(0, Math.min(MAX_RELEASE_MINUTES, closeLimit));
 }
 
 function formatTimer(seconds: number) {
@@ -3297,8 +3316,14 @@ export default function App() {
       const user = requireUser();
       const session = profile?.active_session;
       if (!session) throw new Error('目前未有登記座位。');
-      const minimumMinutes = IS_SCRIPTED_DEMO_ROUTE ? 1 : 10;
-      const minutes = Math.max(minimumMinutes, Number.parseInt(releaseMinutes, 10) || minimumMinutes);
+      const minimumMinutes = IS_SCRIPTED_DEMO_ROUTE ? DEMO_MIN_RELEASE_MINUTES : MIN_RELEASE_MINUTES;
+      const activeRoom = rooms.find((room) => room.room_id === session.room_id) ?? null;
+      const maxMinutes = IS_SCRIPTED_DEMO_ROUTE ? MAX_RELEASE_MINUTES : releaseMinutesLimitForRoom(activeRoom);
+      if (maxMinutes < minimumMinutes) {
+        throw new Error(copy.releaseMinutesTooLateHint);
+      }
+      const parsedMinutes = Number.parseInt(releaseMinutes, 10);
+      const minutes = Math.max(minimumMinutes, Math.min(maxMinutes, Number.isFinite(parsedMinutes) ? parsedMinutes : minimumMinutes));
       await api.releaseSeat(session.session_id, { user_id: user.user_id, minutes_from_now: minutes, demo: IS_SCRIPTED_DEMO_ROUTE });
       setReleaseMinutes(String(minutes));
       setMessage(`已設定 ${minutes} 分鐘後釋出座位。收藏此自修室的用戶會按優先級收到通知。`);
@@ -3828,6 +3853,7 @@ export default function App() {
       <ProfileScreen
         profile={profile}
         currentUser={currentUser}
+        activeSeatRoom={rooms.find((room) => room.room_id === profile?.active_session?.room_id) ?? null}
         avatarUri={displayedAvatarUri}
         avatarDraftUri={avatarDraftUri}
         avatarDraftSize={avatarDraftSize}
@@ -6163,6 +6189,7 @@ type ProfilePanelKey = 'student' | 'seat' | 'release';
 function ProfileScreen({
   profile,
   currentUser,
+  activeSeatRoom,
   avatarUri,
   avatarDraftUri,
   avatarDraftSize,
@@ -6193,6 +6220,7 @@ function ProfileScreen({
 }: {
   profile: UserProfile | null;
   currentUser: AppUser | null;
+  activeSeatRoom: Room | null;
   avatarUri: string | null;
   avatarDraftUri: string | null;
   avatarDraftSize: ImageSize | null;
@@ -6269,36 +6297,60 @@ function ProfileScreen({
   const currentSeatExpanded = activeProfilePanel === 'seat';
   const releaseControlExpanded = activeProfilePanel === 'release';
   const parsedReleaseMinutes = Number.parseInt(releaseMinutes, 10);
-  const minimumReleaseMinutes = IS_SCRIPTED_DEMO_ROUTE ? 1 : 10;
+  const minimumReleaseMinutes = IS_SCRIPTED_DEMO_ROUTE ? DEMO_MIN_RELEASE_MINUTES : MIN_RELEASE_MINUTES;
+  const releaseMinutesMax = IS_SCRIPTED_DEMO_ROUTE ? MAX_RELEASE_MINUTES : releaseMinutesLimitForRoom(activeSeatRoom);
+  const effectiveReleaseUpperBound = Math.max(minimumReleaseMinutes, releaseMinutesMax);
   const normalizedReleaseMinutes = Number.isFinite(parsedReleaseMinutes)
-    ? Math.max(minimumReleaseMinutes, parsedReleaseMinutes)
+    ? Math.max(minimumReleaseMinutes, Math.min(effectiveReleaseUpperBound, parsedReleaseMinutes))
     : minimumReleaseMinutes;
-  const adjustReleaseMinutes = (delta: number) => {
-    onReleaseMinutes(String(Math.max(minimumReleaseMinutes, normalizedReleaseMinutes + delta)));
+  const releaseLimitText = releaseMinutesMax < minimumReleaseMinutes
+    ? copy.releaseMinutesTooLateHint
+    : releaseMinutesMax < MAX_RELEASE_MINUTES
+      ? copy.releaseMinutesCloseLimitHint.replace('{minutes}', String(releaseMinutesMax))
+      : copy.releaseMinutesLimitHint;
+  const handleReleaseMinutesChange = (value: string) => {
+    const digits = value.replace(/[^\d]/g, '');
+    if (!digits) {
+      onReleaseMinutes('');
+      return;
+    }
+    const nextValue = Number.parseInt(digits, 10);
+    if (!Number.isFinite(nextValue)) {
+      onReleaseMinutes(String(minimumReleaseMinutes));
+      return;
+    }
+    onReleaseMinutes(String(Math.min(effectiveReleaseUpperBound, Math.max(0, nextValue))));
   };
-  const renderReleaseControls = (canSubmit: boolean) => (
+  const adjustReleaseMinutes = (delta: number) => {
+    onReleaseMinutes(String(Math.max(minimumReleaseMinutes, Math.min(effectiveReleaseUpperBound, normalizedReleaseMinutes + delta))));
+  };
+  const renderReleaseControls = (canSubmit: boolean) => {
+    const releaseCanSubmit = canSubmit && releaseMinutesMax >= minimumReleaseMinutes && normalizedReleaseMinutes <= releaseMinutesMax;
+    return (
     <>
       <Text style={styles.cardText}>{copy.releaseSeatHelp}</Text>
       <Input
-        label={IS_SCRIPTED_DEMO_ROUTE ? 'Demo 離開倒數（最少 1 分鐘）' : copy.releaseMinutesLabel}
+        label={IS_SCRIPTED_DEMO_ROUTE ? 'Demo 離開倒數（1 至 360 分鐘）' : copy.releaseMinutesLabel}
         value={releaseMinutes}
-        onChangeText={onReleaseMinutes}
+        onChangeText={handleReleaseMinutesChange}
         keyboardType="number-pad"
       />
       <View style={styles.releaseTimeActions}>
         <SmallAction icon={Minus} label={copy.releaseDecreaseFive} tone="ghost" disabled={normalizedReleaseMinutes <= minimumReleaseMinutes} onPress={() => adjustReleaseMinutes(-5)} />
-        <SmallAction icon={Plus} label={copy.releaseIncreaseFive} tone="ghost" onPress={() => adjustReleaseMinutes(5)} />
-        <SmallAction icon={Plus} label={copy.releaseIncreaseTen} tone="ghost" onPress={() => adjustReleaseMinutes(10)} />
+        <SmallAction icon={Plus} label={copy.releaseIncreaseFive} tone="ghost" disabled={normalizedReleaseMinutes >= effectiveReleaseUpperBound} onPress={() => adjustReleaseMinutes(5)} />
+        <SmallAction icon={Plus} label={copy.releaseIncreaseTen} tone="ghost" disabled={normalizedReleaseMinutes >= effectiveReleaseUpperBound} onPress={() => adjustReleaseMinutes(10)} />
       </View>
+      <InfoStrip tone={releaseMinutesMax < minimumReleaseMinutes ? 'warning' : 'info'} text={releaseLimitText} />
       {canSubmit ? null : <InfoStrip tone="warning" text={copy.releaseSeatNeedsSeat} />}
       <PrimaryAction
         icon={Clock3}
         label={busy === 'releaseSeat' ? copy.releaseSeatBusy : copy.releaseSeat}
-        disabled={busy === 'releaseSeat' || !canSubmit}
+        disabled={busy === 'releaseSeat' || !releaseCanSubmit}
         onPress={onReleaseSeat}
       />
     </>
-  );
+    );
+  };
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
@@ -6507,8 +6559,6 @@ function ProfileScreen({
         </View>
       </AnimatedReveal>
 
-      <DownloadAppCard onDownload={openAndroidAppDownload} />
-
       {demoUser && !IS_SCRIPTED_DEMO_ROUTE ? <DemoAssistCard busy={busy === 'demoComplete'} onCompleteDemo={onCompleteDemo} /> : null}
 
       <View style={styles.card}>
@@ -6553,6 +6603,8 @@ function ProfileScreen({
           onPress={onSubmitAppeal}
         />
       </View>
+
+      <DownloadAppCard onDownload={openAndroidAppDownload} />
     </ScrollView>
   );
 }
