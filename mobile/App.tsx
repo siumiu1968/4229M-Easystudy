@@ -7205,13 +7205,23 @@ function UploadBox({
   onPick: () => void;
   onCapture: () => void;
 }) {
-  const { styles } = useDesign();
+  const { colors, styles } = useDesign();
   const { copy } = useI18n();
   return (
-    <View style={styles.uploadBox}>
-      <View style={styles.flex}>
-        <Text style={styles.inputLabel}>{title}</Text>
-        <Text style={styles.mutedText}>{value ? copy.photoSelected : copy.photoPickPrompt}</Text>
+    <View style={[styles.uploadBox, value && styles.uploadBoxSelected]}>
+      <View style={styles.uploadMainRow}>
+        {value ? (
+          <View style={styles.uploadPreviewWrap}>
+            <Image source={{ uri: value }} style={styles.uploadPreviewImage} />
+            <View style={styles.uploadPreviewBadge}>
+              <CheckCircle2 color={colors.success} size={13} strokeWidth={3} />
+            </View>
+          </View>
+        ) : null}
+        <View style={styles.flex}>
+          <Text style={styles.inputLabel}>{title}</Text>
+          <Text style={styles.mutedText}>{value ? copy.photoSelected : copy.photoPickPrompt}</Text>
+        </View>
       </View>
       <View style={styles.uploadActions}>
         <SmallAction label={busy ? copy.opening : copy.photoCameraAction} disabled={busy} onPress={onCapture} />
@@ -10376,20 +10386,33 @@ function createStyles(theme: StitchTheme) {
   },
   smallAction: {
     backgroundColor: colors.primaryContainer,
+    borderColor: theme.dark ? 'rgba(143, 215, 255, 0.34)' : 'rgba(6, 78, 140, 0.18)',
+    borderWidth: 1,
     borderRadius: 999,
+    minHeight: 40,
     paddingHorizontal: 12,
     paddingVertical: 9,
+    shadowColor: colors.primary,
+    shadowOpacity: theme.dark ? 0.24 : 0.16,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 6 },
   },
   smallActionText: {
-    color: colors.onPrimary,
+    color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '900',
+    textShadowColor: 'rgba(0, 0, 0, 0.18)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   smallGhost: {
     backgroundColor: colors.surfaceLow,
+    borderColor: colors.outlineSoft,
+    shadowOpacity: 0,
   },
   smallGhostText: {
-    color: colors.muted,
+    color: colors.text,
+    textShadowRadius: 0,
   },
 	  profileHeader: {
 	    alignItems: 'center',
@@ -10740,6 +10763,45 @@ function createStyles(theme: StitchTheme) {
     flexDirection: 'row',
     gap: 10,
     padding: 12,
+  },
+  uploadBoxSelected: {
+    borderColor: activeAccentBorder,
+    backgroundColor: softPrimaryBg,
+  },
+  uploadMainRow: {
+    alignItems: 'center',
+    flex: 1,
+    flexDirection: 'row',
+    gap: 10,
+    minWidth: 180,
+  },
+  uploadPreviewWrap: {
+    backgroundColor: colors.surface,
+    borderColor: activeAccentBorder,
+    borderRadius: 12,
+    borderWidth: 1,
+    height: 58,
+    overflow: 'hidden',
+    position: 'relative',
+    width: 58,
+  },
+  uploadPreviewImage: {
+    height: '100%',
+    resizeMode: 'cover',
+    width: '100%',
+  },
+  uploadPreviewBadge: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.success,
+    borderRadius: 999,
+    borderWidth: 1,
+    bottom: 4,
+    height: 20,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: 4,
+    width: 20,
   },
   uploadActions: {
     flexDirection: 'row',
