@@ -137,7 +137,6 @@ const wordmarkLogo = require('./assets/easystudy-wordmark.png');
 const authWelcomeImage = require('./assets/auth-welcome-illustration.png');
 const googleLogo = require('./assets/google-g-logo.png');
 const askAiIcon = require('./assets/ask-ai-icon.png');
-const aulamaChatLogo = require('./assets/aulama-chat-logo.png');
 const roomImage = require('./assets/study-room.png');
 const homeSearchHeroDark = require('./assets/home-search-hero-dark.png');
 const homeSearchHeroLight = require('./assets/home-search-hero-light.png');
@@ -786,13 +785,6 @@ const APP_COPY = {
     soundPaused: '已停止',
     soundError: '音訊暫時未能播放，請重試。',
     aulamaChatAction: '開啟 Aulama CHAT',
-    aulamaChatLoadingTitle: '正在連接 Aulama Chat',
-    aulamaChatLoadingProvider: '此功能由Aulama Chat提供',
-    aulamaChatLoadingBody: '登入後即可延續同一個 Aulama ID，使用 AI 助手整理功課、拆解題目和規劃溫習。',
-    aulamaChatLoadingHint: '準備進入聊天頁面...',
-    aulamaChatFeatureOrganize: '整理功課',
-    aulamaChatFeatureBreakdown: '拆解題目',
-    aulamaChatFeaturePlan: '規劃功課',
     adminTitle: '管理後台',
     adminSubtitle: '管理用戶、學生身份、投訴與申訴。',
     adminRefresh: '重新整理',
@@ -1315,13 +1307,6 @@ const APP_COPY = {
     soundPaused: 'Stopped',
     soundError: 'Audio is temporarily unavailable. Please try again.',
     aulamaChatAction: 'Open Aulama CHAT',
-    aulamaChatLoadingTitle: 'Connecting to Aulama Chat',
-    aulamaChatLoadingProvider: 'This feature is provided by Aulama Chat',
-    aulamaChatLoadingBody: 'Continue with the same Aulama ID to ask study questions, break down tasks, and plan revision.',
-    aulamaChatLoadingHint: 'Preparing the chat page...',
-    aulamaChatFeatureOrganize: 'Organize homework',
-    aulamaChatFeatureBreakdown: 'Break down questions',
-    aulamaChatFeaturePlan: 'Plan homework',
     adminTitle: 'Admin dashboard',
     adminSubtitle: 'Manage users, student status, reports, and appeals.',
     adminRefresh: 'Refresh',
@@ -2292,9 +2277,7 @@ export default function App() {
   const focusAudioSource = useMemo(() => focusSoundSource(focusSound), [focusSound]);
   const focusAudioPlayer = useAudioPlayer(focusAudioSource, { updateInterval: 500 });
   const focusAudioStatus = useAudioPlayerStatus(focusAudioPlayer);
-  const [showAulamaChatLaunch, setShowAulamaChatLaunch] = useState(false);
   const [onboardingGuideActive, setOnboardingGuideActive] = useState(false);
-  const aulamaChatLaunchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -2457,12 +2440,6 @@ export default function App() {
       setFocusSound('silent');
     }
   }, [focusSound, tab]);
-
-  useEffect(() => () => {
-    if (aulamaChatLaunchTimer.current) {
-      clearTimeout(aulamaChatLaunchTimer.current);
-    }
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -3025,13 +3002,7 @@ export default function App() {
   }
 
   function launchAulamaChat() {
-    if (showAulamaChatLaunch || aulamaChatLaunchTimer.current) return;
-    setShowAulamaChatLaunch(true);
-    aulamaChatLaunchTimer.current = setTimeout(() => {
-      aulamaChatLaunchTimer.current = null;
-      setShowAulamaChatLaunch(false);
-      openAulamaChatUrl();
-    }, 3000);
+    openAulamaChatUrl();
   }
 
   function selectMainTab(nextTab: MainTab) {
@@ -3792,7 +3763,6 @@ export default function App() {
         onAppealReason={setAppealReason}
         onSubmitAppeal={submitAppeal}
         onCompleteDemo={completeDemoHandoverForScreenshot}
-        onOpenAulamaChat={launchAulamaChat}
         onExitGuest={logout}
       />
     );
@@ -3830,7 +3800,6 @@ export default function App() {
                 <BottomNav active={activeTab} onSelect={selectMainTab} />
               </>
             )}
-            <AulamaChatLaunchOverlay visible={showAulamaChatLaunch} />
             <StudentVerificationDialog
               result={studentVerificationDialog}
               onDismiss={() => setStudentVerificationDialog(null)}
@@ -6045,7 +6014,6 @@ function ProfileScreen({
   onAppealReason,
   onSubmitAppeal,
   onCompleteDemo,
-  onOpenAulamaChat,
   onExitGuest,
 }: {
   profile: UserProfile | null;
@@ -6076,7 +6044,6 @@ function ProfileScreen({
   onAppealReason: (value: string) => void;
   onSubmitAppeal: () => void;
   onCompleteDemo: () => void;
-  onOpenAulamaChat: () => void;
   onExitGuest: () => void | Promise<void>;
 }) {
   const { colors, styles } = useDesign();
@@ -6356,14 +6323,6 @@ function ProfileScreen({
           )}
         </View>
       </AnimatedReveal>
-
-      <Pressable style={styles.profileMoreAction} onPress={onOpenAulamaChat}>
-        <Image source={aulamaChatLogo} style={styles.profileMoreActionLogo} resizeMode="contain" accessibilityLabel={copy.bottomAskAi} />
-        <View style={styles.flex}>
-          <Text style={styles.profileMoreActionTagline}>{copy.aulamaChatMoreBody}</Text>
-        </View>
-        <ArrowRight color={colors.primary} size={18} strokeWidth={2.6} />
-      </Pressable>
 
       <DownloadAppCard onDownload={openAndroidAppDownload} />
 
@@ -7616,13 +7575,6 @@ function RoomCard({
         style={styles.roomCoverOverlay}
       >
         <View style={styles.roomCoverTopRow}>
-          <View style={styles.roomCoverTopBadgeGroup}>
-            <View style={styles.roomCoverStudyBadge}>
-              <Library color="#B8F7E4" size={15} strokeWidth={2.7} />
-              <Text style={styles.roomCoverStudyBadgeText}>{copy.rooms}</Text>
-            </View>
-            <OpeningStatusChip status={room.opening_status} compact />
-          </View>
           {guestMode ? null : (
             <Pressable accessibilityLabel={room.is_favorite ? copy.favoriteRemovedMessage : copy.favoriteAddedMessage} style={styles.roomCoverFavoriteButton} onPress={(event) => {
               event.stopPropagation();
@@ -8294,51 +8246,6 @@ function BottomNav({ active, onSelect }: { active: MainTab; onSelect: (tab: Main
     <LinearGradient colors={navGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.bottomNav}>
       {items.map(renderItem)}
     </LinearGradient>
-  );
-}
-
-function AulamaChatLaunchOverlay({ visible }: { visible: boolean }) {
-  const { brandGradient, colors, styles } = useDesign();
-  const { copy } = useI18n();
-  if (!visible) return null;
-
-  return (
-    <View style={styles.studentDialogPortal} pointerEvents="auto">
-      <View style={styles.aulamaChatBackdrop}>
-        <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.aulamaChatGlowOrb} />
-        <View style={styles.aulamaChatLaunchCard}>
-          <View style={styles.aulamaChatLogoShell}>
-            <Image source={aulamaChatLogo} style={styles.aulamaChatLogo} resizeMode="contain" accessibilityLabel="Aulama Chat" />
-          </View>
-          <Text style={styles.aulamaChatProviderText}>{copy.aulamaChatLoadingProvider}</Text>
-          <View style={styles.aulamaChatFeatureList}>
-            <View style={styles.aulamaChatFeatureItem}>
-              <BookOpen color={colors.secondary} size={23} strokeWidth={2.6} />
-              <Text style={styles.aulamaChatFeatureText}>{copy.aulamaChatFeatureOrganize}</Text>
-            </View>
-            <View style={styles.aulamaChatFeatureItem}>
-              <Sparkles color={colors.secondary} size={23} strokeWidth={2.6} />
-              <Text style={styles.aulamaChatFeatureText}>{copy.aulamaChatFeatureBreakdown}</Text>
-            </View>
-            <View style={styles.aulamaChatFeatureItem}>
-              <Clock3 color={colors.secondary} size={23} strokeWidth={2.6} />
-              <Text style={styles.aulamaChatFeatureText}>{copy.aulamaChatFeaturePlan}</Text>
-            </View>
-          </View>
-          <View style={styles.aulamaChatLoadingRow}>
-            <View style={styles.aulamaChatProgressTrack}>
-              <LinearGradient colors={brandGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.aulamaChatProgressFill} />
-            </View>
-            <View style={styles.aulamaChatLoadingDots}>
-              <View style={[styles.aulamaChatLoadingDot, styles.aulamaChatLoadingDotActive]} />
-              <View style={styles.aulamaChatLoadingDot} />
-              <View style={styles.aulamaChatLoadingDot} />
-            </View>
-            <Text style={styles.aulamaChatLoadingText}>{copy.aulamaChatLoadingHint}</Text>
-          </View>
-        </View>
-      </View>
-    </View>
   );
 }
 
@@ -10366,36 +10273,12 @@ function createStyles(theme: StitchTheme) {
   roomCoverTopRow: {
     alignItems: 'flex-start',
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     left: 16,
     position: 'absolute',
     right: 16,
     top: 16,
     zIndex: 2,
-  },
-  roomCoverTopBadgeGroup: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    flexShrink: 1,
-    flexWrap: 'wrap',
-    gap: 7,
-    paddingRight: 10,
-  },
-  roomCoverStudyBadge: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(8, 17, 31, 0.60)',
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  roomCoverStudyBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '900',
   },
   roomCoverFavoriteButton: {
     alignItems: 'center',
@@ -10656,32 +10539,6 @@ function createStyles(theme: StitchTheme) {
     color: colors.onPrimary,
     fontSize: 13,
     fontWeight: '900',
-  },
-  profileMoreAction: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceLow,
-    borderColor: colors.outlineSoft,
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 12,
-    minHeight: 78,
-    padding: 12,
-  },
-  profileMoreActionIcon: {
-    borderRadius: 18,
-    height: 46,
-    width: 46,
-  },
-  profileMoreActionLogo: {
-    height: 54,
-    width: 172,
-  },
-  profileMoreActionTagline: {
-    color: colors.muted,
-    fontSize: 18,
-    fontWeight: '900',
-    letterSpacing: -0.25,
   },
   guideCloseBlock: {
     marginTop: 4,
@@ -12679,147 +12536,6 @@ function createStyles(theme: StitchTheme) {
   },
   navTextActive: {
     color: activeAccentText,
-  },
-  aulamaChatBackdrop: {
-    alignItems: 'center',
-    backgroundColor: theme.dark ? 'rgba(2, 8, 18, 0.68)' : 'rgba(236, 246, 250, 0.68)',
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-    ...(IS_WEB ? ({ backdropFilter: 'blur(22px)', WebkitBackdropFilter: 'blur(22px)' } as unknown as ViewStyle) : {}),
-  },
-  aulamaChatGlowOrb: {
-    borderRadius: 999,
-    height: 280,
-    opacity: theme.dark ? 0.26 : 0.18,
-    position: 'absolute',
-    transform: [{ rotate: '-12deg' }],
-    width: 280,
-  },
-  aulamaChatLaunchCard: {
-    alignItems: 'center',
-    gap: 18,
-    maxWidth: 560,
-    padding: 18,
-    width: '100%',
-    zIndex: 1,
-  },
-  aulamaChatLogoShell: {
-    alignItems: 'center',
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
-    borderRadius: 18,
-    borderWidth: 0,
-    height: 126,
-    justifyContent: 'center',
-    width: '100%',
-  },
-  aulamaChatLogo: {
-    height: 112,
-    maxWidth: 520,
-    width: '100%',
-  },
-  aulamaChatProviderPill: {
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.outlineSoft,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 7,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  aulamaChatProviderText: {
-    color: colors.onPrimary,
-    fontSize: 22,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-    textAlign: 'center',
-  },
-  aulamaChatFeatureList: {
-    gap: 13,
-    marginTop: 6,
-    width: '100%',
-  },
-  aulamaChatFeatureItem: {
-    alignItems: 'center',
-    alignSelf: 'center',
-    backgroundColor: theme.dark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(255, 255, 255, 0.30)',
-    borderColor: theme.dark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 93, 125, 0.14)',
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 12,
-    minWidth: 220,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-  },
-  aulamaChatFeatureText: {
-    color: colors.onPrimary,
-    fontSize: 21,
-    fontWeight: '900',
-    letterSpacing: -0.3,
-  },
-  aulamaChatLaunchTitle: {
-    color: colors.onPrimary,
-    fontSize: 24,
-    fontWeight: '900',
-    letterSpacing: -0.6,
-    textAlign: 'center',
-  },
-  aulamaChatLaunchBody: {
-    color: colors.onPrimary,
-    fontSize: 14,
-    fontWeight: '800',
-    lineHeight: 21,
-    maxWidth: 340,
-    opacity: 0.82,
-    textAlign: 'center',
-  },
-  aulamaChatLoadingRow: {
-    alignItems: 'center',
-    backgroundColor: theme.dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.34)',
-    borderColor: theme.dark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 93, 125, 0.14)',
-    borderRadius: 26,
-    borderWidth: 1,
-    gap: 10,
-    marginTop: 10,
-    minWidth: 280,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-  },
-  aulamaChatProgressTrack: {
-    backgroundColor: theme.dark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 93, 125, 0.12)',
-    borderRadius: 999,
-    height: 6,
-    overflow: 'hidden',
-    width: '100%',
-  },
-  aulamaChatProgressFill: {
-    borderRadius: 999,
-    height: '100%',
-    width: '72%',
-  },
-  aulamaChatLoadingDots: {
-    flexDirection: 'row',
-    gap: 7,
-    marginTop: 2,
-  },
-  aulamaChatLoadingDot: {
-    backgroundColor: theme.dark ? 'rgba(131, 230, 255, 0.42)' : 'rgba(0, 122, 148, 0.42)',
-    borderRadius: 999,
-    height: 8,
-    width: 8,
-  },
-  aulamaChatLoadingDotActive: {
-    backgroundColor: colors.secondary,
-    width: 18,
-  },
-  aulamaChatLoadingText: {
-    color: colors.onPrimary,
-    fontSize: 17,
-    fontWeight: '900',
   },
   banner: {
     borderRadius: 8,
