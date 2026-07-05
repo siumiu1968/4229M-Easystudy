@@ -17,6 +17,7 @@ rm -rf "$OUTPUT_DIR"
 python3 - "$OUTPUT_DIR" "$BASE_PATH" <<'PY'
 from __future__ import annotations
 
+import hashlib
 import sys
 from pathlib import Path
 
@@ -40,6 +41,9 @@ replacements = {
     "url('/assets/": f"url('{base_path}/assets/",
 }
 
+favicon = output_dir / "favicon.ico"
+favicon_version = hashlib.sha256(favicon.read_bytes()).hexdigest()[:12] if favicon.exists() else ""
+
 for path in output_dir.rglob("*"):
     if not path.is_file() or path.suffix not in text_suffixes:
         continue
@@ -47,6 +51,11 @@ for path in output_dir.rglob("*"):
     updated = content
     for old, new in replacements.items():
         updated = updated.replace(old, new)
+    if path.name == "index.html" and favicon_version:
+        updated = updated.replace(
+            f'href="{base_path}/favicon.ico"',
+            f'href="{base_path}/favicon.ico?v={favicon_version}"',
+        )
     if updated != content:
         path.write_text(updated, encoding="utf-8")
 
