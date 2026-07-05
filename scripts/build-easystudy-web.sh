@@ -5,6 +5,15 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MOBILE_DIR="$ROOT_DIR/mobile"
 OUTPUT_DIR="${EASYSTUDY_WEB_OUTPUT_DIR:-$MOBILE_DIR/dist}"
 BASE_PATH="${EASYSTUDY_WEB_BASE_PATH:-/easystudy}"
+
+ENV_FILE="${EASYSTUDY_ENV_FILE:-$MOBILE_DIR/.env.local}"
+if [ -f "$ENV_FILE" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  set +a
+fi
+
 API_URL="${EXPO_PUBLIC_API_URL:-https://aulama.org/easystudy-api/api}"
 
 rm -rf "$OUTPUT_DIR"
