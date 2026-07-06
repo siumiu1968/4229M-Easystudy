@@ -93,3 +93,11 @@ future row-by-row storage migration:
 The code still has local JSON fallback so development does not break if a local
 machine has no MySQL running. This fallback is for developer resilience only and
 does not need to be presented as the final coursework database design.
+
+## Final Package Boundary
+
+The aggregate `EasyStudy_All_Courses_Final_Submission.zip` excludes the three
+course-specific zip packages when it is generated. Those zip packages are already
+tracked separately under `deliverables/final-submission/`. Including them again
+inside the aggregate archive duplicated the same content and pushed the file
+above GitHub's 100 MB single-file limit.

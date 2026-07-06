@@ -141,12 +141,15 @@ def latest_code_zip() -> Path | None:
     return zips[-1] if zips else None
 
 
-def zip_dir(source: Path, target: Path) -> None:
+def zip_dir(source: Path, target: Path, *, exclude_names: set[str] | None = None) -> None:
+    exclude_names = exclude_names or set()
     if target.exists():
         target.unlink()
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for path in sorted(source.rglob("*")):
             if path == target:
+                continue
+            if path.name in exclude_names:
                 continue
             zf.write(path, path.relative_to(source.parent))
 
@@ -891,7 +894,15 @@ def zip_all() -> None:
     zip_dir(COURSE_4229, FINAL_SUBMISSION / "ITP4229M_Final_Package.zip")
     zip_dir(COURSE_4231, FINAL_SUBMISSION / "ITP4231_EA_Package.zip")
     zip_dir(COURSE_4213, FINAL_SUBMISSION / "ITP4213_EA_UIUX_Package.zip")
-    zip_dir(FINAL_SUBMISSION, DELIVERABLES / "EasyStudy_All_Courses_Final_Submission.zip")
+    zip_dir(
+        FINAL_SUBMISSION,
+        DELIVERABLES / "EasyStudy_All_Courses_Final_Submission.zip",
+        exclude_names={
+            "ITP4229M_Final_Package.zip",
+            "ITP4231_EA_Package.zip",
+            "ITP4213_EA_UIUX_Package.zip",
+        },
+    )
 
 
 def build_all() -> None:
