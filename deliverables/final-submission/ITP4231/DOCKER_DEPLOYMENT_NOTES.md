@@ -1,23 +1,11 @@
 
 # Docker Deployment Notes
 
-Docker in this project packages the EasyStudy application together with the
-runtime environment it needs. Instead of asking another computer to install the
-same Python, Node, Expo, nginx, dependency, port, and environment setup by hand,
-the Docker setup provides a repeatable backend and web runtime for testing and
-demonstration.
-
-Full local stack with Docker Compose:
-
-```bash
-docker compose up --build
-```
-
-This starts:
-
-- FastAPI backend API on `http://localhost:8016`
-- React Native Web static build served by nginx on `http://localhost:8080`
-- persistent local JSON demo state through the `easystudy-api-data` Docker volume
+Docker is used to package the EasyStudy runtime environment, not only the
+application code. Without Docker, another machine must install matching Python,
+pip packages, Node/Expo tooling, nginx/static hosting, ports, environment
+variables, and data folders manually. With Docker Compose, the local demo stack
+can be reproduced with one command.
 
 Build backend container:
 
@@ -31,6 +19,17 @@ Run backend container:
 docker run --rm -p 8016:8016 easystudy-backend
 ```
 
+Run local API + web stack:
+
+```bash
+docker compose up --build
+```
+
+Open:
+
+- Web: `http://localhost:8080`
+- API health: `http://localhost:8016/api/health`
+
 Health check:
 
 ```bash
@@ -40,18 +39,12 @@ curl http://127.0.0.1:8016/api/health
 Security note:
 
 - `backend/.env`, Firebase configs, local virtual environments, and cache folders are excluded from the Docker build context.
-- API keys, Firebase settings, and other secrets should be supplied through
-  `backend/.env.docker` or deployment secret files, not copied into Docker
-  images.
-- The Docker Compose stack stores local JSON demo data in a Docker volume, so
-  container restarts do not necessarily remove demo state.
+- `docker-compose.yml` mounts API state into the `easystudy-api-data` Docker volume.
+- Real Firebase, SMTP, Turnstile, and DashScope secrets are provided through `backend/.env.docker` or secret files; they are not copied into the Docker images.
+- The standalone backend image starts an empty local JSON data folder unless a deployment mounts data separately.
 
-Verifier note:
+Verifier and package note:
 
-- `scripts/verify-backend-flow.py` is part of the code package because the
-  source zip runs demo verification before packaging.
-- The runner now supports backend tests that use pytest `monkeypatch`, matching
-  the current one-to-one handover and release expiry test suite.
-- The code package scanner allows `demo.com` because `1@demo.com` and
-  `2@demo.com` are fixed demonstration accounts used by the presentation flow,
-  not real personal emails or secrets.
+- `scripts/verify-backend-flow.py` is included because the source package runs backend flow verification before creating the zip.
+- The verifier supports pytest `monkeypatch` tests used by the current one-to-one handover and release-expiry suite.
+- The code package scanner allows `demo.com` only for fixed presentation accounts such as `1@demo.com` and `2@demo.com`; these are demo identities, not real personal emails or secrets.

@@ -1,82 +1,209 @@
 {
   "schema_version": 3,
   "users": {
-    "user_3fd7405e1b": {
-      "user_id": "user_3fd7405e1b",
-      "display_name": "Admin",
-      "student_id": "ADM001",
-      "email": "siumiu1968@gmail.com",
+    "demo_seat_owner": {
+      "user_id": "demo_seat_owner",
+      "display_name": "Demo 登記者",
+      "student_id": "DEMO-OWNER",
+      "email": "1@demo.com",
       "photo_url": null,
       "trust_score": 100,
       "reports_count": 0,
-      "seats_shared": 0,
+      "seats_shared": 1,
       "successful_claims": 0,
       "status": "active",
       "is_student_verified": false,
       "student_verification_status": "none",
-      "favorite_room_ids": [],
-      "created_at": "2026-07-03T04:28:28+00:00"
+      "verified_student_name": "",
+      "verified_school_name": "",
+      "verified_school_source": "",
+      "favorite_room_ids": [
+        "sha-tin-public-library-study-room"
+      ],
+      "release_notifications": {
+        "enabled": true,
+        "days": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri"
+        ],
+        "start_time": "15:00",
+        "end_time": "22:00"
+      },
+      "created_at": "2026-07-04T19:12:19+00:00"
     },
-    "user_ee150185fc": {
-      "user_id": "user_ee150185fc",
-      "display_name": "Pending Student",
-      "student_id": "STU001",
-      "email": "pending.student@gmail.com",
+    "demo_queue_student": {
+      "user_id": "demo_queue_student",
+      "display_name": "Demo 接位學生",
+      "student_id": "DEMO-STUDENT",
+      "email": "2@demo.com",
       "photo_url": null,
       "trust_score": 100,
-      "reports_count": 0,
+      "reports_count": 1,
       "seats_shared": 0,
       "successful_claims": 0,
       "status": "active",
       "is_student_verified": true,
       "student_verification_status": "verified",
-      "favorite_room_ids": [],
-      "created_at": "2026-07-03T04:28:28+00:00"
+      "verified_student_name": "Demo Student",
+      "verified_school_name": "Hong Kong Institute of Vocational Education",
+      "verified_school_source": "Demo preset",
+      "favorite_room_ids": [
+        "sha-tin-public-library-study-room"
+      ],
+      "release_notifications": {
+        "enabled": true,
+        "days": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri"
+        ],
+        "start_time": "15:00",
+        "end_time": "22:00"
+      },
+      "created_at": "2026-07-04T19:12:19+00:00"
     }
   },
   "password_hashes": {
-    "user_3fd7405e1b": "31e9a6a164889c7af10e3b281f776eb6$081a83534ed67339cf41a8b668627676f89cb6e145260bf400cd07625c3b088f",
-    "user_ee150185fc": "bba711eb1a0aee6f3ff05a538d3f9096$3b7a45d694caa337ccb776a66aff305ca52a88fc16a5c766ecea9bb001baf24b"
+    "demo_seat_owner": "scripted-demo-owner-v1$75fbb9adeb5f4773ac777882a5a0fe3c2e346a2861d8fb51e79494e172740290",
+    "demo_queue_student": "scripted-demo-student-v1$e0a347a2b50faf9151c6f8161234c8b03f5d3b4a9d8cd51921742717ec7000ad"
   },
-  "seat_sessions": {},
-  "release_offers": {},
+  "seat_sessions": {
+    "scripted_demo_session_owner_060": {
+      "session_id": "scripted_demo_session_owner_060",
+      "room_id": "sha-tin-public-library-study-room",
+      "seat_number": 60,
+      "user_id": "demo_seat_owner",
+      "status": "cancelled",
+      "registered_at": "2026-07-05T18:13:34+00:00",
+      "verification_status": "verified",
+      "verification": null,
+      "release_id": null
+    }
+  },
+  "release_offers": {
+    "scripted_demo_sha_tin_060": {
+      "release_id": "scripted_demo_sha_tin_060",
+      "session_id": "scripted_demo_session_owner_060",
+      "room_id": "sha-tin-public-library-study-room",
+      "seat_number": 60,
+      "occupant_user_id": "demo_seat_owner",
+      "expected_release_at": "2026-07-05T19:10:34+00:00",
+      "priority_until": "2026-07-05T19:11:34+00:00",
+      "status": "cancelled",
+      "created_at": "2026-07-05T19:09:34+00:00",
+      "queue": [
+        {
+          "queue_id": "scripted_demo_queue_student_060",
+          "user_id": "demo_queue_student",
+          "status": "cancelled",
+          "joined_at": "2026-07-05T19:11:34+00:00",
+          "claim_expires_at": null,
+          "arrival_expires_at": "2026-07-05T19:18:34+00:00"
+        }
+      ],
+      "accepted_user_id": null,
+      "occupant_confirmed_at": null,
+      "seeker_confirmed_at": null,
+      "handover_id": "scripted_demo_handover_060",
+      "chat_messages": [],
+      "chat_closed_at": "2026-07-05T19:13:34+00:00",
+      "chat_sealed": true
+    }
+  },
   "availability_reports": [],
   "notifications": [
     {
-      "notification_id": "noti_39613d6df3",
-      "user_id": "user_ee150185fc",
-      "type": "student_verification_approved",
-      "title": "學生身份已通過人工審核",
-      "body": "你的學生身份已由管理員確認，之後可享有學生驗證權限。",
-      "created_at": "2026-07-03T04:28:28+00:00",
+      "notification_id": "noti_f59a95a88d",
+      "user_id": "demo_seat_owner",
+      "type": "demo_scenario",
+      "title": "Demo 情境已準備",
+      "body": "已建立沙田公共圖書館 60 號位的交接情境，可立即示範確認、舉報或逾時。",
+      "created_at": "2026-07-05T19:13:34+00:00",
+      "read_at": null,
+      "room_id": "sha-tin-public-library-study-room",
+      "release_id": "scripted_demo_sha_tin_060",
+      "handover_id": "scripted_demo_handover_060",
+      "dedupe_key": "scripted-demo:dishonest_owner:owner:2026-07-05T19:13:34.745300+00:00"
+    },
+    {
+      "notification_id": "noti_51d2ccef34",
+      "user_id": "demo_queue_student",
+      "type": "demo_scenario",
+      "title": "Demo 情境已準備",
+      "body": "你已接到沙田公共圖書館 60 號位，可示範聊天室、確認交接或舉報。",
+      "created_at": "2026-07-05T19:13:34+00:00",
+      "read_at": null,
+      "room_id": "sha-tin-public-library-study-room",
+      "release_id": "scripted_demo_sha_tin_060",
+      "handover_id": "scripted_demo_handover_060",
+      "dedupe_key": "scripted-demo:dishonest_owner:student:2026-07-05T19:13:34.745300+00:00"
+    },
+    {
+      "notification_id": "noti_bf3165c061",
+      "user_id": "demo_queue_student",
+      "type": "handover_report_rejected",
+      "title": "舉報未成立",
+      "body": "AI 初步判斷證據不足，未有扣除對方信用分；如有需要可聯絡管理員。",
+      "created_at": "2026-07-05T19:13:34+00:00",
       "read_at": null,
       "room_id": null,
       "release_id": null,
-      "handover_id": null,
-      "dedupe_key": "student-approve:student_review_8e0b1ee20d"
+      "handover_id": "scripted_demo_handover_060",
+      "dedupe_key": "report-rejected:user_report_dce45e1d8c"
     }
   ],
-  "handover_records": {},
-  "user_reports": [],
-  "appeals": [],
-  "student_verification_reviews": [
+  "handover_records": {
+    "scripted_demo_handover_060": {
+      "handover_id": "scripted_demo_handover_060",
+      "release_id": "scripted_demo_sha_tin_060",
+      "room_id": "sha-tin-public-library-study-room",
+      "seat_number": 60,
+      "from_user_id": "demo_seat_owner",
+      "to_user_id": "demo_queue_student",
+      "status": "disputed",
+      "expected_handover_at": "2026-07-05T19:10:34+00:00",
+      "report_available_at": "2026-07-05T19:12:34+00:00",
+      "occupant_confirmed_at": null,
+      "seeker_confirmed_at": null,
+      "completed_at": null
+    }
+  },
+  "user_reports": [
     {
-      "review_id": "student_review_8e0b1ee20d",
-      "user_id": "user_ee150185fc",
-      "student_id": "STU001",
-      "status": "approved",
-      "submitted_at": "2026-07-03T04:28:28+00:00",
-      "verification": {
-        "verification_id": "ver_fdb815a5",
-        "status": "needs_retake",
-        "confidence": 0,
-        "checked_at": "2026-07-03T04:28:28+00:00",
-        "message": "Backend AI student-card verification is not configured. Please try again later."
-      },
-      "reviewed_at": "2026-07-03T04:28:28+00:00",
-      "reviewed_by": "user_3fd7405e1b",
-      "admin_note": "manual approve test"
+      "report_id": "user_report_dce45e1d8c",
+      "handover_id": "scripted_demo_handover_060",
+      "reporter_user_id": "demo_queue_student",
+      "reported_user_id": "demo_seat_owner",
+      "reason": "無關圖片測試",
+      "created_at": "2026-07-05T19:13:34+00:00",
+      "score_delta": 0,
+      "score_applied": false,
+      "status": "rejected",
+      "evidence_status": "rejected",
+      "evidence_mime_type": "image/jpeg",
+      "evidence_image_base64": "ZGVtby1pbWFnZQ==",
+      "ai_verdict": "unreasonable",
+      "ai_confidence": 34,
+      "ai_reason": "Demo AI: 說明或圖片與座位交接證據關聯不足，舉報不成立。",
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "admin_note": ""
     }
   ],
-  "updated_at": "2026-07-03T04:28:28+00:00"
+  "appeals": [],
+  "student_verification_reviews": [],
+  "demo_robot": {
+    "enabled": false,
+    "intensity": "normal",
+    "updated_at": null,
+    "last_run_at": null,
+    "last_seeded_at": null,
+    "last_events": []
+  },
+  "updated_at": "2026-07-05T19:13:34+00:00"
 }

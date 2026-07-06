@@ -823,6 +823,12 @@ Security note:
 - `docker-compose.yml` mounts API state into the `easystudy-api-data` Docker volume.
 - Real Firebase, SMTP, Turnstile, and DashScope secrets are provided through `backend/.env.docker` or secret files; they are not copied into the Docker images.
 - The standalone backend image starts an empty local JSON data folder unless a deployment mounts data separately.
+
+Verifier and package note:
+
+- `scripts/verify-backend-flow.py` is included because the source package runs backend flow verification before creating the zip.
+- The verifier supports pytest `monkeypatch` tests used by the current one-to-one handover and release-expiry suite.
+- The code package scanner allows `demo.com` only for fixed presentation accounts such as `1@demo.com` and `2@demo.com`; these are demo identities, not real personal emails or secrets.
 """)
     docker_verified = (FINAL_EVIDENCE / "docker-run-health.txt").exists()
     if docker_verified:

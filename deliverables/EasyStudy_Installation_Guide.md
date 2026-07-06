@@ -15,26 +15,34 @@ Step 1. Build the backend container with docker build -t easystudy-backend ./bac
 Step 2. Run it with docker run --rm -p 8016:8016 easystudy-backend.
 Step 3. Confirm http://127.0.0.1:8016/api/health returns status ok.
 Step 4. Keep backend/.env and Firebase secrets outside the image; the Dockerfile does not copy local env files.
-## 4. Mobile Setup
+## 4. Docker Compose Full Local Stack
+Step 1. If Firebase, Turnstile, SMTP, or DashScope is needed, copy backend/.env.docker.example to backend/.env.docker and fill only local values.
+Step 2. Run docker compose up --build from the repository root.
+Step 3. Open http://localhost:8080 for the EasyStudy React Native Web app.
+Step 4. Check http://localhost:8016/api/health for the FastAPI backend.
+Step 5. Docker Compose starts two services: api for FastAPI and web for React Native Web served by nginx.
+Step 6. The easystudy-api-data Docker volume stores backend JSON demo state so demo data can survive container restarts.
+Step 7. .env.local, .env.docker, Firebase files, DashScope keys, node_modules, build folders, and deliverables are excluded from Docker build contexts.
+## 5. Mobile Setup
 Step 1. Run npm install in mobile/ if dependencies are missing.
 Step 2. For a quick emulator UI smoke check against the VPS API, run npm run android.
 Step 3. For local backend testing, run npm run android:local. The Android emulator reaches the Mac backend through http://10.0.2.2:8016/api.
 Step 4. For a native Android launcher icon or Firebase build check, run npm run android:native or rebuild from mobile/android after prebuild.
-## 5. Native Firebase Setup Boundary
+## 6. Native Firebase Setup Boundary
 Step 1. Register Android package com.easystudy.app in Firebase.
 Step 2. Add the current debug/release SHA-1 and SHA-256 fingerprints.
 Step 3. Download a matching google-services.json locally.
 Step 4. Run npm run android:native for a development/native build.
 Step 5. Only mark native Google/Firebase login completed after Firebase Auth returns a token and backend POST /api/auth/aulama-token or /api/auth/firebase succeeds.
-## 6. DashScope / Qwen Backend AI Setup
+## 7. DashScope / Qwen Backend AI Setup
 Step 1. Set DASHSCOPE_API_KEY or DASHSCOPE_API_KEY_FILE only on the backend server or local .env.
 Step 2. Use DASHSCOPE_VISION_MODEL=qwen3-vl-plus unless the team has tested another supported model.
 Step 3. Do not commit AI keys. If the key is unavailable, keep DASHSCOPE_REQUIRE_AI=0 and document the boundary.
-## 7. Android Local Verifier Boundary
+## 8. Android Local Verifier Boundary
 Step 1. Set EXPO_PUBLIC_LOCAL_VERIFIER=1 for the native Android build.
 Step 2. Test on a supported Android runtime.
 Step 3. If AICore is unavailable, record unsupported fallback and do not claim completed Gemma verification.
-## 8. Verification and Packaging
+## 9. Verification and Packaging
 Step 1. Run ./scripts/verify-demo.sh.
 Step 2. Run python3 scripts/capture-final-evidence.py to refresh evidence images.
 Step 3. Run ./scripts/package-code-only.sh only after the working tree is clean.

@@ -1,7 +1,7 @@
 
 # EasyStudy Final Submission Packages
 
-Generated: 2026-07-04T22:02:35+00:00
+Generated: 2026-07-06T10:18:17+00:00
 
 This folder splits EasyStudy final evidence into three Moodle submission lanes:
 
@@ -11,7 +11,7 @@ This folder splits EasyStudy final evidence into three Moodle submission lanes:
 
 Current source code ZIP copied into course folders:
 
-- `EasyStudy_Group1_CodeOnly_20260705_060215_23c78e6.zip`
+- `EasyStudy_Group1_CodeOnly_20260706_181549_3a3b157.zip`
 
 Claim boundaries:
 

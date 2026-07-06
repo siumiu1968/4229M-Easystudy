@@ -4,7 +4,9 @@
 Dockerfile status:
 
 - `backend/Dockerfile` is included for the ITP4231 containerization requirement.
-- `backend/.dockerignore` excludes local env files, virtual environments, pytest cache, and temporary data.
+- `docker-compose.yml` starts both `api` and `web` services for local smoke checks.
+- `mobile/Dockerfile.web` exports React Native Web and serves it with nginx.
+- `.dockerignore` and `backend/.dockerignore` exclude local env files, virtual environments, pytest cache, dependencies, and generated outputs.
 
 Local build status on the Codex Mac:
 
