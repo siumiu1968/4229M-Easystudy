@@ -479,6 +479,7 @@ def build_4231_contribution_report(path: Path) -> None:
     doc.add_heading("Task Breakdown", level=2)
     table(doc, ["Task Description", "Assigned To", "Time Spent"], [
         ("FastAPI backend, API flow, and health evidence", "AU Chun Ngai, OU Qixi", "18 hours"),
+        ("Docker Compose containerization for FastAPI API and React Native Web nginx service", "OU Qixi, AU Chun Ngai", "6 hours"),
         ("Mobile Expo/React Native client and API integration", "OU Qixi", "24 hours"),
         ("Study-room search, release queue, handover workflow testing", "CHAN Chun Hei, AU Chun Ngai", "12 hours"),
         ("UI/UX review, icon/logo, screenshots, and presentation visuals", "OU Qixi, LAU Wai Shing", "16 hours"),
@@ -752,6 +753,7 @@ Mapped against the Moodle EA guideline:
 - API communication: React Native / Expo mobile app calls backend over HTTP.
 - Remote/persistent storage concept: current shared demo uses the VPS API backed by JSON state; SQL/Postgres or another managed database is the stated future deployment path.
 - Docker/containerization: backend Dockerfile is included under `backend/Dockerfile`; local Compose setup is included in `docker-compose.yml`, with React Native Web served by nginx through `mobile/Dockerfile.web`.
+- Docker purpose: the API runtime, Node/Expo web export runtime, nginx static server, ports, environment variables, and persistent JSON demo data volume are packaged so another machine can reproduce the demo with one command.
 - Major backend/storage features: Aulama/Firebase token auth, study-room search, availability reports, seat session registration, release queue, handover confirmation, report/appeal review, admin dashboard, and profile records.
 - AI/backend evidence: DashScope/Qwen-VL image verification and handover-evidence review are documented as server-side AI when a valid key is configured.
 - UI/UX: final mobile UI screenshots and 4213 design package are provided separately.
@@ -779,6 +781,12 @@ Run `./scripts/verify-demo.sh` from the repository root to refresh the evidence.
 """)
     write(dest / "DOCKER_DEPLOYMENT_NOTES.md", """
 # Docker Deployment Notes
+
+Docker is used to package the EasyStudy runtime environment, not only the
+application code. Without Docker, another machine must install matching Python,
+pip packages, Node/Expo tooling, nginx/static hosting, ports, environment
+variables, and data folders manually. With Docker Compose, the local demo stack
+can be reproduced with one command.
 
 Build backend container:
 
@@ -813,6 +821,7 @@ Security note:
 
 - `backend/.env`, Firebase configs, local virtual environments, and cache folders are excluded from the Docker build context.
 - `docker-compose.yml` mounts API state into the `easystudy-api-data` Docker volume.
+- Real Firebase, SMTP, Turnstile, and DashScope secrets are provided through `backend/.env.docker` or secret files; they are not copied into the Docker images.
 - The standalone backend image starts an empty local JSON data folder unless a deployment mounts data separately.
 """)
     docker_verified = (FINAL_EVIDENCE / "docker-run-health.txt").exists()
