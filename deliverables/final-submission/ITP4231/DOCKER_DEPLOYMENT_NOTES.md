@@ -3,9 +3,9 @@
 
 Docker is used to package the EasyStudy runtime environment, not only the
 application code. Without Docker, another machine must install matching Python,
-pip packages, Node/Expo tooling, nginx/static hosting, ports, environment
-variables, and data folders manually. With Docker Compose, the local demo stack
-can be reproduced with one command.
+pip packages, Node/Expo tooling, MySQL, nginx/static hosting, ports, environment
+variables, and data folders manually. With Docker Compose, the local stack can
+be reproduced with one command.
 
 Build backend container:
 
@@ -19,7 +19,7 @@ Run backend container:
 docker run --rm -p 8016:8016 easystudy-backend
 ```
 
-Run local API + web stack:
+Run local MySQL + API + web stack:
 
 ```bash
 docker compose up --build
@@ -29,6 +29,7 @@ Open:
 
 - Web: `http://localhost:8080`
 - API health: `http://localhost:8016/api/health`
+- MySQL: `127.0.0.1:3306` by default
 
 Health check:
 
@@ -39,9 +40,9 @@ curl http://127.0.0.1:8016/api/health
 Security note:
 
 - `backend/.env`, Firebase configs, local virtual environments, and cache folders are excluded from the Docker build context.
-- `docker-compose.yml` mounts API state into the `easystudy-api-data` Docker volume.
+- `docker-compose.yml` stores MySQL data in the `easystudy-mysql-data` Docker volume.
 - Real Firebase, SMTP, Turnstile, and DashScope secrets are provided through `backend/.env.docker` or secret files; they are not copied into the Docker images.
-- The standalone backend image starts an empty local JSON data folder unless a deployment mounts data separately.
+- The backend can still run locally without MySQL for developer fallback, but the coursework storage claim and Docker stack use MySQL.
 
 Verifier and package note:
 

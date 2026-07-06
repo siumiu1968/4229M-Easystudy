@@ -1,7 +1,11 @@
 
-$ docker ps --filter id=f3fa638dff640835c9dd7b1a9b11abdc5afa661f024c2c2e291b3b7050ff4278
-CONTAINER ID   IMAGE                     COMMAND                  CREATED        STATUS        PORTS                                         NAMES
-f3fa638dff64   easystudy-backend:final   "sh -c 'uvicorn main…"   1 second ago   Up 1 second   0.0.0.0:8016->8016/tcp, [::]:8016->8016/tcp   silly_mahavira
+$ COMPOSE_PROJECT_NAME=easystudy-mysql-check EASYSTUDY_API_PORT=18116 MYSQL_PORT=13306 docker compose -p easystudy-mysql-check up -d --build mysql api
+Container easystudy-mysql-check-mysql-1 Healthy
+Container easystudy-mysql-check-api-1 Started
 
-$ curl http://127.0.0.1:8016/api/health
-{"status":"ok","service":"EasyStudy API","storage":"local_json","rooms":36}
+$ curl http://127.0.0.1:18116/api/health
+{"status":"ok","service":"EasyStudy API","storage":"mysql","rooms":36}
+
+$ docker compose -p easystudy-mysql-check exec -T mysql mysql -ueasystudy -peasystudy_password easystudy -e "SELECT document_name, JSON_LENGTH(payload) AS json_keys, updated_at FROM easystudy_state_documents;"
+document_name	json_keys	updated_at
+state	13	2026-07-06 11:13:55

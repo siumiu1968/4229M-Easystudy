@@ -1,7 +1,7 @@
 
 # ITP4229M Final Submission Checklist
 
-Generated: 2026-07-06T10:18:17+00:00
+Generated: 2026-07-06T11:19:39+00:00
 
 - [x] Final Report
 - [x] User Guide
@@ -9,7 +9,7 @@ Generated: 2026-07-06T10:18:17+00:00
 - [x] PowerPoint
 - [x] Chinese presentation script
 - [x] Source code-only ZIP
-- [x] Database export/note and schema-only SQL
+- [x] Database export/note and MySQL schema
 - [x] Four peer review forms
 
 Notes:

@@ -49,9 +49,9 @@
 <rect x="900" y="330" width="340" height="125" rx="8" fill="#E8F3FF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
 <rect x="900" y="330" width="7" height="125" rx="3.5" fill="#18A058" />
 <line x1="922" y1="330" x2="922" y2="455" stroke="#9CB6D5" stroke-width="2" />
-<text x="936" y="361" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">VPS JSON demo store</text>
-<text x="936" y="389" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Users, sessions, releases, queue, reports,</text>
-<text x="936" y="405" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">notifications and demo state.</text>
+<text x="936" y="361" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">MySQL database</text>
+<text x="936" y="389" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Users, sessions, releases, handovers,</text>
+<text x="936" y="405" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">reports, notifications and admin state.</text>
 <rect x="900" y="510" width="340" height="125" rx="16" fill="#F4ECFF" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
 <rect x="900" y="510" width="7" height="125" rx="3.5" fill="#6F5BFF" />
 <text x="920" y="541" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">AI / review layer</text>

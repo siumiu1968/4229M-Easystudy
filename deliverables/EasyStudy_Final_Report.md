@@ -15,7 +15,7 @@ Required sections included:
 9. References
 10. Appendices
 
-Boundary wording: Aulama ID email/password is the current user-facing sign-in route. Google/Firebase remains a native account-flow boundary until token exchange is completed; Android local AI verifier is callable but AICore unsupported on emulator. Active shared app data is stored through the VPS/local JSON demo store, not Firebase/Firestore.
+Boundary wording: Aulama ID email/password is the current user-facing sign-in route. Google/Firebase remains a native account-flow boundary until token exchange is completed; Android local AI verifier is callable but AICore unsupported on emulator. Shared app data is handled by the FastAPI backend with MySQL persistence rather than Firebase/Firestore.
 
 Current diagrams: regenerated architecture, ERD, DFD Context, DFD Level 0, auth flow, seat handover flow, verification/admin flow, and UI journey are stored under `docs/current-diagrams/` and replace the older Visual Paradigm exports.
 

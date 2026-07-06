@@ -22,7 +22,7 @@
 <rect x="560" y="300" width="7" height="145" rx="3.5" fill="#1268D6" />
 <text x="580" y="331" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">EasyStudy System</text>
 <text x="580" y="359" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">React Native app, web app, FastAPI API</text>
-<text x="580" y="375" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">and VPS JSON data store.</text>
+<text x="580" y="375" fill="#5B6B80" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">and MySQL data store.</text>
 <rect x="80" y="135" width="280" height="110" rx="16" fill="#FFF6DD" stroke="#9CB6D5" stroke-width="2" filter="url(#shadow)" />
 <rect x="80" y="135" width="7" height="110" rx="3.5" fill="#09B8D8" />
 <text x="100" y="166" fill="#102033" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" text-anchor="start">Student / Guest</text>

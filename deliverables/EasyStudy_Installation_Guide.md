@@ -20,9 +20,10 @@ Step 1. If Firebase, Turnstile, SMTP, or DashScope is needed, copy backend/.env.
 Step 2. Run docker compose up --build from the repository root.
 Step 3. Open http://localhost:8080 for the EasyStudy React Native Web app.
 Step 4. Check http://localhost:8016/api/health for the FastAPI backend.
-Step 5. Docker Compose starts two services: api for FastAPI and web for React Native Web served by nginx.
-Step 6. The easystudy-api-data Docker volume stores backend JSON demo state so demo data can survive container restarts.
-Step 7. .env.local, .env.docker, Firebase files, DashScope keys, node_modules, build folders, and deliverables are excluded from Docker build contexts.
+Step 5. Docker Compose starts three services: mysql for persistent storage, api for FastAPI, and web for React Native Web served by nginx.
+Step 6. The easystudy-mysql-data Docker volume stores MySQL data so app records survive container restarts.
+Step 7. To import an existing JSON state file into MySQL, run python3 scripts/migrate-json-to-mysql.py after MySQL is available.
+Step 8. .env.local, .env.docker, Firebase files, DashScope keys, node_modules, build folders, and deliverables are excluded from Docker build contexts.
 ## 5. Mobile Setup
 Step 1. Run npm install in mobile/ if dependencies are missing.
 Step 2. For a quick emulator UI smoke check against the VPS API, run npm run android.

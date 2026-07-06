@@ -685,15 +685,15 @@ Verifier and package note:
 Dockerfile status:
 
 - `backend/Dockerfile` is included for the ITP4231 containerization requirement.
-- `docker-compose.yml` starts both `api` and `web` services for local smoke checks.
+- `docker-compose.yml` starts `mysql`, `api`, and `web` services for local smoke checks.
 - `mobile/Dockerfile.web` exports React Native Web and serves it with nginx.
 - `.dockerignore` and `backend/.dockerignore` exclude local env files, virtual environments, pytest cache, dependencies, and generated outputs.
 
 Local build status on the Codex Mac:
 
 - Docker CLI and Docker Desktop were available.
-- `docker build -t easystudy-backend:final ./backend` completed successfully.
-- A container was started from the image and `GET /api/health` returned `status: ok`.
+- `docker compose up --build mysql api` completed successfully in the MySQL smoke check.
+- The MySQL healthcheck passed, the API container started, and `GET /api/health` returned `status: ok` with `storage: mysql`.
 
 Evidence files:
 
@@ -702,7 +702,7 @@ Evidence files:
 - `evidence/docker-health.json`
 - `evidence/docker-build-and-health.png`
 
-This package claims Dockerfile readiness and local container health proof, not cloud deployment.
+This package claims Docker Compose readiness, MySQL-backed API health proof, and local container smoke evidence, not cloud deployment.
 """
     else:
         docker_status = """
@@ -711,7 +711,7 @@ This package claims Dockerfile readiness and local container health proof, not c
 Dockerfile status:
 
 - `backend/Dockerfile` is included for the ITP4231 containerization requirement.
-- `docker-compose.yml` starts both `api` and `web` services for local smoke checks.
+- `docker-compose.yml` starts `mysql`, `api`, and `web` services for local smoke checks.
 - `mobile/Dockerfile.web` exports React Native Web and serves it with nginx.
 - `.dockerignore` and `backend/.dockerignore` exclude local env files, virtual environments, pytest cache, dependencies, and generated outputs.
 
