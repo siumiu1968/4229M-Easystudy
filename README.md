@@ -22,8 +22,9 @@ Group 1 members and GitHub identities:
 | CHAN Chun Hei | 陳俊熹 | `@kris-svg-cmd` | Group member; no commits in this repo yet |
 | LAU Wai Shing | 劉煒承 | `@Tommy-51` | Group member; no commits in this repo yet |
 
-Historical commits authored as `Ryan` are an old local Git author label and are
-not a separate group member identity.
+Historical commits authored as `Ryan` are OU Qixi's previous local Git author
+label for commits pushed through `@miku233333`; they should be counted under OU
+Qixi, not as a separate group member identity.
 
 ## Structure
 
