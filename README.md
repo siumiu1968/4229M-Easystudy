@@ -51,6 +51,26 @@ Important conventions:
 
 ## Run The App For UI Smoke Checks
 
+Docker Compose local demo:
+
+```bash
+# Optional: only needed when testing Firebase, Turnstile, SMTP, or DashScope.
+cp backend/.env.docker.example backend/.env.docker
+
+docker compose up --build
+```
+
+Then open:
+
+- Web app: `http://localhost:8080`
+- Backend health check: `http://localhost:8016/api/health`
+
+The Docker setup starts two services: `api` for the FastAPI backend and `web`
+for the exported React Native Web app served by nginx. API state is stored in a
+Docker volume named `easystudy-api-data`, so demo data survives container
+restarts. Local secret files such as `.env.local`, `.env.docker`, Firebase
+credentials, and DashScope keys are excluded from Docker build contexts and Git.
+
 Backend:
 
 ```bash

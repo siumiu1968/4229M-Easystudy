@@ -38,7 +38,9 @@ git archive --format=tar HEAD \
   AGENTS.md \
   CONTRIBUTING.md \
   .gitignore \
+  .dockerignore \
   .gitattributes \
+  docker-compose.yml \
   backend \
   mobile \
   design/easystudy-brand-tokens.json \
@@ -59,6 +61,7 @@ git archive --format=tar HEAD \
   echo "- backend FastAPI source and backend tests"
   echo "- mobile Expo / React Native source, assets, native verifier module, and TypeScript config"
   echo "- repository collaboration notes for classmates using Codex or Hermes"
+  echo "- Docker Compose setup for local API + web container smoke checks"
   echo "- design tokens needed by verify-demo"
   echo "- verification and code-only packaging scripts"
   echo

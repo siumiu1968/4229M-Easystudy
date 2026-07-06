@@ -751,7 +751,7 @@ Mapped against the Moodle EA guideline:
 - Backend service: FastAPI backend in `backend/main.py`.
 - API communication: React Native / Expo mobile app calls backend over HTTP.
 - Remote/persistent storage concept: current shared demo uses the VPS API backed by JSON state; SQL/Postgres or another managed database is the stated future deployment path.
-- Docker/containerization: backend Dockerfile is included under `backend/Dockerfile`.
+- Docker/containerization: backend Dockerfile is included under `backend/Dockerfile`; local Compose setup is included in `docker-compose.yml`, with React Native Web served by nginx through `mobile/Dockerfile.web`.
 - Major backend/storage features: Aulama/Firebase token auth, study-room search, availability reports, seat session registration, release queue, handover confirmation, report/appeal review, admin dashboard, and profile records.
 - AI/backend evidence: DashScope/Qwen-VL image verification and handover-evidence review are documented as server-side AI when a valid key is configured.
 - UI/UX: final mobile UI screenshots and 4213 design package are provided separately.
@@ -792,6 +792,17 @@ Run backend container:
 docker run --rm -p 8016:8016 easystudy-backend
 ```
 
+Run local API + web stack:
+
+```bash
+docker compose up --build
+```
+
+Open:
+
+- Web: `http://localhost:8080`
+- API health: `http://localhost:8016/api/health`
+
 Health check:
 
 ```bash
@@ -801,7 +812,8 @@ curl http://127.0.0.1:8016/api/health
 Security note:
 
 - `backend/.env`, Firebase configs, local virtual environments, and cache folders are excluded from the Docker build context.
-- The Docker image starts an empty local JSON data folder unless a deployment mounts data separately.
+- `docker-compose.yml` mounts API state into the `easystudy-api-data` Docker volume.
+- The standalone backend image starts an empty local JSON data folder unless a deployment mounts data separately.
 """)
     docker_verified = (FINAL_EVIDENCE / "docker-run-health.txt").exists()
     if docker_verified:
@@ -811,7 +823,9 @@ Security note:
 Dockerfile status:
 
 - `backend/Dockerfile` is included for the ITP4231 containerization requirement.
-- `backend/.dockerignore` excludes local env files, virtual environments, pytest cache, and temporary data.
+- `docker-compose.yml` starts both `api` and `web` services for local smoke checks.
+- `mobile/Dockerfile.web` exports React Native Web and serves it with nginx.
+- `.dockerignore` and `backend/.dockerignore` exclude local env files, virtual environments, pytest cache, dependencies, and generated outputs.
 
 Local build status on the Codex Mac:
 
@@ -835,7 +849,9 @@ This package claims Dockerfile readiness and local container health proof, not c
 Dockerfile status:
 
 - `backend/Dockerfile` is included for the ITP4231 containerization requirement.
-- `backend/.dockerignore` excludes local env files, virtual environments, pytest cache, and temporary data.
+- `docker-compose.yml` starts both `api` and `web` services for local smoke checks.
+- `mobile/Dockerfile.web` exports React Native Web and serves it with nginx.
+- `.dockerignore` and `backend/.dockerignore` exclude local env files, virtual environments, pytest cache, dependencies, and generated outputs.
 
 Local build status on the Codex Mac:
 
