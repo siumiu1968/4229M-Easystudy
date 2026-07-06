@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import tempfile
+import inspect
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
+import pytest
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +18,7 @@ from backend import main
 from backend.tests import test_demo_flow
 
 
-BackendFlowTest = Callable[[TestClient], None]
+BackendFlowTest = Callable[..., None]
 
 
 TESTS: list[tuple[str, BackendFlowTest]] = [
@@ -61,7 +63,16 @@ def run_test(name: str, test: BackendFlowTest) -> None:
             response = client.post("/api/admin/reset")
             assert response.status_code == 200, response.text
             assert response.json()["storage"] == "local_json"
-            test(client)
+            kwargs: dict[str, Any] = {"client": client}
+            if "monkeypatch" in inspect.signature(test).parameters:
+                monkeypatch = pytest.MonkeyPatch()
+                try:
+                    kwargs["monkeypatch"] = monkeypatch
+                    test(**kwargs)
+                finally:
+                    monkeypatch.undo()
+            else:
+                test(**kwargs)
     print(f"PASS {name}", flush=True)
 
 
