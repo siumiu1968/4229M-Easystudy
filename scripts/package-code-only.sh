@@ -108,7 +108,7 @@ secret_patterns = [
     ("firebase_service_account", re.compile(r'"type"\s*:\s*"' + service_account_marker + r'"')),
 ]
 email_pattern = re.compile(r"\b[A-Z0-9._%+-]+@([A-Z0-9.-]+\.[A-Z]{2,})\b", re.IGNORECASE)
-allowed_email_domains = {"stu.vtc.edu.hk", "example.com", "aulama.org"}
+allowed_email_domains = {"stu.vtc.edu.hk", "example.com", "aulama.org", "demo.com"}
 text_suffixes = {
     ".css",
     ".cjs",

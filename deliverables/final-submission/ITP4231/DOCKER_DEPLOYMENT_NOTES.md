@@ -52,3 +52,6 @@ Verifier note:
   source zip runs demo verification before packaging.
 - The runner now supports backend tests that use pytest `monkeypatch`, matching
   the current one-to-one handover and release expiry test suite.
+- The code package scanner allows `demo.com` because `1@demo.com` and
+  `2@demo.com` are fixed demonstration accounts used by the presentation flow,
+  not real personal emails or secrets.
