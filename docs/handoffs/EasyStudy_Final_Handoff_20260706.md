@@ -251,6 +251,26 @@ python3 scripts/build-final-submission-packages.py
 ./scripts/package-code-only.sh
 ```
 
+## ITP4231 Package Audit Update
+
+The ITP4231 submission package was rechecked against the two-page EA guideline.
+Two issues were fixed:
+
+- `EasyStudy_ITP4231_Project_Proposal.pdf` is now copied directly into
+  `deliverables/final-submission/ITP4231/`, because the guideline requires a
+  written proposal PDF in the ITP4231 submission lane.
+- `02-backend-health.txt` and `02-backend-health.png` were regenerated to show
+  `storage: mysql`, matching the MySQL-backed backend report wording. The older
+  evidence still showed `local_json`, which conflicted with the updated storage
+  claim.
+
+Remaining manual item for this subject:
+
+- If Moodle requires a video URL field, upload the included demo backup video or
+  a fresh live recording to YouTube as public/unlisted and paste that link into
+  Moodle. The local MP4 is included as backup evidence but may not replace the
+  URL field.
+
 ## Current Claims To Keep Honest
 
 - Completed: core EasyStudy web/mobile demo flow, FastAPI backend flow, study room search, favourite rooms, seat registration, release/claim/handover, profile records, notification/report/appeal, Focus tools, current UI screenshots if verified.
@@ -267,4 +287,3 @@ python3 scripts/build-final-submission-packages.py
 - 注釋: Current report captions no longer call diagrams code-derived. If asked whether they are made in Visual Paradigm, be careful: verify actual VP source/export workflow before claiming that.
 - 注釋: The worktree has many files touched by different agents/classmates. Preserve others’ changes; do not revert unrelated modified ZIPs, docs, or source files.
 - 注釋: Before pushing, run `git diff --stat` and inspect every staged file. This repo is shared by Group 1 and other agents.
-

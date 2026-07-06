@@ -578,6 +578,7 @@ def build_4231(dest: Path) -> None:
     code_zip = latest_code_zip()
     if code_zip:
         copy_if_exists(code_zip, dest / code_zip.name)
+    copy_if_exists(ITP4231_PROPOSAL, dest / ITP4231_PROPOSAL.name)
     evidence = dest / "evidence"
     evidence.mkdir(parents=True, exist_ok=True)
     copy_if_exists(CURRENT_DIAGRAMS, dest / "diagrams" / "current-diagrams")

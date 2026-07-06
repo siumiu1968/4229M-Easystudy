@@ -4,5 +4,5 @@ HTTP 200
   "rooms": 36,
   "service": "EasyStudy API",
   "status": "ok",
-  "storage": "local_json"
+  "storage": "mysql"
 }
