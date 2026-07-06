@@ -47,6 +47,7 @@ git archive --format=tar HEAD \
   design/easystudy-figma-import-preview.png \
   scripts/verify-demo.sh \
   scripts/verify-backend-flow.py \
+  scripts/migrate-json-to-mysql.py \
   scripts/package-code-only.sh \
   | tar -x -C "$PACKAGE_DIR"
 
@@ -62,6 +63,7 @@ git archive --format=tar HEAD \
   echo "- mobile Expo / React Native source, assets, native verifier module, and TypeScript config"
   echo "- repository collaboration notes for classmates using Codex or Hermes"
   echo "- Docker Compose setup for local API + web container smoke checks"
+  echo "- MySQL schema and JSON-to-MySQL migration helper"
   echo "- design tokens needed by verify-demo"
   echo "- verification and code-only packaging scripts"
   echo
@@ -122,6 +124,7 @@ text_suffixes = {
     ".mjs",
     ".py",
     ".sh",
+    ".sql",
     ".svg",
     ".toml",
     ".ts",

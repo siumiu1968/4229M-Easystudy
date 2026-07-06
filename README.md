@@ -28,7 +28,7 @@ not a separate group member identity.
 ## Structure
 
 - `mobile/` - Expo React Native app for the student mobile demo.
-- `backend/` - FastAPI demo API with local JSON demo storage, Aulama/Firebase token endpoints, admin review APIs, and optional DashScope/Qwen image checks.
+- `backend/` - FastAPI API with MySQL storage mode, Aulama/Firebase token endpoints, admin review APIs, local fallback storage, and optional DashScope/Qwen image checks.
 - `docs/screenshots/` - emulator and command evidence screenshots for the final report and PPT.
 - `docs/current-diagrams/` - current-state ERD, DFD, architecture, auth, handover, verification/admin, and UI journey diagrams used in the final report.
 - `design/` - Figma import board, PNG preview, brand tokens, and design brief.
@@ -45,8 +45,8 @@ Important conventions:
 - Run `./scripts/verify-demo.sh` before packaging or pushing.
 - Keep Firebase config, `.env` files, service accounts, `node_modules`, `.venv`,
   build folders, and Expo cache out of Git.
-- Keep proof boundaries honest: Firebase Google Sign-In, managed database
-  migration, and Android local AI should only be marked completed after live
+- Keep proof boundaries honest: Firebase Google Sign-In and Android local AI
+  should only be marked completed after live
   evidence is captured.
 
 ## Run The App For UI Smoke Checks
@@ -65,10 +65,11 @@ Then open:
 - Web app: `http://localhost:8080`
 - Backend health check: `http://localhost:8016/api/health`
 
-The Docker setup starts two services: `api` for the FastAPI backend and `web`
-for the exported React Native Web app served by nginx. API state is stored in a
-Docker volume named `easystudy-api-data`, so demo data survives container
-restarts. Local secret files such as `.env.local`, `.env.docker`, Firebase
+The Docker setup starts three services: `mysql` for persistent storage, `api`
+for the FastAPI backend, and `web` for the exported React Native Web app served
+by nginx. MySQL data is stored in a Docker volume named
+`easystudy-mysql-data`, so app data survives container restarts. Local secret
+files such as `.env.local`, `.env.docker`, Firebase
 credentials, and DashScope keys are excluded from Docker build contexts and Git.
 
 Backend:

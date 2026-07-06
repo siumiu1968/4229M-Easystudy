@@ -110,7 +110,7 @@ const slides = [
       ["ITP4231", "Mobile Cloud Computing", "FastAPI/Express CRUD APIs, JSON, MySQL/MongoDB, Docker, Android client-to-backend labs, and deployment notes inform the backend and install guide."],
       ["ITP4229M", "Project with AI", "Design Thinking, SDLC, requirements, Gantt, Git, DFD, Aulama/Firebase boundary, AI, testing, and final packaging shape the final evidence."],
     ],
-    notes: "OU Qixi：因為呢個 project 同時對應三科，所以我哋有專門整理課程內容點樣落到 EasyStudy。4213 對應 UI/UX、Figma、登入體驗同 app icon；4231 對應 cloud API、FastAPI、VPS JSON database、Docker 同 Android client；4229M 對應 project planning、DFD、Git、Aulama/Firebase boundary、AI 同 testing。",
+    notes: "OU Qixi：因為呢個 project 同時對應三科，所以我哋有專門整理課程內容點樣落到 EasyStudy。4213 對應 UI/UX、Figma、登入體驗同 app icon；4231 對應 cloud API、FastAPI、MySQL database、Docker 同 Android client；4229M 對應 project planning、DFD、Git、Aulama/Firebase boundary、AI 同 testing。",
   },
   {
     kicker: "FINAL FEATURE OVERVIEW",
@@ -166,18 +166,18 @@ const slides = [
     nodes: [
       ["Mobile App", "React Native / Expo / TypeScript"],
       ["Backend API", "FastAPI on Japan VPS/local Mac"],
-      ["Storage", "VPS/local JSON now; SQL/Postgres later"],
+      ["Storage", "MySQL persistent database"],
       ["Aulama ID / Firebase", "Cloud identity token path"],
       ["AI + Admin", "Qwen/DashScope review + admin dashboard"],
     ],
-    notes: "CHAN Chun Hei：Architecture 分為 mobile app、backend API、VPS JSON storage、Aulama ID/Firebase token path，同 AI/Admin review。主 demo 唔依賴 Android native module，所以比較穩定；local verifier 仍然保留喺 boundary proof。",
+    notes: "CHAN Chun Hei：Architecture 分為 mobile app、backend API、MySQL database、Aulama ID/Firebase token path，同 AI/Admin review。主 demo 唔依賴 Android native module，所以比較穩定；local verifier 仍然保留喺 boundary proof。",
   },
   {
     kicker: "DATA MODEL",
     title: "Final ERD supports the EasyStudy data model.",
     kind: "fullImage",
     image: A.erd,
-    notes: "CHAN Chun Hei：ERD 顯示 User、Auth Identity、Room、Favourite、Seat Session、Release、Queue Entry、Handover、Notification、Availability Report、Student Review、Report、Appeal、Admin Action 同 Demo Robot State。呢個結構支援之後轉 SQL/Postgres 或其他 managed database。",
+    notes: "CHAN Chun Hei：ERD 顯示 User、Auth Identity、Room、Favourite、Seat Session、Release、Queue Entry、Handover、Notification、Availability Report、Student Review、Report、Appeal、Admin Action 同 Demo Robot State。呢個結構對應 MySQL database，可以支援 backend 持久化儲存同 admin 統計。",
   },
   {
     kicker: "PROBLEM ANALYSIS",

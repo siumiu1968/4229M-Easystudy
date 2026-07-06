@@ -88,7 +88,7 @@ COURSE_INTEGRATION = [
     (
         "ITP4231 - Mobile Cloud Computing",
         "Django REST, FastAPI, Express, CRUD APIs, JSON, MySQL, MongoDB Atlas, third-party API integration, Docker, and client API calls.",
-        "FastAPI backend, /api/health, room/search/report/handover APIs, VPS/local JSON demo database, 10.0.2.2 emulator routing, and future SQL/Postgres managed-database path.",
+        "FastAPI backend, /api/health, room/search/report/handover APIs, MySQL persistent storage, Docker Compose MySQL service, and 10.0.2.2 emulator routing.",
     ),
     (
         "ITP4229M - Mobile Application Development Project with AI",
@@ -369,16 +369,16 @@ def build_final_report() -> None:
             ("Rollback safety", "Native Firebase/AI work must not break the app if unsupported.", "Firebase and local verifier are separated by environment/build boundaries."),
             ("Security", "No local env, Firebase config, service account, or personal email in code ZIP.", "Code-only package script validates forbidden files, Firebase config, non-school email addresses, and generic secret patterns."),
             ("Privacy", "Location is used only for nearest-first sorting and is not saved to backend state.", "Foreground location permission is requested only when the user taps the nearest sort option."),
-            ("Performance / latency", "Study-room search, queue, and handover actions should respond within a few seconds in the classroom test environment.", "Backend tests and emulator runs use FastAPI / JSON state; migration to SQL/Postgres or another managed VPS database is listed as future deployment work."),
+            ("Performance / latency", "Study-room search, queue, and handover actions should respond within a few seconds in the classroom test environment.", "Backend tests and emulator runs use FastAPI with MySQL-backed persistence for shared application state."),
             ("Accessibility / usability", "English and Traditional Chinese UI, readable light mode, clear Settings entry.", "Final screenshots show English UI; settings controls language and appearance."),
-            ("Capacity", "Prototype should support classroom-scale demo users, not production public load.", "VPS JSON state and FastAPI are suitable for 20-40 person demo/UAT; SQL/Postgres or another managed database is the future deployment path for larger use."),
+            ("Capacity", "Prototype should support classroom-scale demo users, not production public load.", "FastAPI with MySQL and indexed entity tables supports classroom demo/UAT and provides a clearer path to larger deployment than a single file store."),
         ],
         [1.6, 2.25, 2.6],
     )
     doc.add_heading("4. Problem Analysis", level=1)
-    p(doc, "The old report diagrams are no longer accurate because the app moved from a simple Firebase-style prototype into the current Aulama ID + VPS FastAPI + JSON demo store architecture. The final diagram set was redrawn after reviewing standard DFD/ERD/C4 diagram conventions: external actors are separated from internal processes, data stores are explicit, flow arrows are labelled, and ERD entities identify PK/FK relationships. The new diagrams below are generated from the current implementation scope rather than copied from the earlier prototype.")
-    figure(doc, CURRENT_DIAGRAMS / "easystudy-current-architecture.png", "Figure 1. Current C4-style architecture: React Native app, Aulama ID, FastAPI API, VPS JSON store, AI/admin services, and external boundaries.", 6.45)
-    figure(doc, CURRENT_DIAGRAMS / "easystudy-current-erd.png", "Figure 2. Current Entity Relationship Diagram for the VPS JSON data model and future SQL/Postgres mapping.", 6.45)
+    p(doc, "The old report diagrams are no longer accurate because the app moved from a simple Firebase-style prototype into the current Aulama ID + VPS FastAPI + MySQL backend architecture. The final diagram set was redrawn after reviewing standard DFD/ERD/C4 diagram conventions: external actors are separated from internal processes, data stores are explicit, flow arrows are labelled, and ERD entities identify PK/FK relationships. The new diagrams below are generated from the current implementation scope rather than copied from the earlier prototype.")
+    figure(doc, CURRENT_DIAGRAMS / "easystudy-current-architecture.png", "Figure 1. Current C4-style architecture: React Native app, Aulama ID, FastAPI API, MySQL database, AI/admin services, and external boundaries.", 6.45)
+    figure(doc, CURRENT_DIAGRAMS / "easystudy-current-erd.png", "Figure 2. Current Entity Relationship Diagram for the MySQL-backed EasyStudy data model.", 6.45)
     figure(doc, CURRENT_DIAGRAMS / "easystudy-current-dfd-context.png", "Figure 3. Current DFD Context Diagram showing students, seat owners, admin, and Aulama/cloud services around the EasyStudy boundary.", 6.45)
     figure(doc, CURRENT_DIAGRAMS / "easystudy-current-dfd-level0.png", "Figure 4. Current DFD Level 0 Diagram covering authentication, room discovery, seat registration, release/queue, handover, reports, verification, admin/demo, and Ask AI/Focus.", 6.45)
     add_page_break(doc)
@@ -430,7 +430,7 @@ def build_final_report() -> None:
     )
     doc.add_heading("5. Detailed Design", level=1)
     doc.add_heading("5.1 Data Design", level=2)
-    p(doc, "The demo backend currently stores shared state in the VPS/local JSON store for repeatable classroom testing. The model is intentionally close to a future SQL/Postgres or managed database structure so the project can migrate without changing the mobile workflow.")
+    p(doc, "The backend stores shared EasyStudy state through the FastAPI API and MySQL persistence layer. The MySQL schema covers users, rooms, favourites, seat sessions, release offers, handover records, chat messages, reports, appeals, notifications, student-verification reviews, and admin actions.")
     bullets(doc, [
         "SeatSession is private until the user releases it.",
         "Room coordinates are static public metadata used only to calculate display distance from the current device location.",
@@ -447,7 +447,7 @@ def build_final_report() -> None:
         [
             ("Mobile", "React Native, Expo, TypeScript", "Main user workflow, location sorting, settings, Focus tools, screenshots, and demo flow."),
             ("Backend", "FastAPI on Japan VPS and local Mac", "Room catalogue, queue rules, controlled test data, handover completion, health check, Aulama/Firebase token boundary."),
-            ("Storage", "VPS/local JSON now, SQL/Postgres later", "Repeatable classroom state with clear managed-database migration path."),
+            ("Storage", "MySQL database", "Remote persistent storage for users, seat sessions, release offers, handovers, reports, notifications, and admin review data."),
             ("Auth", "Aulama ID plus Firebase token endpoints", "Aulama ID email/password is the current app path; native Google proof reached Google Play Services account setup but full backend token exchange remains unproven."),
             ("Backend AI", "DashScope / Qwen-VL", "Student-card and report-evidence images can be reviewed by backend AI when a valid DashScope key is configured."),
             ("Local AI", "Android native module / AICore boundary", "Callable native verifier returns unsupported on emulator and falls back safely."),
@@ -463,7 +463,7 @@ def build_final_report() -> None:
     doc.add_heading("5.4 Course Learning Applied to Design Decisions", level=2)
     bullets(doc, [
         "ITP4213 influenced the visible UI decisions: Aulama ID login page hierarchy, app icon/logo polish, light-mode readability, simplified mobile navigation, centre Ask AI affordance, Settings placement, and the final English screenshot set used for reporting.",
-        "ITP4231 influenced the backend and installation design: API-first separation, FastAPI endpoints, admin/review APIs, health check evidence, JSON demo storage, emulator network routing, VPS deployment, and the future path from JSON state to SQL/Postgres or another managed cloud database.",
+        "ITP4231 influenced the backend and installation design: API-first separation, FastAPI endpoints, admin/review APIs, health check evidence, MySQL persistent storage, emulator network routing, Docker Compose, and VPS deployment.",
         "ITP4229M influenced the project evidence: requirement scope, ERD/DFD problem analysis, project schedule comparison, GitHub/version-control packaging, Firebase and AI proof boundaries, and the final testing/evidence checklist.",
     ])
     doc.add_heading("6. Test Plan and Test Results", level=1)
@@ -642,9 +642,10 @@ def build_guides() -> None:
         "Step 2. Run docker compose up --build from the repository root.",
         "Step 3. Open http://localhost:8080 for the EasyStudy React Native Web app.",
         "Step 4. Check http://localhost:8016/api/health for the FastAPI backend.",
-        "Step 5. Docker Compose starts two services: api for FastAPI and web for React Native Web served by nginx.",
-        "Step 6. The easystudy-api-data Docker volume stores backend JSON demo state so demo data can survive container restarts.",
-        "Step 7. .env.local, .env.docker, Firebase files, DashScope keys, node_modules, build folders, and deliverables are excluded from Docker build contexts.",
+        "Step 5. Docker Compose starts three services: mysql for persistent storage, api for FastAPI, and web for React Native Web served by nginx.",
+        "Step 6. The easystudy-mysql-data Docker volume stores MySQL data so app records survive container restarts.",
+        "Step 7. To import an existing JSON state file into MySQL, run python3 scripts/migrate-json-to-mysql.py after MySQL is available.",
+        "Step 8. .env.local, .env.docker, Firebase files, DashScope keys, node_modules, build folders, and deliverables are excluded from Docker build contexts.",
         "## 5. Mobile Setup",
         "Step 1. Run npm install in mobile/ if dependencies are missing.",
         "Step 2. For a quick emulator UI smoke check against the VPS API, run npm run android.",
@@ -679,7 +680,7 @@ SCRIPT_PARTS = [
     ("OU Qixi / 歐啟熙", "Slide 1-5", "大家好，我哋係第一組。今日介紹 Final 版 EasyStudy。EasyStudy 係一個俾學生搵公共圖書館自修室、登記自己而家坐緊嘅位、釋放座位、排隊同完成交接嘅 mobile prototype。因為呢個 project 同時對應 ITP4229M、ITP4231 同 ITP4213，所以今次我哋唔只講 app 功能，亦會講點樣將 UI/UX、mobile cloud/backend、同 AI project management 嘅課程內容用返喺系統入面。"),
     ("OU Qixi / 歐啟熙", "Slide 6-8", "Final 版嘅核心功能包括 Aulama ID login、study room search、favourite、最近排序、student verification、seat registration、release queue、handover record、report appeal、notifications、Ask AI、Admin dashboard、settings language switch，同新加入嘅 Focus tools。Focus tools 入面有 25/5 Pomodoro timer，同 Silent、Library ambience、Rain focus 三個 study-sound option；Library ambience 同 Rain focus 會播放本機短循環音訊。呢部分係本機狀態，唔影響 backend，所以 demo 風險低。"),
     ("LAU Wai Shing / 劉煒承", "Slide 9-10 + Demo", "而家我哋會做 live demo。正式登入入口係 Aulama ID email/password，同下面嘅 Google account option；如果現場 native Google account setup 卡住，我哋會清楚標明 Firebase native proof 未完成，而唔會當成已經登入成功。Demo 會展示 study-room search、定位排序、release queue、accept handover、profile record、Settings 語言切換、Ask AI affordance 同 Focus tools。"),
-    ("CHAN Chun Hei / 陳俊熹", "Slide 11-14", "系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；目前 demo state 用 VPS/local JSON，未來可以換成 SQL/Postgres 或其他 managed database。ITP4231 嘅 FastAPI、CRUD API、JSON response、Android client 連 backend、Docker、VPS deployment 同 cloud database 概念，對應到我哋嘅 backend API、admin/review API、health check、emulator 連 10.0.2.2、aulama.org/easystudy web deployment 同 future managed database boundary。ERD 同 DFD 就對應 ITP4229M 嘅 problem analysis 要求。"),
+    ("CHAN Chun Hei / 陳俊熹", "Slide 11-14", "系統設計方面，mobile app 用 React Native、Expo 同 TypeScript；backend 用 FastAPI；資料庫用 MySQL 儲存 users、seat sessions、release offers、handovers、reports 同 notifications。ITP4231 嘅 FastAPI、CRUD API、JSON response、Android client 連 backend、Docker、VPS deployment 同 MySQL database 概念，對應到我哋嘅 backend API、admin/review API、health check、emulator 連 10.0.2.2、aulama.org/easystudy web deployment 同 database setup。ERD 同 DFD 就對應 ITP4229M 嘅 problem analysis 要求。"),
     ("AU Chun Ngai / 歐駿毅", "Slide 15-17", "工具同 boundary 要講清楚。ITP4213 嘅 Figma、sign-in experience、App Icon Design 同 larger-screen design，反映喺我哋嘅 Aulama ID login UI、logo/icon、bottom navigation、centre Ask AI、Settings 語言切換同英文 screenshot。Backend AI 用 DashScope/Qwen-VL 做學生證同交接證據初步判斷；Firebase Google Sign-In 目前 native Android app 可以開到 Google Play Services account setup，但未完成真 Google account token exchange，所以唔寫 completed。Android local verifier 方面，native module 係 callable，但 emulator 回傳 AICore unsupported，所以只能寫 rollback-safe fallback。"),
     ("AU Chun Ngai / 歐駿毅", "Slide 18-19", "測試方面，我哋用 verify-demo.sh 跑 backend flow tests、mobile TypeScript check、design token check；另外補咗 /api/health evidence。Critical evaluation 主要係 native dependency、official data source、physical seat enforcement、identity proof limitation，同三科要求同時整合嘅範圍控制。總結嚟講，EasyStudy Final 版已經可以展示完整 core product workflow，但 native Firebase 同 supported-device AI proof 會誠實寫成下一步。多謝大家，歡迎提問。"),
 ]
@@ -777,7 +778,7 @@ def build_markdown_summary() -> None:
         "9. References",
         "10. Appendices",
         "",
-        "Boundary wording: Aulama ID email/password is the current user-facing sign-in route. Google/Firebase remains a native account-flow boundary until token exchange is completed; Android local AI verifier is callable but AICore unsupported on emulator. Active shared app data is stored through the VPS/local JSON demo store, not Firebase/Firestore.",
+        "Boundary wording: Aulama ID email/password is the current user-facing sign-in route. Google/Firebase remains a native account-flow boundary until token exchange is completed; Android local AI verifier is callable but AICore unsupported on emulator. Shared app data is handled by the FastAPI backend with MySQL persistence rather than Firebase/Firestore.",
         "",
         "Current diagrams: regenerated architecture, ERD, DFD Context, DFD Level 0, auth flow, seat handover flow, verification/admin flow, and UI journey are stored under `docs/current-diagrams/` and replace the older Visual Paradigm exports.",
         "",

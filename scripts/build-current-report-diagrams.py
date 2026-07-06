@@ -130,7 +130,7 @@ def architecture() -> None:
     c.box(460, 150, 360, 125, "EasyStudy UI shell", "Home greeting, hero search, room covers, favourites, bottom bar, Ask AI, Focus, Profile.", fill=PROCESS, accent=TEAL, kind="process")
     c.box(460, 330, 360, 125, "Aulama ID entry", "Cloudflare Turnstile, email code, email/password, Google option and session restore.", fill=PROCESS, accent=BLUE, kind="process")
     c.box(900, 150, 340, 125, "FastAPI API", "aulama.org/easystudy-api/api; auth, rooms, seats, release, reports, admin.", fill=PROCESS, accent=BLUE, kind="process")
-    c.box(900, 330, 340, 125, "VPS JSON demo store", "Users, sessions, releases, queue, reports, notifications and demo state.", fill=STORE, accent=GREEN, kind="store")
+    c.box(900, 330, 340, 125, "MySQL database", "Users, sessions, releases, handovers, reports, notifications and admin state.", fill=STORE, accent=GREEN, kind="store")
     c.box(900, 510, 340, 125, "AI / review layer", "DashScope Qwen-VL, HK school matching, report confidence and manual review.", fill=ADMIN, accent=PURPLE)
     c.box(1320, 130, 220, 90, "Cloudflare", "Turnstile human verification.", fill=ADMIN, accent=AMBER)
     c.box(1320, 255, 220, 90, "Aulama CHAT", "Ask AI launch and quota role.", fill=ADMIN, accent=PURPLE)
@@ -152,7 +152,7 @@ def architecture() -> None:
 
 
 def erd() -> None:
-    c = Canvas(1600, 1020, "EasyStudy Current ERD", "PK/FK data model for current JSON store and future SQL/Firestore migration.")
+    c = Canvas(1600, 1020, "EasyStudy Current ERD", "PK/FK data model for the MySQL-backed EasyStudy backend.")
     data = [
         (60, 130, "USER", "PK user_id\nemail, name, photo_url\nrole, trust_score\nstudent_verified"),
         (355, 130, "AUTH_IDENTITY", "PK auth_id\nFK user_id\nprovider, provider_uid\nlast_login_at"),
@@ -180,13 +180,13 @@ def erd() -> None:
         (900, 675, 945, 675, "admin decision"), (775, 265, 1365, 130, "availability"),
     ]:
         c.arrow(x1, y1, x2, y2, label)
-    c.text(65, 905, "Current change from old report: Firebase is not the primary data store. The final demo stores cloud-synced app state through the VPS FastAPI JSON store, with SQL/Firestore mapping kept as a future migration path.", 15, MUTED, 500, limit=132)
+    c.text(65, 905, "Current change from old report: Firebase is not the primary data store. Shared EasyStudy app state is persisted through the VPS FastAPI API backed by MySQL, with the schema aligned to the ERD entities.", 15, MUTED, 500, limit=132)
     c.save("easystudy-current-erd")
 
 
 def dfd_context() -> None:
     c = Canvas(1450, 820, "DFD Context Diagram", "Current EasyStudy boundary with Aulama ID, AI review, Admin and Ask AI.")
-    c.box(560, 300, 330, 145, "EasyStudy System", "React Native app, web app, FastAPI API and VPS JSON data store.", fill=PROCESS, accent=BLUE, kind="process")
+    c.box(560, 300, 330, 145, "EasyStudy System", "React Native app, web app, FastAPI API and MySQL data store.", fill=PROCESS, accent=BLUE, kind="process")
     c.box(80, 135, 280, 110, "Student / Guest", "login, browse occupancy, search, queue and handover.", fill=EXTERNAL, accent=CYAN)
     c.box(80, 525, 280, 110, "Seat Owner", "register seat, set release time and confirm leaving.", fill=EXTERNAL, accent=CYAN)
     c.box(1090, 135, 280, 110, "Admin", "review students, reports, appeals, users and demo robot.", fill=ADMIN, accent=PURPLE)

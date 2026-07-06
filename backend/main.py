@@ -13,6 +13,7 @@ import re
 import secrets
 import smtplib
 import subprocess
+import sys
 import threading
 import urllib.error
 import urllib.parse
@@ -64,6 +65,16 @@ def read_secret_env(env_name: str, file_env_name: str) -> str:
 
 SCHEMA_VERSION = 3
 DATA_FILE = Path(__file__).with_name("data").joinpath("easystudy_state.json")
+STORAGE_BACKEND = os.getenv("EASYSTUDY_STORAGE_BACKEND", "").strip().lower()
+MYSQL_DATABASE_URL = os.getenv("MYSQL_DATABASE_URL") or os.getenv("DATABASE_URL", "")
+MYSQL_HOST = os.getenv("MYSQL_HOST", "127.0.0.1")
+MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3306"))
+MYSQL_USER = os.getenv("MYSQL_USER", "easystudy")
+MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "")
+MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "easystudy")
+MYSQL_STATE_TABLE = os.getenv("MYSQL_STATE_TABLE", "easystudy_state_documents")
+MYSQL_STATE_DOCUMENT = os.getenv("MYSQL_STATE_DOCUMENT", "state")
+MYSQL_CONNECT_TIMEOUT_SECONDS = int(os.getenv("MYSQL_CONNECT_TIMEOUT_SECONDS", "10"))
 HK_TZ = timezone(timedelta(hours=8))
 DEMO_BOT_PREFIX = "demo_bot_"
 SCRIPTED_DEMO_OWNER_ID = "demo_seat_owner"
@@ -904,7 +915,7 @@ class GoogleLoginRequest(FirebaseLoginRequest):
 class AuthResponse(BaseModel):
     user: User
     token: str
-    storage_backend: Literal["firestore", "local_json"]
+    storage_backend: Literal["firestore", "local_json", "mysql"]
 
 
 class LocalVerificationRequest(BaseModel):
@@ -2256,10 +2267,129 @@ class RestFirestoreDocument:
                 raise
 
 
+def safe_mysql_identifier(value: str, *, fallback: str) -> str:
+    candidate = (value or fallback).strip()
+    if not re.fullmatch(r"[A-Za-z0-9_]+", candidate):
+        raise ValueError(f"Invalid MySQL identifier: {candidate!r}")
+    return candidate
+
+
+def mysql_config_from_env() -> dict[str, Any] | None:
+    if MYSQL_DATABASE_URL:
+        parsed = urllib.parse.urlparse(MYSQL_DATABASE_URL)
+        if parsed.scheme in {"mysql", "mysql+pymysql"}:
+            return {
+                "host": parsed.hostname or MYSQL_HOST,
+                "port": parsed.port or MYSQL_PORT,
+                "user": urllib.parse.unquote(parsed.username or MYSQL_USER),
+                "password": urllib.parse.unquote(parsed.password or MYSQL_PASSWORD),
+                "database": (parsed.path or f"/{MYSQL_DATABASE}").lstrip("/") or MYSQL_DATABASE,
+            }
+        if STORAGE_BACKEND != "mysql":
+            return None
+    if STORAGE_BACKEND != "mysql":
+        return None
+    return {
+        "host": MYSQL_HOST,
+        "port": MYSQL_PORT,
+        "user": MYSQL_USER,
+        "password": MYSQL_PASSWORD,
+        "database": MYSQL_DATABASE,
+    }
+
+
+class MySQLStateDocument:
+    def __init__(self, config: dict[str, Any], table_name: str, document_name: str) -> None:
+        self._config = config
+        self._table = safe_mysql_identifier(table_name, fallback="easystudy_state_documents")
+        self._document_name = document_name or "state"
+        self._ensure_table()
+
+    def _connect(self) -> Any:
+        try:
+            import pymysql
+            import pymysql.cursors
+        except ImportError as err:
+            raise RuntimeError("PyMySQL is required for EASYSTUDY_STORAGE_BACKEND=mysql") from err
+
+        return pymysql.connect(
+            host=self._config["host"],
+            port=int(self._config["port"]),
+            user=self._config["user"],
+            password=self._config["password"],
+            database=self._config["database"],
+            charset="utf8mb4",
+            autocommit=True,
+            connect_timeout=MYSQL_CONNECT_TIMEOUT_SECONDS,
+            cursorclass=pymysql.cursors.DictCursor,
+        )
+
+    def _ensure_table(self) -> None:
+        sql = f"""
+        CREATE TABLE IF NOT EXISTS `{self._table}` (
+          document_name VARCHAR(128) NOT NULL PRIMARY KEY,
+          payload JSON NOT NULL,
+          updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+        """
+        with self._connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(sql)
+
+    def get(self) -> dict[str, Any] | None:
+        with self._connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    f"SELECT payload FROM `{self._table}` WHERE document_name = %s",
+                    (self._document_name,),
+                )
+                row = cursor.fetchone()
+        if not row:
+            return None
+        payload = row.get("payload")
+        if isinstance(payload, (bytes, bytearray)):
+            payload = payload.decode("utf-8")
+        if isinstance(payload, str):
+            return json.loads(payload)
+        if isinstance(payload, dict):
+            return payload
+        return None
+
+    def set(self, data: dict[str, Any]) -> None:
+        payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+        with self._connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    f"""
+                    INSERT INTO `{self._table}` (document_name, payload)
+                    VALUES (%s, %s)
+                    ON DUPLICATE KEY UPDATE
+                      payload = VALUES(payload),
+                      updated_at = CURRENT_TIMESTAMP
+                    """,
+                    (self._document_name, payload),
+                )
+
+    def delete(self) -> None:
+        with self._connect() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    f"DELETE FROM `{self._table}` WHERE document_name = %s",
+                    (self._document_name,),
+                )
+
+
 class StateStore:
     def __init__(self) -> None:
-        self.backend: Literal["firestore", "local_json"] = "local_json"
+        self.backend: Literal["firestore", "local_json", "mysql"] = "local_json"
         self._doc = None
+        mysql_config = mysql_config_from_env()
+        if STORAGE_BACKEND == "mysql" or mysql_config:
+            self._doc = self._mysql_doc(mysql_config)
+            if self._doc:
+                self.backend = "mysql"
+                return
+
         credential_path = os.getenv("FIREBASE_CREDENTIALS") or os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
         project_id = os.getenv("FIREBASE_PROJECT_ID")
         collection_name = os.getenv("FIREBASE_STATE_COLLECTION", "easystudy_demo")
@@ -2279,6 +2409,15 @@ class StateStore:
             self._doc = self._cli_firestore_doc(project_id, collection_name, document_name)
             if self._doc:
                 self.backend = "firestore"
+
+    def _mysql_doc(self, config: dict[str, Any] | None) -> MySQLStateDocument | None:
+        if not config:
+            return None
+        try:
+            return MySQLStateDocument(config, MYSQL_STATE_TABLE, MYSQL_STATE_DOCUMENT)
+        except Exception as err:
+            print(f"EasyStudy MySQL storage unavailable, falling back to local_json: {err}", file=sys.stderr)
+            return None
 
     def _cli_firestore_doc(self, project_id: str, collection_name: str, document_name: str) -> Any | None:
         try:
@@ -2350,6 +2489,8 @@ class StateStore:
         if self._doc:
             try:
                 if isinstance(self._doc, RestFirestoreDocument):
+                    return self._doc.get()
+                if isinstance(self._doc, MySQLStateDocument):
                     return self._doc.get()
                 snap = self._doc.get()
                 return snap.to_dict() if snap.exists else None

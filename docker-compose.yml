@@ -1,6 +1,28 @@
 name: easystudy
 
 services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: "${MYSQL_DATABASE:-easystudy}"
+      MYSQL_USER: "${MYSQL_USER:-easystudy}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:-easystudy_password}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-easystudy_root_password}"
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - easystudy-mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -u$${MYSQL_USER} -p$${MYSQL_PASSWORD} --silent",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
   api:
     build:
       context: ./backend
@@ -11,8 +33,13 @@ services:
         required: false
     environment:
       PORT: "8016"
+      EASYSTUDY_STORAGE_BACKEND: "${EASYSTUDY_STORAGE_BACKEND:-mysql}"
+      DATABASE_URL: "mysql+pymysql://${MYSQL_USER:-easystudy}:${MYSQL_PASSWORD:-easystudy_password}@mysql:3306/${MYSQL_DATABASE:-easystudy}"
       EASYSTUDY_EMAIL_CODE_DEMO_MODE: "${EASYSTUDY_EMAIL_CODE_DEMO_MODE:-1}"
       DASHSCOPE_REQUIRE_AI: "${DASHSCOPE_REQUIRE_AI:-0}"
+    depends_on:
+      mysql:
+        condition: service_healthy
     ports:
       - "${EASYSTUDY_API_PORT:-8016}:8016"
     volumes:
@@ -51,3 +78,4 @@ services:
 
 volumes:
   easystudy-api-data:
+  easystudy-mysql-data:

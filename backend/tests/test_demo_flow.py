@@ -41,6 +41,48 @@ def _json(response: Any) -> dict[str, Any]:
     return response.json()
 
 
+def test_mysql_state_document_loads_plain_dict() -> None:
+    class FakeMySQLDocument(main.MySQLStateDocument):
+        def __init__(self, payload: dict[str, Any] | None) -> None:
+            self.payload = payload
+
+        def get(self) -> dict[str, Any] | None:
+            return self.payload
+
+    store = main.StateStore.__new__(main.StateStore)
+    store.backend = "mysql"
+    store._doc = FakeMySQLDocument({"schema_version": main.SCHEMA_VERSION, "users": {}})
+
+    assert main.StateStore.load(store) == {"schema_version": main.SCHEMA_VERSION, "users": {}}
+    assert store.backend == "mysql"
+
+
+def test_mysql_identifier_validation_blocks_sql_injection() -> None:
+    assert main.safe_mysql_identifier("easystudy_state_documents", fallback="state") == "easystudy_state_documents"
+    with pytest.raises(ValueError):
+        main.safe_mysql_identifier("state; DROP TABLE users", fallback="state")
+
+
+def test_mysql_config_uses_explicit_mysql_env_when_database_url_is_not_mysql(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(main, "MYSQL_DATABASE_URL", "postgres://ignored.example/easystudy")
+    monkeypatch.setattr(main, "STORAGE_BACKEND", "mysql")
+    monkeypatch.setattr(main, "MYSQL_HOST", "mysql")
+    monkeypatch.setattr(main, "MYSQL_PORT", 3307)
+    monkeypatch.setattr(main, "MYSQL_USER", "easy")
+    monkeypatch.setattr(main, "MYSQL_PASSWORD", "pw")
+    monkeypatch.setattr(main, "MYSQL_DATABASE", "study")
+
+    assert main.mysql_config_from_env() == {
+        "host": "mysql",
+        "port": 3307,
+        "user": "easy",
+        "password": "pw",
+        "database": "study",
+    }
+
+
 def _human_token(client: TestClient) -> str:
     challenge = _json(client.post("/api/auth/human-challenge"))
     numbers = [int(value) for value in re.findall(r"\d+", challenge["question"])]

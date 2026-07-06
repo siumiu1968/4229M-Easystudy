@@ -13,12 +13,12 @@ EasyStudy is one integrated coursework repository for three modules:
 
 - `mobile/`: Expo React Native app.
 - `backend/`: FastAPI backend.
-- Active final demo storage: local JSON via `backend/data/easystudy_state.json`
-  when present.
-- Database submission: JSON export plus schema-only SQL note.
+- Active storage: MySQL through the FastAPI backend when
+  `EASYSTUDY_STORAGE_BACKEND=mysql` is configured.
+- Database submission: MySQL schema plus state export.
 - Firebase Auth: authentication provider boundary.
-- Firestore: future deployment path unless runtime credentials and proof are
-  added.
+- Firestore: legacy optional path; do not present it as the final storage
+  backend unless runtime credentials and proof are added.
 - Android local AI: native verifier boundary unless a supported device proof is
   captured.
 
@@ -46,4 +46,3 @@ Examples:
 - Source of demo video: `scripts/build-final-demo-video.py`
 
 Prefer editing these sources, then regenerating outputs.
-

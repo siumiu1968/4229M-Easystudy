@@ -38,9 +38,9 @@ Updated: 2026-07-04
 - ITP4231 (Mobile Cloud Computing): worksheet content on Django REST, FastAPI,
   Express, CRUD APIs, JSON responses, MySQL, MongoDB Atlas, third-party API
   integration, Docker, and HTML/Android client-to-backend calls was mapped to
-  the FastAPI backend, admin/review endpoints, `/api/health`, VPS/local JSON
-  demo database, emulator routing through `10.0.2.2`, VPS/web deployment notes,
-  API test evidence, and future SQL/Postgres or managed-database boundary.
+  the FastAPI backend, admin/review endpoints, `/api/health`, MySQL persistent
+  storage, emulator routing through `10.0.2.2`, Docker Compose, VPS/web
+  deployment notes, and API test evidence.
 - ITP4229M (Mobile Application Development Project with AI): course sections on
   Design Thinking, SDLC, requirements, Gantt planning, Git, DFD, Android UI,
   AI, Firebase, Testing, and final submission packaging were mapped to the

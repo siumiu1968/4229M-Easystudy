@@ -34,6 +34,7 @@ FIGMA_SCREENS = FIGMA_HANDOFF / "screens"
 MOBILE_ASSETS = ROOT / "mobile" / "assets"
 SUBMISSION_PACKAGES = ROOT / "submission-packages"
 BACKEND_DATA = ROOT / "backend" / "data" / "easystudy_state.json"
+MYSQL_SCHEMA = ROOT / "backend" / "mysql_schema.sql"
 FINAL_EVIDENCE = ROOT / "docs" / "final-evidence"
 CURRENT_DIAGRAMS = ROOT / "docs" / "current-diagrams"
 ITP4231_PROPOSAL = DELIVERABLES / "EasyStudy_ITP4231_Project_Proposal.pdf"
@@ -510,179 +511,24 @@ def build_database_export(dest: Path) -> None:
     write(db_dir / "DATABASE_README.md", """
 # EasyStudy Database Submission Note
 
-EasyStudy final demo uses a FastAPI backend with JSON persistence at `backend/data/easystudy_state.json`.
-It is not a production SQL database in the current proof build.
+EasyStudy uses a FastAPI backend with MySQL persistence for the deployed/coursework SQL database path.
+The Docker Compose stack includes a `mysql` service and the backend stores shared
+application state in the MySQL `easystudy_state_documents` table. The schema file
+also includes relational tables for users, rooms, seat sessions, release offers,
+handovers, reports, appeals, notifications, student-verification reviews, and admin actions.
 
 Included files:
 
-- `database_export.json`: current local demo data export, if available at generation time.
-- `easystudy_schema.sql`: schema-only SQL mapping of the ERD entities for teacher review if a `.sql` file is required.
+- `database_export.json`: current state export, if available at generation time.
+- `easystudy_schema.sql`: MySQL schema used for state persistence and ERD/table review.
 
-Aulama ID/Firebase token auth is used as the authentication provider boundary. The final demo evidence keeps the active storage claim as the VPS/local JSON store. SQL/Postgres or another managed database is the planned production-style storage migration path.
+Aulama ID/Firebase token auth is used as the authentication provider boundary.
+The app data is handled by the EasyStudy FastAPI API and persisted through MySQL.
 """)
-    write(db_dir / "easystudy_schema.sql", """
--- EasyStudy schema-only export for coursework review.
--- Current final demo persistence is JSON via FastAPI, not a deployed SQL database.
-
-CREATE TABLE users (
-  user_id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  email TEXT NOT NULL,
-  role TEXT,
-  trust_score INTEGER,
-  created_at TEXT
-);
-
-CREATE TABLE auth_identity (
-  auth_id TEXT PRIMARY KEY,
-  user_id TEXT REFERENCES users(user_id),
-  provider TEXT,
-  provider_uid TEXT,
-  last_login_at TEXT
-);
-
-CREATE TABLE room (
-  room_id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  location TEXT,
-  district TEXT,
-  address TEXT,
-  capacity INTEGER,
-  opening_hours TEXT,
-  latitude REAL,
-  longitude REAL,
-  cover_image TEXT
-);
-
-CREATE TABLE favorite_room (
-  fav_id TEXT PRIMARY KEY,
-  user_id TEXT REFERENCES users(user_id),
-  room_id TEXT REFERENCES room(room_id),
-  created_at TEXT
-);
-
-CREATE TABLE seat_session (
-  session_id TEXT PRIMARY KEY,
-  user_id TEXT REFERENCES users(user_id),
-  room_id TEXT REFERENCES room(room_id),
-  seat_number TEXT,
-  start_time TEXT,
-  end_time TEXT,
-  status TEXT,
-  release_id TEXT
-);
-
-CREATE TABLE release (
-  release_id TEXT PRIMARY KEY,
-  session_id TEXT REFERENCES seat_session(session_id),
-  owner_user_id TEXT REFERENCES users(user_id),
-  room_id TEXT REFERENCES room(room_id),
-  seat_number TEXT,
-  expected_release_at TEXT,
-  status TEXT,
-  released_at TEXT,
-  expires_at TEXT,
-  queue_count INTEGER
-);
-
-CREATE TABLE queue_entry (
-  queue_id TEXT PRIMARY KEY,
-  release_id TEXT REFERENCES release(release_id),
-  user_id TEXT REFERENCES users(user_id),
-  position INTEGER,
-  status TEXT,
-  joined_at TEXT
-);
-
-CREATE TABLE handover (
-  handover_id TEXT PRIMARY KEY,
-  release_id TEXT REFERENCES release(release_id),
-  queue_id TEXT REFERENCES queue_entry(queue_id),
-  owner_user_id TEXT REFERENCES users(user_id),
-  receiver_user_id TEXT REFERENCES users(user_id),
-  confirmed_at TEXT,
-  result TEXT
-);
-
-CREATE TABLE verification_result (
-  verification_id TEXT PRIMARY KEY,
-  session_id TEXT REFERENCES seat_session(session_id),
-  handover_id TEXT REFERENCES handover(handover_id),
-  engine TEXT,
-  status TEXT,
-  confidence REAL,
-  reason TEXT,
-  created_at TEXT
-);
-
-CREATE TABLE student_verification_review (
-  review_id TEXT PRIMARY KEY,
-  user_id TEXT REFERENCES users(user_id),
-  student_name TEXT,
-  school_name TEXT,
-  status TEXT,
-  confidence REAL,
-  submitted_at TEXT,
-  reviewed_at TEXT
-);
-
-CREATE TABLE user_report (
-  report_id TEXT PRIMARY KEY,
-  handover_id TEXT REFERENCES handover(handover_id),
-  reporter_user_id TEXT REFERENCES users(user_id),
-  reported_user_id TEXT REFERENCES users(user_id),
-  reason TEXT,
-  ai_verdict TEXT,
-  ai_confidence REAL,
-  trust_delta INTEGER,
-  status TEXT,
-  created_at TEXT
-);
-
-CREATE TABLE appeal (
-  appeal_id TEXT PRIMARY KEY,
-  report_id TEXT REFERENCES user_report(report_id),
-  user_id TEXT REFERENCES users(user_id),
-  reason TEXT,
-  status TEXT,
-  created_at TEXT
-);
-
-CREATE TABLE admin_action (
-  action_id TEXT PRIMARY KEY,
-  admin_user_id TEXT REFERENCES users(user_id),
-  target_type TEXT,
-  target_id TEXT,
-  decision TEXT,
-  created_at TEXT
-);
-
-CREATE TABLE notification (
-  notification_id TEXT PRIMARY KEY,
-  user_id TEXT REFERENCES users(user_id),
-  type TEXT,
-  message TEXT,
-  read_status TEXT,
-  created_at TEXT
-);
-
-CREATE TABLE availability_report (
-  report_id TEXT PRIMARY KEY,
-  user_id TEXT REFERENCES users(user_id),
-  room_id TEXT REFERENCES room(room_id),
-  occupancy_level TEXT,
-  reported_at TEXT,
-  note TEXT
-);
-
-CREATE TABLE demo_robot_state (
-  setting_id TEXT PRIMARY KEY,
-  enabled INTEGER,
-  seed TEXT,
-  last_tick TEXT,
-  summary TEXT
-);
-""")
+    if MYSQL_SCHEMA.exists():
+        copy_if_exists(MYSQL_SCHEMA, db_dir / "easystudy_schema.sql")
+    else:
+        write(db_dir / "easystudy_schema.sql", "-- Missing backend/mysql_schema.sql at generation time.")
 
 
 def copy_common_4229(dest: Path) -> None:
@@ -713,7 +559,7 @@ Generated: {datetime.now(timezone.utc).isoformat(timespec="seconds")}
 - [x] PowerPoint
 - [x] Chinese presentation script
 - [x] Source code-only ZIP
-- [x] Database export/note and schema-only SQL
+- [x] Database export/note and MySQL schema
 - [x] Four peer review forms
 
 Notes:
@@ -751,9 +597,9 @@ Mapped against the Moodle EA guideline:
 - Written proposal: `EasyStudy_ITP4231_Project_Proposal.pdf`.
 - Backend service: FastAPI backend in `backend/main.py`.
 - API communication: React Native / Expo mobile app calls backend over HTTP.
-- Remote/persistent storage concept: current shared demo uses the VPS API backed by JSON state; SQL/Postgres or another managed database is the stated future deployment path.
-- Docker/containerization: backend Dockerfile is included under `backend/Dockerfile`; local Compose setup is included in `docker-compose.yml`, with React Native Web served by nginx through `mobile/Dockerfile.web`.
-- Docker purpose: the API runtime, Node/Expo web export runtime, nginx static server, ports, environment variables, and persistent JSON demo data volume are packaged so another machine can reproduce the demo with one command.
+- Remote/persistent storage: MySQL is configured as the SQL database backend for shared EasyStudy state.
+- Docker/containerization: backend Dockerfile is included under `backend/Dockerfile`; local Compose setup is included in `docker-compose.yml`, with MySQL, FastAPI API, and React Native Web served by nginx through `mobile/Dockerfile.web`.
+- Docker purpose: the MySQL database, API runtime, Node/Expo web export runtime, nginx static server, ports, environment variables, and persistent MySQL data volume are packaged so another machine can reproduce the demo with one command.
 - Major backend/storage features: Aulama/Firebase token auth, study-room search, availability reports, seat session registration, release queue, handover confirmation, report/appeal review, admin dashboard, and profile records.
 - AI/backend evidence: DashScope/Qwen-VL image verification and handover-evidence review are documented as server-side AI when a valid key is configured.
 - UI/UX: final mobile UI screenshots and 4213 design package are provided separately.
@@ -784,9 +630,9 @@ Run `./scripts/verify-demo.sh` from the repository root to refresh the evidence.
 
 Docker is used to package the EasyStudy runtime environment, not only the
 application code. Without Docker, another machine must install matching Python,
-pip packages, Node/Expo tooling, nginx/static hosting, ports, environment
-variables, and data folders manually. With Docker Compose, the local demo stack
-can be reproduced with one command.
+pip packages, Node/Expo tooling, MySQL, nginx/static hosting, ports, environment
+variables, and data folders manually. With Docker Compose, the local stack can
+be reproduced with one command.
 
 Build backend container:
 
@@ -800,7 +646,7 @@ Run backend container:
 docker run --rm -p 8016:8016 easystudy-backend
 ```
 
-Run local API + web stack:
+Run local MySQL + API + web stack:
 
 ```bash
 docker compose up --build
@@ -810,6 +656,7 @@ Open:
 
 - Web: `http://localhost:8080`
 - API health: `http://localhost:8016/api/health`
+- MySQL: `127.0.0.1:3306` by default
 
 Health check:
 
@@ -820,9 +667,9 @@ curl http://127.0.0.1:8016/api/health
 Security note:
 
 - `backend/.env`, Firebase configs, local virtual environments, and cache folders are excluded from the Docker build context.
-- `docker-compose.yml` mounts API state into the `easystudy-api-data` Docker volume.
+- `docker-compose.yml` stores MySQL data in the `easystudy-mysql-data` Docker volume.
 - Real Firebase, SMTP, Turnstile, and DashScope secrets are provided through `backend/.env.docker` or secret files; they are not copied into the Docker images.
-- The standalone backend image starts an empty local JSON data folder unless a deployment mounts data separately.
+- The backend can still run locally without MySQL for developer fallback, but the coursework storage claim and Docker stack use MySQL.
 
 Verifier and package note:
 
@@ -1032,7 +879,7 @@ Current source code ZIP copied into course folders:
 
 Claim boundaries:
 
-- Active demo database: FastAPI local JSON export plus schema-only SQL note.
+- Active database path: FastAPI API with MySQL schema, Docker Compose MySQL service, and state export for review.
 - Aulama ID email/password: current user-facing sign-in path.
 - Native Google/Firebase Auth: configured/native boundary unless full token exchange is captured.
 - Backend DashScope/Qwen-VL: server-side AI path when a valid backend key is configured.

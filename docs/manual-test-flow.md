@@ -37,7 +37,7 @@ Group 1:
    curl -X POST http://127.0.0.1:8016/api/admin/reset
    ```
 
-Firebase storage is enabled when `FIREBASE_CREDENTIALS` points to a Firebase service-account JSON, or when `FIREBASE_AUTH_MODE=cli` is set with the Firebase CLI login plus `FIREBASE_CLIENT_ID` and `FIREBASE_CLIENT_SECRET` for Firestore REST access. Without either option, the API uses `backend/data/easystudy_state.json` for local testing. Production/demo mobile and web builds should point at the Japan VPS API: `https://aulama.org/easystudy-api/api`. Use `http://10.0.2.2:8016/api` only when an Android emulator must reach a FastAPI backend running on the Mac.
+Shared EasyStudy state should be tested through the FastAPI backend with MySQL enabled. For local coursework verification, start the full stack with `docker compose up --build` and confirm `/api/health` reports `storage: mysql`. Production/demo mobile and web builds should point at the Japan VPS API: `https://aulama.org/easystudy-api/api`. Use `http://10.0.2.2:8016/api` only when an Android emulator must reach a FastAPI backend running on the Mac. Local JSON remains a developer fallback only when MySQL is unavailable.
 
 ## Automated Local Verification
 
@@ -86,7 +86,7 @@ For repeatable QA or screenshot setup, use the local controlled test-data endpoi
 curl -X POST http://127.0.0.1:8016/api/admin/demo-seed
 ```
 
-This resets only the local JSON test state by default. If the backend is using Firestore, the endpoint refuses to run unless `EASYSTUDY_DEMO_SEED_ALLOW_FIRESTORE_RESET=1` is set explicitly.
+This resets controlled test state. When the backend is using a shared MySQL database, use it only on disposable demo data.
 
 The endpoint prepares this controlled state for QA:
 
@@ -138,7 +138,7 @@ If the emulator stops at Google account setup, treat it as a Google Play Service
 - SDLC and project planning: the demo can be reset, replayed, and described as a planned study-room handover workflow.
 - AI verification: seat/student-card photo checks and handover report evidence can use backend DashScope/Qwen-VL when configured; local Android verifier checks remain rollback-safe native-boundary evidence.
 - Git and delivery evidence: use commit history, branch status, README, and this manual flow as implementation traceability.
-- DFD and system boundaries: mobile app, FastAPI backend, local JSON/Firebase storage, Firebase Auth, and Google Play Services are separable components.
+- DFD and system boundaries: mobile app, FastAPI backend, MySQL storage, Firebase Auth, and Google Play Services are separable components.
 - Android UI: emulator smoke tests demonstrate the core mobile UI flow; native-only Google/AICore checks require a development or production build.
 
 4231 evidence:
@@ -146,7 +146,7 @@ If the emulator stops at Google account setup, treat it as a Google Play Service
 - Mobile cloud/backend API: the app talks to the FastAPI backend through `https://aulama.org/easystudy-api/api` for shared mobile/web demo data. `http://10.0.2.2:8016/api` is a local-only emulator override.
 - API functionality: auth, study-room endpoints, seat sessions, releases, queues, handovers, reports, notifications, and reset are observable through the demo.
 - Auth boundary: the app now routes sign-in through Aulama ID using email/password or Google. Real native Google login still needs the configured Firebase project, package, matching SHA fingerprints, Web OAuth client ID, and a real Google account. The current native emulator proof reaches Google Play Services account setup, but token exchange is still unproven until a real account is completed.
-- Storage boundary: the current deployed shared state is on the VPS backend; local JSON is valid for local testing, while Firestore storage requires credentials and should be identified separately in evidence.
+- Storage boundary: the current database claim is MySQL through the FastAPI backend. Local JSON remains a developer fallback and should not be used as the final coursework database claim.
 
 4213 evidence:
 
