@@ -26,14 +26,44 @@ Historical commits authored as `Ryan` are OU Qixi's previous local Git author
 label for commits pushed through `@miku233333`; they should be counted under OU
 Qixi, not as a separate group member identity.
 
+## Public Release Status
+
+This repository is currently the group coursework and submission workspace. Do
+not switch the existing `main` branch to public directly.
+
+If a public version is needed, create a clean public branch or a separate public
+repository that contains only reviewed source code and approved assets. Keep
+private coursework artifacts out of the public source release unless they have
+been explicitly reviewed and redacted.
+
+Before publishing any branch publicly:
+
+- rotate or restrict historical Firebase/Web API keys that appeared in old
+  commits;
+- remove personal contact details, student identifiers, school emails, demo
+  credentials, and hardcoded admin identifiers;
+- exclude peer reviews, generated ZIP packages, database exports, Word/PDF/PPT
+  deliverables, and raw evidence screenshots unless they are approved for
+  public release;
+- keep `.env`, `.env.local`, Firebase service-account JSON,
+  `google-services.json`, `GoogleService-Info.plist`, dependency folders, build
+  outputs, and Expo cache out of Git;
+- run a fresh secret and personal-data scan on the exact branch that will be
+  made public.
+
+The current `main` branch remains the private collaboration and submission
+branch for Group 1.
+
 ## Structure
 
 - `mobile/` - Expo React Native app for the student mobile demo.
 - `backend/` - FastAPI API with MySQL storage mode, Aulama/Firebase token endpoints, admin review APIs, local fallback storage, and optional DashScope/Qwen image checks.
 - `docs/screenshots/` - emulator and command evidence screenshots for the final report and PPT.
 - `docs/current-diagrams/` - current-state ERD, DFD, architecture, auth, handover, verification/admin, and UI journey diagrams used in the final report.
+- `docs/handoffs/` - agent handoff notes for group coordination and future maintenance.
 - `design/` - Figma import board, PNG preview, brand tokens, and design brief.
-- `deliverables/` - final report, user guide, installation guide, final presentation deck, and speaking script.
+- `deliverables/` - private coursework submission artifacts, including final report, user guide, installation guide, final presentation deck, and speaking script.
+- `submission-packages/` - generated code-only/source packages for submission; rebuild from scripts instead of editing archives manually.
 
 ## Collaboration For Group Members And Agents
 
